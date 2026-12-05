@@ -38,6 +38,12 @@
       --r: 18px;
       --shadow: 0 4px 16px rgba(15,23,42,.06), 0 1px 3px rgba(15,23,42,.05);
       --gap: clamp(64px, 9vw, 112px);
+      /* used by the shared video component, assets/video.css */
+      --neon-soft: #66D4FF; --blue-glow: rgba(56,182,255,.26); --blue-ring: rgba(56,182,255,.60);
+      --shadow-sm: 0 1px 2px rgba(15,23,42,.04), 0 1px 3px rgba(15,23,42,.07);
+      --shadow-lg: 0 18px 40px rgba(15,23,42,.10), 0 4px 10px rgba(15,23,42,.05);
+      --shadow-blue: 0 6px 20px rgba(56,182,255,.40), 0 1px 3px rgba(56,182,255,.22);
+      --snap: cubic-bezier(.2, .7, .3, 1); --bounce: cubic-bezier(.2, .7, .3, 1);
     }
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
@@ -478,7 +484,41 @@
     .lc-btn { margin: 0 .6em .6em; background: var(--neon); color: #0F172A; border-radius: .45em; text-align: center; font-weight: 700; padding: .25em; font-size: .9em; }
     /* hero phone keeps its full width; its photo flexes so the phone matches the text height */
     .hero-fit .dhero { flex: 1 1 160px; min-height: 90px; height: auto; }
+
+    /* community count: same card as the homepage, laid out sideways under the
+       hero copy. The number is set by hand in /assets/community.js. */
+    .community-card {
+      position: relative; overflow: hidden; isolation: isolate;
+      display: inline-flex; align-items: center; gap: 18px; margin-top: 28px; padding: 18px 28px 18px 24px;
+      border-radius: 22px; border: 2px solid transparent; color: var(--ink);
+      background:
+        linear-gradient(180deg, #FFFFFF 0%, var(--blue-tint) 100%) padding-box,
+        linear-gradient(135deg, var(--neon) 0%, rgba(56,182,255,.15) 45%, var(--blue) 100%) border-box;
+      box-shadow: 0 20px 50px rgba(0,114,214,.14), 0 4px 12px rgba(15,23,42,.05);
+    }
+    .community-card[hidden] { display: none; }
+    .cc-rings {
+      position: absolute; z-index: -1; top: -80px; right: -80px; width: 190px; height: 190px;
+      border-radius: 50%; pointer-events: none;
+      background: repeating-radial-gradient(circle, transparent 0 20px, rgba(56,182,255,.16) 20px 22px);
+      -webkit-mask-image: radial-gradient(circle, #000 35%, transparent 72%);
+              mask-image: radial-gradient(circle, #000 35%, transparent 72%);
+    }
+    .cc-num {
+      font-weight: 800; font-size: clamp(48px, 5vw, 60px); line-height: 1; letter-spacing: -.05em;
+      font-variant-numeric: tabular-nums; padding: 0 .04em .06em;
+      background: linear-gradient(160deg, var(--ink) 25%, var(--blue) 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .cc-text { display: grid; gap: 6px; }
+    .cc-rule { width: 36px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, var(--neon), var(--blue)); }
+    .cc-label { font-weight: 700; font-size: 16px; line-height: 1.3; }
+
+    /* merchant video, last thing before the footer */
+    .watch { padding-top: var(--gap); }
+    .watch .vid-cap { font-size: 13px; }
   </style>
+  <link rel="stylesheet" href="/assets/video.css?v=1" />
 </head>
 <body>
 
@@ -506,6 +546,14 @@
       <div class="eyebrow">For Pentreath &amp; Hall · Rugby St</div>
       <h1>Turn your customers into your <em>best advert</em>.</h1>
       <p class="lead">Cirqle gives your customers a little money back when they share your shop with their friends. You get new customers walking in, and it works as profit sharing: you only give cashback once a sale has been processed and verified.</p>
+      <div class="community-card" data-community>
+        <span class="cc-rings" aria-hidden="true"></span>
+        <b class="cc-num" data-community-num>0</b>
+        <span class="cc-text">
+          <span class="cc-rule" aria-hidden="true"></span>
+          <span class="cc-label">people in the<br>Cirqle community</span>
+        </span>
+      </div>
     </div>
     <div class="hero-art">
       <div class="shot">
@@ -805,6 +853,25 @@
   </div>
 </section>
 
+<!-- ── Merchant video ── -->
+<section id="watch" class="watch">
+  <div class="wrap">
+    <div class="sec-head center">
+      <div class="eyebrow">Watch</div>
+      <h2>See how it works for your shop</h2>
+      <p class="lead">One minute on how customers bring you new sales, and how every receipt gets checked.</p>
+    </div>
+    <figure class="vid">
+      <div class="vid-frame">
+        <video src="/assets/video/cirqle-merchant-ad.mp4" poster="/assets/video/cirqle-merchant-ad-poster.jpg" preload="none" playsinline></video>
+        <button class="vid-play" type="button" aria-label="Play the Cirqle video for brands, 1 minute 5 seconds"><span class="vid-play-ico"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg></span></button>
+        <span class="vid-len" aria-hidden="true">1:05</span>
+      </div>
+      <figcaption class="vid-cap">Illustrative demo. The shop and customers shown are examples.</figcaption>
+    </figure>
+  </div>
+</section>
+
 <footer style="margin-top:var(--gap)">
   <div class="wrap">
     <span>Made for Pentreath &amp; Hall by <a href="/">Cirqle</a>.</span>
@@ -961,5 +1028,7 @@
     size();
   })();
 </script>
+<script src="/assets/community.js?v=2"></script>
+<script src="/assets/video.js?v=1"></script>
 </body>
 </html>
