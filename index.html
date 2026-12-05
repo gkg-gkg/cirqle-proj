@@ -118,7 +118,7 @@
            fade underneath can never reach the page colour. Without this the join
            to the section below steps by ~29 levels — a visible seam. */
         linear-gradient(180deg, rgba(255,255,255,0) 94%, rgba(255,255,255,.92) 99%, #FFFFFF 100%),
-        radial-gradient(105% 64% at 50% 53%, rgba(255,255,255,.90) 0%, rgba(255,255,255,.78) 40%, rgba(255,255,255,.22) 68%, rgba(18,28,42,.12) 100%),
+        radial-gradient(105% 64% at 40% 53%, rgba(255,255,255,.90) 0%, rgba(255,255,255,.78) 40%, rgba(255,255,255,.22) 68%, rgba(18,28,42,.12) 100%),
         linear-gradient(180deg, rgba(18,28,42,.10) 0%, rgba(255,255,255,.10) 45%, rgba(255,255,255,.16) 88%, rgba(255,255,255,.86) 98%, #FFFFFF 100%),
         /* The phone band's neon bloom brought over the photography. Last in the
            stack, so it sits directly on the wall and the white vignette above it
@@ -175,47 +175,55 @@
     .hero-jump:hover { border-bottom-color: var(--blue); }
     /* "N people in the Cirqle community": real Instagram follower count from
        GET /community (assets/community.js), re-scraped weekly. Hidden until a
-       real figure lands, so a backend failure shows nothing, never a guess. */
+       real figure lands, so a backend failure shows nothing, never a guess.
+       Sits right of the copy above 900px, under the buttons below it. */
     .community-card {
-      display: flex; align-items: center; gap: 16px; width: fit-content; max-width: 100%;
-      margin: 30px auto 0; padding: 14px 16px 14px 14px; border-radius: 22px;
-      background: rgba(255,255,255,.92); border: 1px solid var(--line);
-      box-shadow: 0 14px 40px rgba(15,23,42,.10), 0 2px 6px rgba(15,23,42,.05);
-      backdrop-filter: blur(8px); text-decoration: none; color: var(--ink); text-align: left;
+      position: relative; display: flex; flex-direction: column; align-items: center;
+      width: fit-content; max-width: 100%; margin: 30px auto 0; padding: 22px 34px 24px;
+      border-radius: 26px; background: rgba(255,255,255,.94); border: 1px solid var(--line);
+      box-shadow: 0 18px 50px rgba(15,23,42,.12), 0 2px 6px rgba(15,23,42,.05);
+      backdrop-filter: blur(8px); text-decoration: none; color: var(--ink); text-align: center;
       transition: translate .2s var(--snap), box-shadow .2s var(--snap);
     }
     .community-card[hidden] { display: none; }
-    .community-card:hover { translate: 0 -2px; box-shadow: 0 18px 46px rgba(15,23,42,.14), 0 2px 6px rgba(15,23,42,.05); }
-    .cc-icon {
-      width: 56px; height: 56px; border-radius: 16px; flex: none; display: grid; place-items: center;
-      background: radial-gradient(circle at 30% 107%, #FDF497 0%, #FD5949 45%, #D6249F 60%, #285AEB 90%);
-      box-shadow: 0 6px 16px rgba(214,36,159,.28);
-    }
-    .cc-icon svg { width: 28px; height: 28px; }
-    .cc-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .community-card:hover { translate: 0 -3px; box-shadow: 0 22px 56px rgba(15,23,42,.16), 0 2px 6px rgba(15,23,42,.05); }
     .cc-num {
-      font-family: var(--font-display); font-weight: 800; font-size: 2.3rem; line-height: 1;
-      letter-spacing: -0.03em; font-variant-numeric: tabular-nums;
+      font-family: var(--font-display); font-weight: 800; font-size: 4.6rem; line-height: 1;
+      letter-spacing: -0.045em; font-variant-numeric: tabular-nums;
     }
-    .cc-label { font-weight: 600; font-size: 1rem; color: var(--ink); }
-    .cc-meta { display: flex; align-items: center; gap: 7px; font-size: .8rem; color: var(--ink-soft); }
-    .community-dot { position: relative; width: 8px; height: 8px; border-radius: 50%; background: #16A34A; flex: none; }
+    .cc-label { margin-top: 8px; font-weight: 600; font-size: 1.05rem; line-height: 1.35; color: var(--ink-soft); }
+    .community-dot { position: absolute; top: 18px; right: 18px; width: 10px; height: 10px; border-radius: 50%; background: #16A34A; }
     .community-dot::after {
       content: ""; position: absolute; inset: 0; border-radius: 50%; background: #16A34A;
       animation: communityPing 2s ease-out infinite;
     }
     @keyframes communityPing { 0% { transform: scale(1); opacity: .55; } 100% { transform: scale(2.8); opacity: 0; } }
     .cc-cta {
-      margin-left: 10px; padding: 10px 16px; border-radius: 999px; flex: none;
-      background: var(--ink); color: #fff; font-weight: 600; font-size: .88rem; white-space: nowrap;
+      margin-top: 18px; padding: 11px 22px; border-radius: 999px;
+      background: var(--ink); color: #fff; font-weight: 600; font-size: .9rem; white-space: nowrap;
     }
     .community-card:hover .cc-cta { background: var(--blue-deep); }
+    @media (min-width: 901px) {
+      /* Two columns only once a real count has loaded; until then (or if the
+         API is down) the hero stays centred exactly as before. */
+      .hero:has(.community-card:not([hidden])) { max-width: 1200px; }
+      .hero > div:has(> .community-card:not([hidden])) {
+        display: grid; grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center; gap: clamp(32px, 5vw, 72px); text-align: left;
+      }
+      /* Smaller cap than the centred hero, so "Shop. Share." holds one line
+         beside the card. */
+      .hero:has(.community-card:not([hidden])) .hero-h { font-size: clamp(3.4rem, 6vw, 5.8rem); }
+      .hero:has(.community-card:not([hidden])) .hero-sub { margin-left: 0; margin-right: 0; }
+      .hero:has(.community-card:not([hidden])) .hero-actions { justify-content: flex-start; }
+      .community-card { margin: 0; min-width: 250px; padding: 30px 38px 30px; }
+      .cc-num { font-size: clamp(4.6rem, 6.4vw, 6rem); }
+    }
     @media (max-width: 600px) {
-      .community-card { margin-top: 22px; gap: 13px; padding: 12px 14px 12px 12px; }
-      .cc-icon { width: 48px; height: 48px; border-radius: 14px; }
-      .cc-icon svg { width: 24px; height: 24px; }
-      .cc-num { font-size: 1.9rem; }
-      .cc-label { font-size: .9rem; }
+      .community-card { margin-top: 22px; padding: 18px 30px 20px; }
+      .cc-num { font-size: 3.4rem; }
+      .cc-label { font-size: .95rem; }
+      .community-dot { top: 14px; right: 14px; width: 8px; height: 8px; }
       .cc-cta { display: none; }
     }
     @media (prefers-reduced-motion: reduce) {
@@ -964,25 +972,22 @@
     <div class="hero-scrim" aria-hidden="true"></div>
   <header class="hero">
     <div>
-      <h1 class="hero-h fade-up d1">Shop. Share.<br>Get <span class="hl">Paid</span>.</h1>
-      <p class="hero-sub fade-up d2">Shop from brands you love, share with your friends, on social media or in-person, and earn <span class="cash-script">real cash</span>, straight to your wallet. <a href="#calculator" class="hero-jump">Find out how much you could earn</a></p>
-      <div class="hero-actions btn-row fade-up d3">
-        <a href="browse" class="btn btn-lg btn-lime">Browse deals</a>
-        <!-- Signing up is dead weight once you're already a member — swap it
-             for the same "learn how it works" link the signed-in bottom CTA
-             uses instead. -->
-        <a href="signup" class="btn btn-lg" data-auth="out">Sign up</a>
-        <a href="how-it-works" class="btn btn-lg" data-auth="in" style="display:none">Find out more</a>
+      <div class="hero-copy">
+        <h1 class="hero-h fade-up d1">Shop. Share.<br>Get <span class="hl">Paid</span>.</h1>
+        <p class="hero-sub fade-up d2">Shop from brands you love, share with your friends, on social media or in-person, and earn <span class="cash-script">real cash</span>, straight to your wallet. <a href="#calculator" class="hero-jump">Find out how much you could earn</a></p>
+        <div class="hero-actions btn-row fade-up d3">
+          <a href="browse" class="btn btn-lg btn-lime">Browse deals</a>
+          <!-- Signing up is dead weight once you're already a member — swap it
+               for the same "learn how it works" link the signed-in bottom CTA
+               uses instead. -->
+          <a href="signup" class="btn btn-lg" data-auth="out">Sign up</a>
+          <a href="how-it-works" class="btn btn-lg" data-auth="in" style="display:none">Find out more</a>
+        </div>
       </div>
       <a class="community-card fade-up d3" href="https://www.instagram.com/cirqle.co.uk/" target="_blank" rel="noopener" data-community hidden>
-        <span class="cc-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".6" fill="#fff"/></svg>
-        </span>
-        <span class="cc-body">
-          <b class="cc-num" data-community-num>0</b>
-          <span class="cc-label">people in the Cirqle community</span>
-          <span class="cc-meta"><span class="community-dot" aria-hidden="true"></span>Following @cirqle.co.uk on Instagram</span>
-        </span>
+        <span class="community-dot" aria-hidden="true"></span>
+        <b class="cc-num" data-community-num>0</b>
+        <span class="cc-label">people in the<br>Cirqle community</span>
         <span class="cc-cta">Follow us</span>
       </a>
     </div>
