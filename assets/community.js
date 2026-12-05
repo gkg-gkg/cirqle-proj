@@ -41,15 +41,36 @@ var FOUNDING_SPOTS = 50;    // founding spots on offer (first 12 months free)
     requestAnimationFrame(step);
   }
 
+  // Every later time the card scrolls back into view, the number rolls up
+  // from COUNT - 1 to COUNT. It always lands on the real figure, never above.
+  var style = document.createElement('style');
+  style.textContent = '@keyframes ccRoll{0%{transform:none;opacity:1}45%{transform:translateY(-40%);opacity:0}' +
+    '55%{transform:translateY(40%);opacity:0}100%{transform:none;opacity:1}}' +
+    '[data-community-num].cc-roll{animation:ccRoll .7s cubic-bezier(.2,.7,.3,1)}';
+  document.head.appendChild(style);
+
+  function tick(numEl) {
+    if (still || COMMUNITY_COUNT < 1) return;
+    numEl.textContent = fmt(COMMUNITY_COUNT - 1);
+    setTimeout(function () {
+      numEl.classList.remove('cc-roll');
+      void numEl.offsetWidth; // restart the animation
+      numEl.classList.add('cc-roll');
+      setTimeout(function () { numEl.textContent = fmt(COMMUNITY_COUNT); }, 350); // swap mid-roll
+    }, 300);
+  }
+
   els.forEach(function (el) {
     var numEl = el.querySelector('[data-community-num]');
+    var seen = false, inView = false;
     numEl.textContent = '0';
     el.hidden = false;
-    var io = new IntersectionObserver(function (entries) {
-      if (!entries[0].isIntersecting) return;
-      io.disconnect();
-      countUp(numEl, COMMUNITY_COUNT);
-    });
-    io.observe(el);
+    new IntersectionObserver(function (entries) {
+      if (!entries[0].isIntersecting) { inView = false; return; }
+      if (inView) return;
+      inView = true;
+      if (!seen) { seen = true; countUp(numEl, COMMUNITY_COUNT); }
+      else tick(numEl);
+    }, { threshold: 0.6 }).observe(el);
   });
 })();
