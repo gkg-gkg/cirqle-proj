@@ -178,35 +178,63 @@
        real figure lands, so a backend failure shows nothing, never a guess.
        Sits right of the copy above 900px, under the buttons below it. */
     .community-card {
-      position: relative; display: flex; flex-direction: column; align-items: center;
-      width: fit-content; max-width: 100%; margin: 30px auto 0; padding: 22px 34px 24px;
-      border-radius: 26px; background: rgba(255,255,255,.94); border: 1px solid var(--line);
-      box-shadow: 0 18px 50px rgba(15,23,42,.12), 0 2px 6px rgba(15,23,42,.05);
-      backdrop-filter: blur(8px); text-decoration: none; color: var(--ink); text-align: center;
+      position: relative; overflow: hidden; isolation: isolate;
+      display: flex; flex-direction: column; align-items: center;
+      width: fit-content; max-width: 100%; margin: 30px auto 0; padding: 26px 36px 28px;
+      border-radius: 28px; text-decoration: none; color: var(--ink); text-align: center;
+      /* white face, gradient rim: two backgrounds, the rim one clipped to the border */
+      border: 2px solid transparent;
+      background:
+        linear-gradient(180deg, #FFFFFF 0%, var(--blue-tint) 100%) padding-box,
+        linear-gradient(135deg, var(--neon) 0%, rgba(56,182,255,.15) 45%, var(--blue) 100%) border-box;
+      box-shadow: 0 24px 60px rgba(0,114,214,.16), 0 4px 12px rgba(15,23,42,.06);
       transition: translate .2s var(--snap), box-shadow .2s var(--snap);
     }
     .community-card[hidden] { display: none; }
-    .community-card:hover { translate: 0 -3px; box-shadow: 0 22px 56px rgba(15,23,42,.16), 0 2px 6px rgba(15,23,42,.05); }
+    .community-card:hover { translate: 0 -3px; box-shadow: 0 30px 70px rgba(0,114,214,.22), 0 4px 12px rgba(15,23,42,.06); }
+    /* The Cirqle motif: faint concentric rings breaking out of the top corner. */
+    .cc-rings {
+      position: absolute; z-index: -1; top: -90px; right: -90px; width: 220px; height: 220px;
+      border-radius: 50%; pointer-events: none;
+      background: repeating-radial-gradient(circle, transparent 0 22px, rgba(56,182,255,.16) 22px 24px);
+      -webkit-mask-image: radial-gradient(circle, #000 35%, transparent 72%);
+              mask-image: radial-gradient(circle, #000 35%, transparent 72%);
+    }
+    .cc-eyebrow {
+      display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px;
+      background: #fff; border: 1px solid rgba(0,114,214,.18);
+      font-size: .72rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--blue);
+    }
+    .cc-eyebrow svg { width: 14px; height: 14px; }
     .cc-num {
+      margin-top: 14px;
       font-family: var(--font-display); font-weight: 800; font-size: 4.6rem; line-height: 1;
-      letter-spacing: -0.045em; font-variant-numeric: tabular-nums;
+      letter-spacing: -0.05em; font-variant-numeric: tabular-nums;
+      background: linear-gradient(160deg, var(--ink) 25%, var(--blue) 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      padding: 0 .04em .06em; /* room so the clipped gradient doesn't shave the glyph edges */
     }
-    .cc-label { margin-top: 8px; font-weight: 600; font-size: 1.05rem; line-height: 1.35; color: var(--ink-soft); }
-    .community-dot { position: absolute; top: 18px; right: 18px; width: 10px; height: 10px; border-radius: 50%; background: #16A34A; }
-    .community-dot::after {
-      content: ""; position: absolute; inset: 0; border-radius: 50%; background: #16A34A;
-      animation: communityPing 2s ease-out infinite;
-    }
-    @keyframes communityPing { 0% { transform: scale(1); opacity: .55; } 100% { transform: scale(2.8); opacity: 0; } }
+    .cc-label { margin-top: 4px; font-weight: 600; font-size: 1.08rem; line-height: 1.35; color: var(--ink); }
+    .cc-rule { width: 48px; height: 3px; margin: 18px 0; border-radius: 3px; background: linear-gradient(90deg, var(--neon), var(--blue)); }
     .cc-cta {
-      margin-top: 18px; padding: 11px 22px; border-radius: 999px;
-      background: var(--ink); color: #fff; font-weight: 600; font-size: .9rem; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; border-radius: 999px;
+      background: var(--ink); color: #fff; font-weight: 600; font-size: .92rem; white-space: nowrap;
+      transition: background .2s var(--snap);
     }
+    .cc-cta svg { width: 16px; height: 16px; transition: translate .2s var(--snap); }
     .community-card:hover .cc-cta { background: var(--blue-deep); }
+    .community-card:hover .cc-cta svg { translate: 3px 0; }
     @media (min-width: 901px) {
       /* Two columns only once a real count has loaded; until then (or if the
          API is down) the hero stays centred exactly as before. */
-      .hero:has(.community-card:not([hidden])) { max-width: 1200px; }
+      .hero:has(.community-card:not([hidden])) {
+        max-width: 1200px;
+        /* Centred in the visible screen rather than sat at the band's foot.
+         The sticky nav (~70px) sits above the band, so the bottom padding
+         carries 70px more than the top to centre the copy in what's visible. */
+        padding-top: 40px; padding-bottom: 110px;
+      }
+      .hero-band:has(.community-card:not([hidden])) { justify-content: center; }
       .hero > div:has(> .community-card:not([hidden])) {
         display: grid; grid-template-columns: minmax(0, 1fr) auto;
         align-items: center; gap: clamp(32px, 5vw, 72px); text-align: left;
@@ -216,19 +244,18 @@
       .hero:has(.community-card:not([hidden])) .hero-h { font-size: clamp(3.4rem, 6vw, 5.8rem); }
       .hero:has(.community-card:not([hidden])) .hero-sub { margin-left: 0; margin-right: 0; }
       .hero:has(.community-card:not([hidden])) .hero-actions { justify-content: flex-start; }
-      .community-card { margin: 0; min-width: 250px; padding: 30px 38px 30px; }
-      .cc-num { font-size: clamp(4.6rem, 6.4vw, 6rem); }
+      .community-card { margin: 0; min-width: 290px; padding: 32px 40px 34px; }
+      .cc-num { font-size: clamp(4.8rem, 6.6vw, 6.4rem); }
     }
     @media (max-width: 600px) {
-      .community-card { margin-top: 22px; padding: 18px 30px 20px; }
-      .cc-num { font-size: 3.4rem; }
-      .cc-label { font-size: .95rem; }
-      .community-dot { top: 14px; right: 14px; width: 8px; height: 8px; }
+      .community-card { margin-top: 24px; padding: 22px 30px 24px; }
+      .cc-num { font-size: 3.8rem; margin-top: 12px; }
+      .cc-label { font-size: 1rem; }
+      .cc-rule { margin: 14px 0 0; }
       .cc-cta { display: none; }
     }
     @media (prefers-reduced-motion: reduce) {
-      .community-dot::after { animation: none; }
-      .community-card, .community-card:hover { transition: none; translate: none; }
+      .community-card, .community-card:hover, .cc-cta svg { transition: none; translate: none; }
     }
     .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; justify-content: center; }
     .hero-actions .btn-lg { font-size: .94rem; padding: 12px 24px; }
@@ -985,10 +1012,17 @@
         </div>
       </div>
       <a class="community-card fade-up d3" href="https://www.instagram.com/cirqle.co.uk/" target="_blank" rel="noopener" data-community hidden>
-        <span class="community-dot" aria-hidden="true"></span>
+        <span class="cc-rings" aria-hidden="true"></span>
+        <span class="cc-eyebrow">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.8"/><path d="M17 14.5c2.4 0 4 1.5 4.5 4.5"/></svg>
+          Join in
+        </span>
         <b class="cc-num" data-community-num>0</b>
         <span class="cc-label">people in the<br>Cirqle community</span>
-        <span class="cc-cta">Follow us</span>
+        <span class="cc-rule" aria-hidden="true"></span>
+        <span class="cc-cta">Follow us
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </span>
       </a>
     </div>
 
