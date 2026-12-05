@@ -320,16 +320,39 @@
        Numbers are hand-set in assets/community.js (COMMUNITY_COUNT,
        FOUNDING_TAKEN, FOUNDING_SPOTS); the markup holds the same values as a
        no-JS fallback. */
-    .fb-hero-tags { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .fb-hero-tags { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
+    /* Founding-offer badge under the "For brands" eyebrow: jumps to #founding. */
     .fb-found-tag {
-      display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px 6px 8px; border-radius: 99px;
-      font-size: .78rem; font-weight: 700; color: #fff; text-decoration: none; background: var(--ink);
-      transition: background .2s var(--snap);
+      position: relative; overflow: hidden; isolation: isolate;
+      display: inline-flex; align-items: center; gap: 14px; padding: 12px 18px 12px 12px; border-radius: 18px;
+      background: linear-gradient(135deg, #0F172A 0%, #16233A 100%); color: #fff; text-decoration: none;
+      box-shadow: 0 14px 34px rgba(15,23,42,.22), 0 0 0 1px rgba(56,182,255,.25) inset;
+      transition: translate .2s var(--snap), box-shadow .2s var(--snap);
     }
-    .fb-found-tag b { background: var(--neon); color: var(--ink); padding: 2px 8px; border-radius: 99px; font-size: .7rem; letter-spacing: .06em; text-transform: uppercase; }
-    .fb-found-tag:hover { background: var(--blue-deep); }
+    .fb-found-tag::before {   /* Cirqle rings, faint, behind the right edge */
+      content: ""; position: absolute; z-index: -1; right: -60px; top: 50%; width: 150px; height: 150px; margin-top: -75px; border-radius: 50%;
+      background: repeating-radial-gradient(circle, transparent 0 14px, rgba(56,182,255,.16) 14px 15.5px);
+      -webkit-mask-image: radial-gradient(circle, #000 30%, transparent 70%);
+              mask-image: radial-gradient(circle, #000 30%, transparent 70%);
+    }
+    .fb-found-tag:hover { translate: 0 -2px; box-shadow: 0 18px 40px rgba(15,23,42,.28), 0 0 0 1px rgba(56,182,255,.5) inset; }
+    .ft-ico { width: 44px; height: 44px; flex: none; border-radius: 13px; display: grid; place-items: center;
+      background: linear-gradient(135deg, #66D4FF, var(--neon) 55%, #0090E8); box-shadow: 0 6px 18px rgba(56,182,255,.45); }
+    .ft-ico .ico { width: 22px; height: 22px; background: var(--ink); }
+    .ft-text { display: flex; flex-direction: column; gap: 3px; text-align: left; }
+    .ft-kicker { font-size: .68rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--neon); }
+    .ft-main { font-size: 1.12rem; font-weight: 800; letter-spacing: -.01em; line-height: 1.15; }
+    .ft-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; margin-left: 10px; padding-left: 16px; border-left: 1px solid rgba(255,255,255,.14); }
+    .ft-spots { font-size: .76rem; color: #CBD5E1; white-space: nowrap; }
+    .ft-spots b { color: #fff; font-variant-numeric: tabular-nums; }
+    .ft-bar { width: 84px; height: 5px; border-radius: 99px; background: rgba(255,255,255,.14); overflow: hidden; }
+    .ft-bar i { display: block; height: 100%; min-width: 6px; border-radius: 99px; background: var(--neon); }
+    .ft-go { font-size: 1.1rem; font-weight: 700; color: var(--neon); transition: translate .2s var(--snap); }
+    .fb-found-tag:hover .ft-go { translate: 3px 0; }
+    @media (max-width: 420px) { .ft-side { display: none; } }
+    @media (prefers-reduced-motion: reduce) { .fb-found-tag, .fb-found-tag:hover, .ft-go { transition: none; translate: none; } }
 
-    .fb-founding { max-width: 1140px; margin: 0 auto; padding: 0 clamp(20px, 4vw, 44px); position: relative; z-index: 1; scroll-margin-top: 90px; }
+    .fb-founding { max-width: 1140px; margin: clamp(16px, 3vw, 32px) auto 0; padding: 0 clamp(20px, 4vw, 44px); position: relative; z-index: 1; scroll-margin-top: 90px; }
     .fb-found-panel {
       position: relative; overflow: hidden; isolation: isolate;
       display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: clamp(28px, 5vw, 64px); align-items: center;
@@ -380,11 +403,13 @@
       background: linear-gradient(160deg, var(--ink) 25%, var(--blue) 100%);
       -webkit-background-clip: text; background-clip: text; color: transparent;
     }
+    .cc-lead { margin-top: 14px; font-weight: 600; font-size: .98rem; color: #475569; }
+    .cc-lead + .cc-num { margin-top: 6px; }
     .cc-label { margin-top: 4px; font-weight: 600; font-size: 1.05rem; line-height: 1.35; }
     .cc-rule { width: 48px; height: 3px; margin-top: 16px; border-radius: 3px; background: linear-gradient(90deg, var(--neon), var(--blue)); }
 
     @media (max-width: 900px) {
-      .fb-hero-tags { justify-content: center; }
+      .fb-hero-tags { align-items: center; }
       .fb-found-panel { grid-template-columns: 1fr; text-align: center; }
       .fb-found-panel p, .fb-found-meter { margin-left: auto; margin-right: auto; }
       .community-card { justify-self: center; }
@@ -716,7 +741,15 @@
     <div class="fb-hero-copy">
       <div class="fb-hero-tags fade-up">
         <span class="fb-eyebrow">For brands</span>
-        <a class="fb-found-tag" href="#founding"><b>Founding offer</b> First 12 months free</a>
+        <a class="fb-found-tag" href="#founding">
+          <span class="ft-ico" aria-hidden="true"><i class="ico ico-sparkles"></i></span>
+          <span class="ft-text"><span class="ft-kicker">Founding offer</span><span class="ft-main">First 12 months free</span></span>
+          <span class="ft-side">
+            <span class="ft-spots"><b data-founding-taken>3</b> of <b data-founding-spots>50</b> spots taken</span>
+            <span class="ft-bar" role="progressbar" aria-label="Founding spots taken" aria-valuemin="0" aria-valuemax="50" aria-valuenow="3" data-founding-bar><i style="width:6%"></i></span>
+          </span>
+          <span class="ft-go" aria-hidden="true">→</span>
+        </a>
       </div>
       <h1 class="h-display fade-up d1">Turn happy customers into <span class="hl hl-lime">new sales.</span></h1>
       <p class="h-sub fade-up d2">Your customers share your brand with their friends, on Instagram or in&#8209;person. You set the cashback, and it&rsquo;s only paid on receipts we&rsquo;ve approved.</p>
@@ -766,7 +799,8 @@
       </div>
       <div class="community-card" data-community>
         <span class="cc-rings" aria-hidden="true"></span>
-        <span class="cc-eyebrow">Already signed up</span>
+        <span class="cc-eyebrow">Your new audience</span>
+        <span class="cc-lead">Get your brand in front of</span>
         <b class="cc-num" data-community-num>87</b>
         <span class="cc-label">people in the<br>Cirqle community</span>
         <span class="cc-rule" aria-hidden="true"></span>
