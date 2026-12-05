@@ -1,6 +1,6 @@
 /* ── Cirqle: hand-set counters ──
    1. "people in the Cirqle community": fills every [data-community] element
-      and rolls it up to COUNT once, after the visitor scrolls (see below).
+      and steps it up to COUNT as the visitor scrolls past (see below).
    2. Founding brands: fills [data-founding-taken], [data-founding-spots] and
       the [data-founding-bar] progress bars from the two numbers below. */
 
@@ -22,10 +22,11 @@ var FOUNDING_SPOTS = 50;    // founding spots on offer (first 12 months free)
     el.querySelector('i').style.width = Math.min(100, FOUNDING_TAKEN / FOUNDING_SPOTS * 100) + '%';
   });
 
-  // Community count. Rests at COUNT - 2, then rolls COUNT - 2 → COUNT - 1 →
-  // COUNT once: only after the visitor has scrolled AND the card is in view.
-  // It never replays (a reload starts it again) and always lands on the real
-  // figure, never above it.
+  // Community count. Rests at COUNT - 2 and steps up by ONE each time the
+  // visitor scrolls past the card (it was well in view, then leaves): the
+  // roll plays as it slides out. COUNT - 2 → COUNT - 1 on the first pass,
+  // → COUNT on the second, then it stays. A reload starts again. It always
+  // lands on the real figure, never above it.
   var els = document.querySelectorAll('[data-community]');
   if (!els.length) return;
 
@@ -46,32 +47,25 @@ var FOUNDING_SPOTS = 50;    // founding spots on offer (first 12 months free)
   }
 
   var animate = !still && COMMUNITY_COUNT >= 2;
-  var scrolled = false, cards = [];
-
-  function maybeRun(card) {
-    if (card.done || !card.inView || !scrolled) return;
-    card.done = true;
-    roll(card.num, COMMUNITY_COUNT - 1);
-    setTimeout(function () { roll(card.num, COMMUNITY_COUNT); }, 750);
-  }
+  var scrolled = false;
+  if (animate) window.addEventListener('scroll', function () { scrolled = true; }, { passive: true });
 
   els.forEach(function (el) {
-    var card = { num: el.querySelector('[data-community-num]'), inView: false, done: !animate };
-    card.num.textContent = fmt(animate ? COMMUNITY_COUNT - 2 : COMMUNITY_COUNT);
+    var numEl = el.querySelector('[data-community-num]');
+    var shown = animate ? COMMUNITY_COUNT - 2 : COMMUNITY_COUNT;
+    var seen = false; // was well in view since the last step
+    numEl.textContent = fmt(shown);
     el.hidden = false;
-    cards.push(card);
     if (!animate) return;
-    new IntersectionObserver(function (entries) {
-      card.inView = entries[0].isIntersecting;
-      maybeRun(card);
-    }, { threshold: 0.6 }).observe(el);
+    var io = new IntersectionObserver(function (entries) {
+      var r = entries[0].intersectionRatio;
+      if (r >= 0.6) { seen = true; return; }
+      if (!seen || !scrolled) return;   // only a real scroll past counts
+      seen = false;                      // leaving view: one step up
+      shown += 1;
+      roll(numEl, shown);
+      if (shown >= COMMUNITY_COUNT) io.disconnect();
+    }, { threshold: [0, 0.6] });
+    io.observe(el);
   });
-
-  if (animate) {
-    window.addEventListener('scroll', function onScroll() {
-      scrolled = true;
-      cards.forEach(maybeRun);
-      if (cards.every(function (c) { return c.done; })) window.removeEventListener('scroll', onScroll);
-    }, { passive: true });
-  }
 })();
