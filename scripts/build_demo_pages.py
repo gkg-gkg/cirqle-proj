@@ -224,7 +224,7 @@ def render(master, b, k, story):
         ('gave: 3 }', f'gave: {gave:g} }}', None),
     ]
     if b['followers'] >= BIG_IG:
-        R.append(('<details><summary>My Instagram is quite small. Does that matter?</summary><p>No. Customers share you with their own friends, on social media or in-person, so you reach people who don\'t follow you yet.</p></details>',
+        R.append(('<details><summary>My Instagram is quite small. Does that matter?</summary><p>No. Customers share you with their own friends, on Instagram or in-person, so you reach people who don\'t follow you yet.</p></details>',
                   '<details><summary>I already have a big following. Why would I need this?</summary><p>Your followers already know you. Cirqle reaches their friends, who don\'t follow you yet, and shows you exactly who each new customer came from.</p></details>', 1))
     for old, new, n in R:
         c = t.count(old)

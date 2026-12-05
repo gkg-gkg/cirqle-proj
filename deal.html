@@ -174,7 +174,7 @@
           <div class="way">
             <div class="way-val" id="rateVal">—</div>
             <div class="way-lbl">Cashback</div>
-            <div class="way-how" id="earnDesc">When you buy and share it on social media</div>
+            <div class="way-how" id="earnDesc">When you buy and share it on Instagram</div>
           </div>
           <div class="way" id="friendWay">
             <div class="way-val" id="friendVal">—</div>
@@ -294,8 +294,8 @@
       // The two ways to earn, at equal weight.
       document.getElementById('rateVal').textContent = c.rate + '%';
       document.getElementById('earnDesc').innerHTML = c.earn && c.spendDesc
-        ? `<b>${esc(c.earn)}</b> ${esc(c.spendDesc)}, when you share it on social media`
-        : 'When you buy and share it on social media';
+        ? `<b>${esc(c.earn)}</b> ${esc(c.spendDesc)}, when you share it on Instagram`
+        : 'When you buy and share it on Instagram';
       const money = v => '£' + Number(v).toFixed(2).replace(/\.00$/, '');
       if (c.referralsEnabled) {
         document.getElementById('friendVal').textContent = money(c.referralRewardReferrer || 1);

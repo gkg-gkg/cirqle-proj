@@ -324,18 +324,19 @@
   <div class="browse-head">
     <h1 class="h-display fade-up d1" style="margin-top:18px">All the <span class="hl hl-pink">deals.</span></h1>
     <p class="h-sub fade-up d2" style="margin-top:10px">A preview of the cashback marketplace we're building.</p>
-    <!-- Founding-brands pitch. The count is hand-set: as spots fill, update
-         "3 of 20", aria-valuenow and the bar width (taken / 20). -->
+    <!-- Founding-brands pitch. The numbers are hand-set in assets/community.js
+         (FOUNDING_TAKEN / FOUNDING_SPOTS); the markup holds the same values as
+         a no-JS fallback. -->
     <section class="founding fade-up d3" aria-label="Founding brands">
       <div class="founding-copy">
         <span class="founding-kicker">Founding brands</span>
-        <h2>Be one of the first 20 Cirqle brands</h2>
-        <p>Your first month is free.</p>
+        <h2>Be one of the first <span data-founding-spots>50</span> Cirqle brands</h2>
+        <p>Your first 12 months are free.</p>
       </div>
       <div class="founding-side">
         <div class="founding-meter">
-          <div class="founding-count"><b>3 of 20</b> spots taken</div>
-          <div class="founding-bar" role="progressbar" aria-valuemin="0" aria-valuemax="20" aria-valuenow="3" aria-label="Founding spots taken"><i style="width:15%"></i></div>
+          <div class="founding-count"><b><span data-founding-taken>3</span> of <span data-founding-spots>50</span></b> spots taken</div>
+          <div class="founding-bar" role="progressbar" aria-valuemin="0" aria-valuemax="50" aria-valuenow="3" aria-label="Founding spots taken" data-founding-bar><i style="width:6%"></i></div>
         </div>
         <a href="for-brands" class="btn btn-sm btn-lime">Apply to partner</a>
       </div>
@@ -436,6 +437,7 @@
 
   <script src="assets/api.js?v=22"></script>
   <script src="assets/escape.js?v=22"></script>
+  <script src="assets/community.js?v=3"></script>
   <script>
     // Deals are now loaded from the backend catalog (Phase 3) instead of being
     // hardcoded. We fetch GET /campaigns, build the same card markup + data-*

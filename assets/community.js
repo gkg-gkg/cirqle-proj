@@ -1,14 +1,28 @@
-/* ── Cirqle: "people in the Cirqle community" counter ──
-   Fills every [data-community] element with COMMUNITY_COUNT below and counts
-   it up from zero once it scrolls into view. */
+/* ── Cirqle: hand-set counters ──
+   1. "people in the Cirqle community": fills every [data-community] element
+      with COMMUNITY_COUNT and counts it up from zero once it scrolls into view.
+   2. Founding brands: fills [data-founding-taken], [data-founding-spots] and
+      the [data-founding-bar] progress bars from the two numbers below. */
 
-// ▼ Update this by hand: total sign-ups from the Cirqle sign-up spreadsheet.
-//   Then bump community.js?v=N on the pages that load it, and push.
-var COMMUNITY_COUNT = 87;
+// ▼ Update these by hand, then bump community.js?v=N on every page that loads
+//   it (index, for-brands, browse, for/*-demo via the generator) and push.
+var COMMUNITY_COUNT = 87;   // total sign-ups, from the Cirqle sign-up spreadsheet
+var FOUNDING_TAKEN = 3;     // founding brands onboarded so far
+var FOUNDING_SPOTS = 50;    // founding spots on offer (first 12 months free)
 
 (function () {
   'use strict';
 
+  // Founding brands
+  document.querySelectorAll('[data-founding-taken]').forEach(function (el) { el.textContent = FOUNDING_TAKEN; });
+  document.querySelectorAll('[data-founding-spots]').forEach(function (el) { el.textContent = FOUNDING_SPOTS; });
+  document.querySelectorAll('[data-founding-bar]').forEach(function (el) {
+    el.setAttribute('aria-valuenow', FOUNDING_TAKEN);
+    el.setAttribute('aria-valuemax', FOUNDING_SPOTS);
+    el.querySelector('i').style.width = Math.min(100, FOUNDING_TAKEN / FOUNDING_SPOTS * 100) + '%';
+  });
+
+  // Community count
   var els = document.querySelectorAll('[data-community]');
   if (!els.length) return;
 

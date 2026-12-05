@@ -197,7 +197,7 @@
     footer.innerHTML =
       '<div class="footer-inner"><div class="footer-top">' +
         '<div><a href="/" class="footer-logo">cirqle</a>' +
-        '<p class="footer-desc">Cashback for sharing what you buy with your friends, on social media or in&#8209;person.</p>' +
+        '<p class="footer-desc">Cashback for sharing what you buy with your friends, on Instagram or in&#8209;person.</p>' +
         '<div class="footer-social"><a class="social-link" href="https://www.instagram.com/cirqle.co.uk/" target="_blank" rel="noopener" aria-label="Cirqle on Instagram"><i class="ico ico-instagram"></i></a></div></div>' +
         col('For shoppers', [['how-it-works', 'How it works'], ['browse', 'Browse deals'], ['receipt', 'Upload a receipt'], ['affiliates', 'Referrals'], ['leaderboard', 'Leaderboard']]) +
         col('For brands', [['for-brands', 'Cirqle for brands'], ['for-brands-verification', 'How we check receipts'], ['contact', 'Apply to partner'], ['merchant', 'Merchant sign in']]) +

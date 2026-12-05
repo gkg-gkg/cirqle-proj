@@ -315,6 +315,86 @@
     .fb-proof li { font-size: .86rem; font-weight: 700; color: var(--ink); display: flex; align-items: center; gap: 7px; }
     .fb-proof .ico { color: var(--blue); }
 
+
+    /* ── Founding partners + community count ──
+       Numbers are hand-set in assets/community.js (COMMUNITY_COUNT,
+       FOUNDING_TAKEN, FOUNDING_SPOTS); the markup holds the same values as a
+       no-JS fallback. */
+    .fb-hero-tags { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .fb-found-tag {
+      display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px 6px 8px; border-radius: 99px;
+      font-size: .78rem; font-weight: 700; color: #fff; text-decoration: none; background: var(--ink);
+      transition: background .2s var(--snap);
+    }
+    .fb-found-tag b { background: var(--neon); color: var(--ink); padding: 2px 8px; border-radius: 99px; font-size: .7rem; letter-spacing: .06em; text-transform: uppercase; }
+    .fb-found-tag:hover { background: var(--blue-deep); }
+
+    .fb-founding { max-width: 1140px; margin: 0 auto; padding: 0 clamp(20px, 4vw, 44px); position: relative; z-index: 1; scroll-margin-top: 90px; }
+    .fb-found-panel {
+      position: relative; overflow: hidden; isolation: isolate;
+      display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: clamp(28px, 5vw, 64px); align-items: center;
+      padding: clamp(28px, 4.5vw, 56px); border-radius: 28px; background: var(--ink); color: #CBD5E1;
+      box-shadow: 0 30px 70px rgba(15,23,42,.22);
+    }
+    .fb-found-panel::before {   /* neon bloom + Cirqle rings, top left */
+      content: ""; position: absolute; z-index: -1; top: -180px; left: -140px; width: 460px; height: 460px; border-radius: 50%;
+      background: repeating-radial-gradient(circle, transparent 0 34px, rgba(56,182,255,.10) 34px 36px),
+                  radial-gradient(circle, rgba(56,182,255,.28), transparent 65%);
+      -webkit-mask-image: radial-gradient(circle, #000 30%, transparent 70%);
+              mask-image: radial-gradient(circle, #000 30%, transparent 70%);
+    }
+    .fb-found-kicker { font-size: .74rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--neon); }
+    .fb-found-panel h2 { margin: 12px 0 0; color: #fff; font-family: var(--font-display); font-weight: 800;
+      font-size: clamp(2rem, 4.2vw, 3.2rem); line-height: 1.05; letter-spacing: -.03em; }
+    .fb-found-panel h2 em { font-style: normal; color: var(--neon); }
+    .fb-found-panel p { margin: 16px 0 0; max-width: 34em; font-size: 1.02rem; line-height: 1.65; }
+    .fb-found-meter { margin-top: 26px; max-width: 420px; }
+    .fb-found-count { display: flex; justify-content: space-between; align-items: baseline; font-size: .9rem; margin-bottom: 9px; }
+    .fb-found-count b { color: #fff; font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .fb-found-bar { height: 10px; border-radius: 99px; background: rgba(255,255,255,.12); overflow: hidden; }
+    .fb-found-bar i { display: block; height: 100%; min-width: 10px; border-radius: 99px; background: linear-gradient(90deg, var(--neon), #7DD3FC); box-shadow: 0 0 14px rgba(56,182,255,.7); }
+    .fb-found-panel .btn { margin-top: 28px; }
+
+    .community-card {
+      position: relative; overflow: hidden; isolation: isolate;
+      display: flex; flex-direction: column; align-items: center; text-align: center;
+      min-width: 270px; padding: 30px 38px 32px; border-radius: 26px; color: var(--ink);
+      border: 2px solid transparent;
+      background:
+        linear-gradient(180deg, #FFFFFF 0%, var(--blue-tint) 100%) padding-box,
+        linear-gradient(135deg, var(--neon) 0%, rgba(56,182,255,.15) 45%, var(--blue) 100%) border-box;
+      box-shadow: 0 24px 60px rgba(0,0,0,.30);
+    }
+    .community-card[hidden] { display: none; }
+    .cc-rings {
+      position: absolute; z-index: -1; top: -90px; right: -90px; width: 220px; height: 220px; border-radius: 50%;
+      background: repeating-radial-gradient(circle, transparent 0 22px, rgba(56,182,255,.16) 22px 24px);
+      -webkit-mask-image: radial-gradient(circle, #000 35%, transparent 72%);
+              mask-image: radial-gradient(circle, #000 35%, transparent 72%);
+    }
+    .cc-eyebrow { padding: 6px 12px; border-radius: 99px; background: #fff; border: 1px solid rgba(0,114,214,.18);
+      font-size: .7rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--blue); }
+    .cc-num {
+      margin-top: 14px; font-family: var(--font-display); font-weight: 800; font-size: clamp(4.4rem, 6vw, 5.8rem);
+      line-height: 1; letter-spacing: -.05em; font-variant-numeric: tabular-nums; padding: 0 .04em .06em;
+      background: linear-gradient(160deg, var(--ink) 25%, var(--blue) 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .cc-label { margin-top: 4px; font-weight: 600; font-size: 1.05rem; line-height: 1.35; }
+    .cc-rule { width: 48px; height: 3px; margin-top: 16px; border-radius: 3px; background: linear-gradient(90deg, var(--neon), var(--blue)); }
+
+    @media (max-width: 900px) {
+      .fb-hero-tags { justify-content: center; }
+      .fb-found-panel { grid-template-columns: 1fr; text-align: center; }
+      .fb-found-panel p, .fb-found-meter { margin-left: auto; margin-right: auto; }
+      .community-card { justify-self: center; }
+    }
+    @media (max-width: 560px) {
+      .fb-found-panel { border-radius: 22px; padding: 26px 20px; }
+      .community-card { min-width: 0; width: 100%; padding: 24px 20px 26px; }
+      .fb-found-panel .btn { width: 100%; justify-content: center; }
+    }
+
     .fb-hero-art { position: relative; height: 580px; }
     .fb-hero-art::before {   /* soft glow the phone sits in */
       content: ''; position: absolute; inset: 8% 4%; border-radius: 50%;
@@ -634,9 +714,12 @@
        Everything in the art is illustrative (licensed CC0 photos + model portraits). -->
   <section class="fb-hero">
     <div class="fb-hero-copy">
-      <span class="fb-eyebrow fade-up">For brands</span>
+      <div class="fb-hero-tags fade-up">
+        <span class="fb-eyebrow">For brands</span>
+        <a class="fb-found-tag" href="#founding"><b>Founding offer</b> First 12 months free</a>
+      </div>
       <h1 class="h-display fade-up d1">Turn happy customers into <span class="hl hl-lime">new sales.</span></h1>
-      <p class="h-sub fade-up d2">Your customers share your brand with their friends, on social media or in&#8209;person. You set the cashback, and it&rsquo;s only paid on receipts we&rsquo;ve approved.</p>
+      <p class="h-sub fade-up d2">Your customers share your brand with their friends, on Instagram or in&#8209;person. You set the cashback, and it&rsquo;s only paid on receipts we&rsquo;ve approved.</p>
       <div class="btn-row hero-btns fade-up d3">
         <a href="contact" class="btn btn-lg btn-lime">Apply to partner →</a>
         <a href="merchant" class="btn btn-lg">Merchant sign in</a>
@@ -667,11 +750,35 @@
     </div>
   </section>
 
+  <!-- ══ FOUNDING PARTNERS ══ The offer, the spots left, and the community
+       a brand's deal goes in front of. -->
+  <section class="fb-founding" id="founding" aria-label="Founding partners">
+    <div class="fb-found-panel reveal">
+      <div>
+        <span class="fb-found-kicker">Founding partners</span>
+        <h2>Your first <em>12 months free.</em></h2>
+        <p>Our first <span data-founding-spots>50</span> brands join as founding Cirqle partners, with no Cirqle fees for their first 12 months. You only fund the cashback on sales we&rsquo;ve verified.</p>
+        <div class="fb-found-meter">
+          <div class="fb-found-count"><span><b data-founding-taken>3</b> of <span data-founding-spots>50</span> brands onboarded</span><span>Spots are limited</span></div>
+          <div class="fb-found-bar" role="progressbar" aria-label="Founding spots taken" aria-valuemin="0" aria-valuemax="50" aria-valuenow="3" data-founding-bar><i style="width:6%"></i></div>
+        </div>
+        <a href="contact" class="btn btn-lg btn-lime">Become a founding partner →</a>
+      </div>
+      <div class="community-card" data-community>
+        <span class="cc-rings" aria-hidden="true"></span>
+        <span class="cc-eyebrow">Already signed up</span>
+        <b class="cc-num" data-community-num>87</b>
+        <span class="cc-label">people in the<br>Cirqle community</span>
+        <span class="cc-rule" aria-hidden="true"></span>
+      </div>
+    </div>
+  </section>
+
   <!-- ══ POST WALL ══ What a brand actually gets. Illustrative, and says so. -->
   <section class="fb-wall">
     <div class="fb-wall-head reveal">
       <h2>Let your customers spread the word.</h2>
-      <p>Your customers share what they love about your brand, with their followers on social media or with their friends through word of mouth <span class="fb-note-inline">(examples shown are illustrative)</span>.</p>
+      <p>Your customers share what they love about your brand, with their followers on Instagram or with their friends through word of mouth <span class="fb-note-inline">(examples shown are illustrative)</span>.</p>
     </div>
     <div class="fb-marquee" aria-hidden="true"><div class="fb-track"><figure class="fb-post"><header><img class="fb-av" src="assets/photos/p1.jpg" alt="" loading="lazy"><b>@emma.walks</b></header><img class="fb-ph" src="assets/brands/trainers.jpg" alt="" loading="lazy"><figcaption>Fresh pair for the weekend <span class="fb-tag">@yourbrand</span> <span class="fb-tag">@cirqle.co.uk</span></figcaption></figure><figure class="fb-post"><header><img class="fb-av" src="assets/photos/p4.jpg" alt="" loading="lazy"><b>@mia.eats</b></header><img class="fb-ph" src="assets/brands/latte.jpg" alt="" loading="lazy"><figcaption>Monday fuel <span class="fb-tag">@yourbrand</span> <span class="fb-tag">@cirqle.co.uk</span></figcaption></figure><figure class="fb-talk"><span class="fb-inp"><i class="ico ico-users"></i> In person</span><div class="fb-chat"><div class="fb-msg me"><img src="assets/photos/p2.jpg" alt=""><p>These trainers are the comfiest I&rsquo;ve ever owned.</p></div><div class="fb-msg you"><p>Ooh, where are they from?</p><img src="assets/photos/p6.jpg" alt=""></div><div class="fb-msg me"><img src="assets/photos/p2.jpg" alt=""><p>Add my handle when you upload your receipt, we both get a bonus.</p></div></div><figcaption><b>Maya bought</b> and entered <span class="fb-tag">@emma.walks</span> with their receipt<span class="fb-talk-pay"><em>+£1.00 sharer</em><em>+£0.50 friend</em></span></figcaption></figure><figure class="fb-post"><header><img class="fb-av" src="assets/photos/p7.jpg" alt="" loading="lazy"><b>@ollie.style</b></header><img class="fb-ph" src="assets/brands/rail.jpg" alt="" loading="lazy"><figcaption>Wardrobe refresh done <span class="fb-tag">@yourbrand</span> <span class="fb-tag">@cirqle.co.uk</span></figcaption></figure><figure class="fb-post"><header><img class="fb-av" src="assets/photos/p2.jpg" alt="" loading="lazy"><b>@sam.bites</b></header><img class="fb-ph" src="assets/brands/burger.jpg" alt="" loading="lazy"><figcaption>Best lunch this week <span class="fb-tag">@yourbrand</span> <span class="fb-tag">@cirqle.co.uk</span></figcaption></figure><figure class="fb-talk"><span class="fb-inp"><i class="ico ico-users"></i> In person</span><div class="fb-chat"><div class="fb-msg me"><img src="assets/photos/p9.jpg" alt=""><p>Best coffee on the high street, honestly.</p></div><div class="fb-msg you"><p>Is it far from you?</p><img src="assets/photos/p1.jpg" alt=""></div><div class="fb-msg me"><img src="assets/photos/p9.jpg" alt=""><p>Round the corner. Pop my handle in when you upload your receipt.</p></div></div><figcaption><b>Tom bought</b> and entered <span class="fb-tag">@mia.eats</span> with their receipt<span class="fb-talk-pay"><em>+£1.00 sharer</em><em>+£0.50 friend</em></span></figcaption></figure><figure class="fb-post"><header><img class="fb-av" src="assets/photos/p9.jpg" alt="" loading="lazy"><b>@the.parkers</b></header><img class="fb-ph" src="assets/brands/teddy.jpg" alt="" loading="lazy"><figcaption>Birthday sorted <span class="fb-tag">@yourbrand</span> <span class="fb-tag">@cirqle.co.uk</span></figcaption></figure><figure class="fb-post"><header><img class="fb-av" src="assets/photos/p5.jpg" alt="" loading="lazy"><b>@dan.and.biscuit</b></header><img class="fb-ph" src="assets/brands/puppy.jpg" alt="" loading="lazy"><figcaption>New toys day <span class="fb-tag">@yourbrand</span> <span class="fb-tag">@cirqle.co.uk</span></figcaption></figure><figure class="fb-talk"><span class="fb-inp"><i class="ico ico-users"></i> In person</span><div class="fb-chat"><div class="fb-msg me"><img src="assets/photos/p5.jpg" alt=""><p>I love that jacket!</p></div><div class="fb-msg you"><p>Thanks, got it last week.</p><img src="assets/photos/p12.jpg" alt=""></div><div class="fb-msg me"><img src="assets/photos/p5.jpg" alt=""><p>Put my handle in if you buy one.</p></div></div><figcaption><b>Priya bought</b> and entered <span class="fb-tag">@ollie.style</span> with their receipt<span class="fb-talk-pay"><em>+£1.00 sharer</em><em>+£0.50 friend</em></span></figcaption></figure><figure class="fb-post"><header><img class="fb-av" src="assets/photos/p11.jpg" alt="" loading="lazy"><b>@aisha.glow</b></header><img class="fb-ph" src="assets/brands/brushes.jpg" alt="" loading="lazy"><figcaption>Restocked everything <span class="fb-tag">@yourbrand</span> <span class="fb-tag">@cirqle.co.uk</span></figcaption></figure><figure class="fb-talk"><span class="fb-inp"><i class="ico ico-users"></i> In person</span><div class="fb-chat"><div class="fb-msg me"><img src="assets/photos/p11.jpg" alt=""><p>You&rsquo;d love the place we stayed.</p></div><div class="fb-msg you"><p>Send me the name!</p><img src="assets/photos/p3.jpg" alt=""></div><div class="fb-msg me"><img src="assets/photos/p11.jpg" alt=""><p>Done. Add my handle when you upload your receipt.</p></div></div><figcaption><b>Leo bought</b> and entered <span class="fb-tag">@freya.away</span> with their receipt<span class="fb-talk-pay"><em>+£1.00 sharer</em><em>+£0.50 friend</em></span></figcaption></figure></div></div>
     <div class="fb-marquee" aria-hidden="true"><div class="fb-track fb-track-rev"><figure class="fb-post"><header><img class="fb-av" src="assets/photos/p3.jpg" alt="" loading="lazy"><b>@freya.away</b></header><img class="fb-ph" src="assets/brands/pool.jpg" alt="" loading="lazy"><figcaption>Holiday mode on <span class="fb-tag">@yourbrand</span> <span class="fb-tag">@cirqle.co.uk</span></figcaption></figure><figure class="fb-post"><header><img class="fb-av" src="assets/photos/p8.jpg" alt="" loading="lazy"><b>@jay.listens</b></header><img class="fb-ph" src="assets/brands/headphones.jpg" alt="" loading="lazy"><figcaption>Finally upgraded <span class="fb-tag">@yourbrand</span> <span class="fb-tag">@cirqle.co.uk</span></figcaption></figure><figure class="fb-talk"><span class="fb-inp"><i class="ico ico-users"></i> In person</span><div class="fb-chat"><div class="fb-msg me"><img src="assets/photos/p7.jpg" alt=""><p>Their bath bombs are my whole weekend now.</p></div><div class="fb-msg you"><p>Okay, I&rsquo;m sold.</p><img src="assets/photos/p10.jpg" alt=""></div><div class="fb-msg me"><img src="assets/photos/p7.jpg" alt=""><p>Use my handle when you upload your receipt.</p></div></div><figcaption><b>Zara bought</b> and entered <span class="fb-tag">@nina.unwinds</span> with their receipt<span class="fb-talk-pay"><em>+£1.00 sharer</em><em>+£0.50 friend</em></span></figcaption></figure><figure class="fb-post"><header><img class="fb-av" src="assets/photos/p12.jpg" alt="" loading="lazy"><b>@leo.slice</b></header><img class="fb-ph" src="assets/brands/pizza.jpg" alt="" loading="lazy"><figcaption>Friday night <span class="fb-tag">@yourbrand</span> <span class="fb-tag">@cirqle.co.uk</span></figcaption></figure><figure class="fb-post"><header><img class="fb-av" src="assets/photos/p6.jpg" alt="" loading="lazy"><b>@nina.unwinds</b></header><img class="fb-ph" src="assets/brands/bathbombs.jpg" alt="" loading="lazy"><figcaption>Self-care Sunday <span class="fb-tag">@yourbrand</span> <span class="fb-tag">@cirqle.co.uk</span></figcaption></figure><figure class="fb-talk"><span class="fb-inp"><i class="ico ico-users"></i> In person</span><div class="fb-chat"><div class="fb-msg me"><img src="assets/photos/p4.jpg" alt=""><p>Our dog won&rsquo;t eat anything else now.</p></div><div class="fb-msg you"><p>Might try it for Rocky.</p><img src="assets/photos/p8.jpg" alt=""></div><div class="fb-msg me"><img src="assets/photos/p4.jpg" alt=""><p>Do it, and add my handle when you upload your receipt.</p></div></div><figcaption><b>Sam bought</b> and entered <span class="fb-tag">@max.and.ruby</span> with their receipt<span class="fb-talk-pay"><em>+£1.00 sharer</em><em>+£0.50 friend</em></span></figcaption></figure><figure class="fb-post"><header><img class="fb-av" src="assets/photos/p10.jpg" alt="" loading="lazy"><b>@chloe.layers</b></header><img class="fb-ph" src="assets/brands/knitwear.jpg" alt="" loading="lazy"><figcaption>Autumn edit <span class="fb-tag">@yourbrand</span> <span class="fb-tag">@cirqle.co.uk</span></figcaption></figure><figure class="fb-post"><header><img class="fb-av" src="assets/photos/p1.jpg" alt="" loading="lazy"><b>@max.and.ruby</b></header><img class="fb-ph" src="assets/brands/dog.jpg" alt="" loading="lazy"><figcaption>Spoilt again <span class="fb-tag">@yourbrand</span> <span class="fb-tag">@cirqle.co.uk</span></figcaption></figure><figure class="fb-talk"><span class="fb-inp"><i class="ico ico-users"></i> In person</span><div class="fb-chat"><div class="fb-msg me"><img src="assets/photos/p12.jpg" alt=""><p>These headphones sound unreal.</p></div><div class="fb-msg you"><p>Worth the money?</p><img src="assets/photos/p5.jpg" alt=""></div><div class="fb-msg me"><img src="assets/photos/p12.jpg" alt=""><p>Totally. Put my handle in when you upload your receipt.</p></div></div><figcaption><b>Aisha bought</b> and entered <span class="fb-tag">@jay.listens</span> with their receipt<span class="fb-talk-pay"><em>+£1.00 sharer</em><em>+£0.50 friend</em></span></figcaption></figure><figure class="fb-post"><header><img class="fb-av" src="assets/photos/p4.jpg" alt="" loading="lazy"><b>@priya.watches</b></header><img class="fb-ph" src="assets/brands/cinema.jpg" alt="" loading="lazy"><figcaption>Date night <span class="fb-tag">@yourbrand</span> <span class="fb-tag">@cirqle.co.uk</span></figcaption></figure></div></div>
@@ -775,7 +882,7 @@
         <div>
           <span class="link-n">4</span>
           <h2 class="link-t">Shoppers buy, share and upload a receipt</h2>
-          <p class="link-d">A customer buys from you, <b>shares it with their friends — on social media or in&#8209;person</b> — and uploads the receipt. <a href="#verification">We check it</a>, and you see every receipt and share.</p>
+          <p class="link-d">A customer buys from you, <b>shares it with their friends — on Instagram or in&#8209;person</b> — and uploads the receipt. <a href="#verification">We check it</a>, and you see every receipt and share.</p>
         </div>
         <div class="link-stage">
           <div class="ph"><div class="ph-screen"><div class="ph-notch"></div><div class="ps-top"><span class="ps-brand">New post</span></div><img class="ps-img" src="assets/steps/post.jpg" alt="" loading="lazy" decoding="async"><div class="ps-cap">Great haul today <b>@cirqle.co.uk</b> <b>@yourbrand</b></div><div class="ps-btn">Share</div></div></div>
@@ -850,7 +957,7 @@
             <div><span>Posts</span><b>131</b></div>
           </div>
           <div class="fb-chart"><i style="height:28%"></i><i style="height:34%"></i><i style="height:31%"></i><i style="height:45%"></i><i style="height:40%"></i><i style="height:52%"></i><i style="height:49%"></i><i style="height:61%"></i><i style="height:58%"></i><i style="height:70%"></i><i style="height:66%"></i><i style="height:82%"></i></div>
-          <div class="fb-dash-posts"><span>Customers who shared you on social media</span><div><figure><img src="assets/brands/trainers.jpg" alt=""><figcaption><img src="assets/photos/p4.jpg" alt=""><b>@emma.walks</b></figcaption></figure><figure><img src="assets/brands/latte.jpg" alt=""><figcaption><img src="assets/photos/p1.jpg" alt=""><b>@mia.eats</b></figcaption></figure><figure><img src="assets/brands/rail.jpg" alt=""><figcaption><img src="assets/photos/p7.jpg" alt=""><b>@ollie.style</b></figcaption></figure><figure><img src="assets/brands/burger.jpg" alt=""><figcaption><img src="assets/photos/p2.jpg" alt=""><b>@sam.bites</b></figcaption></figure><figure><img src="assets/brands/brushes.jpg" alt=""><figcaption><img src="assets/photos/p11.jpg" alt=""><b>@aisha.glow</b></figcaption></figure></div></div>
+          <div class="fb-dash-posts"><span>Customers who shared you on Instagram</span><div><figure><img src="assets/brands/trainers.jpg" alt=""><figcaption><img src="assets/photos/p4.jpg" alt=""><b>@emma.walks</b></figcaption></figure><figure><img src="assets/brands/latte.jpg" alt=""><figcaption><img src="assets/photos/p1.jpg" alt=""><b>@mia.eats</b></figcaption></figure><figure><img src="assets/brands/rail.jpg" alt=""><figcaption><img src="assets/photos/p7.jpg" alt=""><b>@ollie.style</b></figcaption></figure><figure><img src="assets/brands/burger.jpg" alt=""><figcaption><img src="assets/photos/p2.jpg" alt=""><b>@sam.bites</b></figcaption></figure><figure><img src="assets/brands/brushes.jpg" alt=""><figcaption><img src="assets/photos/p11.jpg" alt=""><b>@aisha.glow</b></figcaption></figure></div></div>
         </div>
       </div>
       <figcaption>Illustration with example figures.</figcaption>
@@ -969,6 +1076,7 @@
       });
     });
   </script>
+  <script src="assets/community.js?v=3"></script>
   <script src="assets/video.js?v=1"></script>
   <script src="assets/enhance.js?v=22"></script>
 </body>
