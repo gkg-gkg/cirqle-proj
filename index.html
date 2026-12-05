@@ -173,6 +173,24 @@
     /* --blue is the only blue that passes as text (4.80:1); --neon would not. */
     .hero-jump { color: var(--blue); font-weight: 600; text-decoration: none; border-bottom: 1.5px solid rgba(0,114,214,.38); transition: border-color .18s var(--snap); }
     .hero-jump:hover { border-bottom-color: var(--blue); }
+    /* "N people in the Cirqle community": real Instagram follower count from
+       GET /community (assets/community.js). Hidden until a real figure lands. */
+    .community-pill {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 8px 16px 8px 13px; border-radius: 999px;
+      background: rgba(255,255,255,.86); border: 1px solid var(--line);
+      box-shadow: 0 4px 18px rgba(18,28,42,.08); backdrop-filter: blur(6px);
+      font-size: .92rem; color: var(--ink-soft); text-decoration: none;
+    }
+    .community-pill[hidden] { display: none; }
+    .community-pill b { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+    .community-dot { position: relative; width: 9px; height: 9px; border-radius: 50%; background: #16A34A; flex: none; }
+    .community-dot::after {
+      content: ""; position: absolute; inset: 0; border-radius: 50%; background: #16A34A;
+      animation: communityPing 2s ease-out infinite;
+    }
+    @keyframes communityPing { 0% { transform: scale(1); opacity: .55; } 100% { transform: scale(2.8); opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .community-dot::after { animation: none; } }
     .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; justify-content: center; }
     .hero-actions .btn-lg { font-size: .94rem; padding: 12px 24px; }
 
@@ -915,6 +933,10 @@
     <div class="hero-scrim" aria-hidden="true"></div>
   <header class="hero">
     <div>
+      <a class="community-pill fade-up d1" href="https://www.instagram.com/cirqle.co.uk/" target="_blank" rel="noopener" data-community hidden>
+        <span class="community-dot" aria-hidden="true"></span>
+        <span><b data-community-num>0</b> people in the Cirqle community</span>
+      </a>
       <h1 class="hero-h fade-up d1">Shop. Share.<br>Get <span class="hl">Paid</span>.</h1>
       <p class="hero-sub fade-up d2">Shop from brands you love, share with your friends, on social media or in-person, and earn <span class="cash-script">real cash</span>, straight to your wallet. <a href="#calculator" class="hero-jump">Find out how much you could earn</a></p>
       <div class="hero-actions btn-row fade-up d3">
@@ -1215,6 +1237,7 @@
 
   <script src="assets/api.js?v=22"></script>
   <script src="assets/escape.js?v=22"></script>
+  <script src="assets/community.js?v=1"></script>
   <script>
   (function () {
     'use strict';

@@ -3,3 +3,6 @@
 assets/config.js
 __pycache__/
 *.pyc
+
+# Weekly Instagram follower count for the homepage counter (app/community.py)
+backend/community_count.json
