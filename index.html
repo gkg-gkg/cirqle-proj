@@ -173,10 +173,9 @@
     /* --blue is the only blue that passes as text (4.80:1); --neon would not. */
     .hero-jump { color: var(--blue); font-weight: 600; text-decoration: none; border-bottom: 1.5px solid rgba(0,114,214,.38); transition: border-color .18s var(--snap); }
     .hero-jump:hover { border-bottom-color: var(--blue); }
-    /* "N people in the Cirqle community": real Instagram follower count from
-       GET /community (assets/community.js), re-scraped weekly. Hidden until a
-       real figure lands, so a backend failure shows nothing, never a guess.
-       Sits right of the copy above 900px, under the buttons below it. */
+    /* "N people in the Cirqle community": the hand-updated sign-up count in
+       assets/community.js. Sits right of the copy above 900px, under the
+       buttons below it. */
     .community-card {
       position: relative; overflow: hidden; isolation: isolate;
       display: flex; flex-direction: column; align-items: center;
@@ -1314,7 +1313,7 @@
 
   <script src="assets/api.js?v=22"></script>
   <script src="assets/escape.js?v=22"></script>
-  <script src="assets/community.js?v=1"></script>
+  <script src="assets/community.js?v=2"></script>
   <script>
   (function () {
     'use strict';

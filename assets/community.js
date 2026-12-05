@@ -1,8 +1,11 @@
 /* ── Cirqle: "people in the Cirqle community" counter ──
-   Fills every [data-community] element with the real follower count of our
-   Instagram account, from GET /community (the backend re-scrapes it weekly).
-   The element stays hidden until a real figure arrives — no fallback number.
-   The figure counts up from zero once it scrolls into view. Needs api.js. */
+   Fills every [data-community] element with COMMUNITY_COUNT below and counts
+   it up from zero once it scrolls into view. */
+
+// ▼ Update this by hand: total sign-ups from the Cirqle sign-up spreadsheet.
+//   Then bump community.js?v=N on the pages that load it, and push.
+var COMMUNITY_COUNT = 87;
+
 (function () {
   'use strict';
 
@@ -24,22 +27,15 @@
     requestAnimationFrame(step);
   }
 
-  fetch(window.CIRQLE_API_BASE + '/community')
-    .then(function (r) { return r.ok ? r.json() : null; })
-    .then(function (data) {
-      var count = data && data.count;
-      if (typeof count !== 'number' || count <= 0) return;
-      els.forEach(function (el) {
-        var numEl = el.querySelector('[data-community-num]');
-        numEl.textContent = '0';
-        el.hidden = false;
-        var io = new IntersectionObserver(function (entries) {
-          if (!entries[0].isIntersecting) return;
-          io.disconnect();
-          countUp(numEl, count);
-        });
-        io.observe(el);
-      });
-    })
-    .catch(function () { /* stay hidden */ });
+  els.forEach(function (el) {
+    var numEl = el.querySelector('[data-community-num]');
+    numEl.textContent = '0';
+    el.hidden = false;
+    var io = new IntersectionObserver(function (entries) {
+      if (!entries[0].isIntersecting) return;
+      io.disconnect();
+      countUp(numEl, COMMUNITY_COUNT);
+    });
+    io.observe(el);
+  });
 })();
