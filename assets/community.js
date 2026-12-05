@@ -27,6 +27,8 @@ var FOUNDING_SPOTS = 50;    // founding spots on offer (first 12 months free)
   // roll plays as it slides out. COUNT - 2 → COUNT - 1 on the first pass,
   // → COUNT on the second, then it stays. A reload starts again. It always
   // lands on the real figure, never above it.
+  // The step reached is kept for the browser tab (sessionStorage), so moving
+  // between pages carries it over; a reload or a new tab starts again.
   var els = document.querySelectorAll('[data-community]');
   if (!els.length) return;
 
@@ -47,22 +49,39 @@ var FOUNDING_SPOTS = 50;    // founding spots on offer (first 12 months free)
   }
 
   var animate = !still && COMMUNITY_COUNT >= 2;
+  var KEY = 'cirqle_community_seen';
+
+  function savedStep() {
+    try {
+      var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+      if (nav && nav.type === 'reload') { sessionStorage.removeItem(KEY); return null; }
+      var v = JSON.parse(sessionStorage.getItem(KEY) || 'null');
+      // only valid for the current count, and never above it
+      if (v && v.count === COMMUNITY_COUNT && v.shown >= COMMUNITY_COUNT - 2 && v.shown <= COMMUNITY_COUNT) return v.shown;
+    } catch (e) {}
+    return null;
+  }
+  function saveStep(shown) {
+    try { sessionStorage.setItem(KEY, JSON.stringify({ count: COMMUNITY_COUNT, shown: shown })); } catch (e) {}
+  }
+  var start = animate ? (savedStep() || COMMUNITY_COUNT - 2) : COMMUNITY_COUNT;
   var scrolled = false;
   if (animate) window.addEventListener('scroll', function () { scrolled = true; }, { passive: true });
 
   els.forEach(function (el) {
     var numEl = el.querySelector('[data-community-num]');
-    var shown = animate ? COMMUNITY_COUNT - 2 : COMMUNITY_COUNT;
+    var shown = start;
     var seen = false; // was well in view since the last step
     numEl.textContent = fmt(shown);
     el.hidden = false;
-    if (!animate) return;
+    if (!animate || shown >= COMMUNITY_COUNT) return;
     var io = new IntersectionObserver(function (entries) {
       var r = entries[0].intersectionRatio;
       if (r >= 0.6) { seen = true; return; }
       if (!seen || !scrolled) return;   // only a real scroll past counts
       seen = false;                      // leaving view: one step up
       shown += 1;
+      saveStep(shown);
       roll(numEl, shown);
       if (shown >= COMMUNITY_COUNT) io.disconnect();
     }, { threshold: [0, 0.6] });
