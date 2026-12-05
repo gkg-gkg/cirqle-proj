@@ -490,31 +490,30 @@
     .community-card {
       position: absolute; z-index: 7; top: 4%; right: calc(100% - 52px); width: 184px;
       overflow: hidden; isolation: isolate; display: flex; flex-direction: column; align-items: center; text-align: center;
-      padding: 16px 14px 16px; border-radius: 22px; border: 2px solid transparent; color: var(--ink);
-      background:
-        linear-gradient(180deg, #FFFFFF 0%, var(--blue-tint) 100%) padding-box,
-        linear-gradient(135deg, var(--neon) 0%, rgba(56,182,255,.15) 45%, var(--blue) 100%) border-box;
-      box-shadow: 0 22px 50px rgba(0,114,214,.20), 0 4px 12px rgba(15,23,42,.08);
+      padding: 16px 14px 16px; border-radius: 22px; color: #fff;
+      background: linear-gradient(160deg, #16233A 0%, var(--ink) 70%);
+      box-shadow: 0 24px 54px rgba(15,23,42,.32), 0 0 0 1px rgba(56,182,255,.35) inset;
       transform: rotate(-3deg);
     }
     .community-card[hidden] { display: none; }
-    .cc-rings {
-      position: absolute; z-index: -1; top: -70px; right: -70px; width: 160px; height: 160px; border-radius: 50%; pointer-events: none;
-      background: repeating-radial-gradient(circle, transparent 0 16px, rgba(56,182,255,.18) 16px 18px);
+    .cc-rings {   /* neon bloom + Cirqle rings, top right */
+      position: absolute; z-index: -1; top: -80px; right: -80px; width: 180px; height: 180px; border-radius: 50%; pointer-events: none;
+      background: repeating-radial-gradient(circle, transparent 0 16px, rgba(56,182,255,.14) 16px 18px),
+                  radial-gradient(circle, rgba(56,182,255,.30), transparent 65%);
       -webkit-mask-image: radial-gradient(circle, #000 35%, transparent 72%);
               mask-image: radial-gradient(circle, #000 35%, transparent 72%);
     }
-    .cc-eyebrow { padding: 4px 9px; border-radius: 99px; background: #fff; border: 1px solid rgba(0,114,214,.18);
-      font-size: 9.5px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--blue); }
-    .cc-lead { margin-top: 10px; font-size: 12.5px; font-weight: 600; color: #475569; line-height: 1.3; }
+    .cc-eyebrow { padding: 4px 9px; border-radius: 99px; background: rgba(56,182,255,.16); border: 1px solid rgba(56,182,255,.35);
+      font-size: 9.5px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #7DD3FC; }
+    .cc-lead { margin-top: 10px; font-size: 12.5px; font-weight: 600; color: #CBD5E1; line-height: 1.3; }
     .cc-num {
       margin-top: 2px; font-weight: 800; font-size: 54px; line-height: 1; letter-spacing: -.05em;
       font-variant-numeric: tabular-nums; padding: 0 .04em .06em;
-      background: linear-gradient(160deg, var(--ink) 25%, var(--blue) 100%);
+      background: linear-gradient(160deg, #FFFFFF 30%, var(--neon) 100%);
       -webkit-background-clip: text; background-clip: text; color: transparent;
     }
-    .cc-label { font-weight: 700; font-size: 13.5px; line-height: 1.3; }
-    .cc-rule { width: 32px; height: 3px; margin-top: 10px; border-radius: 3px; background: linear-gradient(90deg, var(--neon), var(--blue)); }
+    .cc-label { font-weight: 700; font-size: 13.5px; line-height: 1.3; color: #fff; }
+    .cc-rule { width: 32px; height: 3px; margin-top: 10px; border-radius: 3px; background: var(--neon); box-shadow: 0 0 10px rgba(56,182,255,.7); }
     @media (max-width: 560px) {
       .shot .community-card { position: static; transform: none; width: auto; min-width: 220px; order: -1; }
     }
@@ -1033,7 +1032,7 @@
     size();
   })();
 </script>
-<script src="/assets/community.js?v=4"></script>
+<script src="/assets/community.js?v=5"></script>
 <script src="/assets/video.js?v=1"></script>
 </body>
 </html>

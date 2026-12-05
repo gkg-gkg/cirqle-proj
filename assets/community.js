@@ -42,22 +42,25 @@ var FOUNDING_SPOTS = 50;    // founding spots on offer (first 12 months free)
   }
 
   // Every later time the card scrolls back into view, the number rolls up
-  // from COUNT - 1 to COUNT. It always lands on the real figure, never above.
+  // COUNT - 2 → COUNT - 1 → COUNT. It always lands on the real figure, never above.
   var style = document.createElement('style');
   style.textContent = '@keyframes ccRoll{0%{transform:none;opacity:1}45%{transform:translateY(-40%);opacity:0}' +
     '55%{transform:translateY(40%);opacity:0}100%{transform:none;opacity:1}}' +
-    '[data-community-num].cc-roll{animation:ccRoll .7s cubic-bezier(.2,.7,.3,1)}';
+    '[data-community-num].cc-roll{animation:ccRoll .6s cubic-bezier(.2,.7,.3,1)}';
   document.head.appendChild(style);
 
+  function roll(numEl, to) {
+    numEl.classList.remove('cc-roll');
+    void numEl.offsetWidth; // restart the animation
+    numEl.classList.add('cc-roll');
+    setTimeout(function () { numEl.textContent = fmt(to); }, 300); // swap mid-roll
+  }
+
   function tick(numEl) {
-    if (still || COMMUNITY_COUNT < 1) return;
-    numEl.textContent = fmt(COMMUNITY_COUNT - 1);
-    setTimeout(function () {
-      numEl.classList.remove('cc-roll');
-      void numEl.offsetWidth; // restart the animation
-      numEl.classList.add('cc-roll');
-      setTimeout(function () { numEl.textContent = fmt(COMMUNITY_COUNT); }, 350); // swap mid-roll
-    }, 300);
+    if (still || COMMUNITY_COUNT < 2) return;
+    numEl.textContent = fmt(COMMUNITY_COUNT - 2);
+    setTimeout(function () { roll(numEl, COMMUNITY_COUNT - 1); }, 250);
+    setTimeout(function () { roll(numEl, COMMUNITY_COUNT); }, 1000);
   }
 
   els.forEach(function (el) {
