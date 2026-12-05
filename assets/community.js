@@ -1,6 +1,6 @@
 /* ── Cirqle: hand-set counters ──
    1. "people in the Cirqle community": fills every [data-community] element
-      with COMMUNITY_COUNT and counts it up from zero once it scrolls into view.
+      and rolls it up to COUNT once, after the visitor scrolls (see below).
    2. Founding brands: fills [data-founding-taken], [data-founding-spots] and
       the [data-founding-bar] progress bars from the two numbers below. */
 
@@ -22,27 +22,16 @@ var FOUNDING_SPOTS = 50;    // founding spots on offer (first 12 months free)
     el.querySelector('i').style.width = Math.min(100, FOUNDING_TAKEN / FOUNDING_SPOTS * 100) + '%';
   });
 
-  // Community count
+  // Community count. Rests at COUNT - 2, then rolls COUNT - 2 → COUNT - 1 →
+  // COUNT once: only after the visitor has scrolled AND the card is in view.
+  // It never replays (a reload starts it again) and always lands on the real
+  // figure, never above it.
   var els = document.querySelectorAll('[data-community]');
   if (!els.length) return;
 
   var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function fmt(n) { return Math.round(n).toLocaleString('en-GB'); }
 
-  function countUp(numEl, target) {
-    if (still) { numEl.textContent = fmt(target); return; }
-    var start = null, ms = 1600;
-    function step(t) {
-      if (start === null) start = t;
-      var p = Math.min((t - start) / ms, 1);
-      numEl.textContent = fmt(target * (1 - Math.pow(1 - p, 3))); // ease-out
-      if (p < 1) requestAnimationFrame(step);
-    }
-    requestAnimationFrame(step);
-  }
-
-  // Every later time the card scrolls back into view, the number rolls up
-  // COUNT - 2 → COUNT - 1 → COUNT. It always lands on the real figure, never above.
   var style = document.createElement('style');
   style.textContent = '@keyframes ccRoll{0%{transform:none;opacity:1}45%{transform:translateY(-40%);opacity:0}' +
     '55%{transform:translateY(40%);opacity:0}100%{transform:none;opacity:1}}' +
@@ -56,24 +45,33 @@ var FOUNDING_SPOTS = 50;    // founding spots on offer (first 12 months free)
     setTimeout(function () { numEl.textContent = fmt(to); }, 300); // swap mid-roll
   }
 
-  function tick(numEl) {
-    if (still || COMMUNITY_COUNT < 2) return;
-    numEl.textContent = fmt(COMMUNITY_COUNT - 2);
-    setTimeout(function () { roll(numEl, COMMUNITY_COUNT - 1); }, 250);
-    setTimeout(function () { roll(numEl, COMMUNITY_COUNT); }, 1000);
+  var animate = !still && COMMUNITY_COUNT >= 2;
+  var scrolled = false, cards = [];
+
+  function maybeRun(card) {
+    if (card.done || !card.inView || !scrolled) return;
+    card.done = true;
+    roll(card.num, COMMUNITY_COUNT - 1);
+    setTimeout(function () { roll(card.num, COMMUNITY_COUNT); }, 750);
   }
 
   els.forEach(function (el) {
-    var numEl = el.querySelector('[data-community-num]');
-    var seen = false, inView = false;
-    numEl.textContent = '0';
+    var card = { num: el.querySelector('[data-community-num]'), inView: false, done: !animate };
+    card.num.textContent = fmt(animate ? COMMUNITY_COUNT - 2 : COMMUNITY_COUNT);
     el.hidden = false;
+    cards.push(card);
+    if (!animate) return;
     new IntersectionObserver(function (entries) {
-      if (!entries[0].isIntersecting) { inView = false; return; }
-      if (inView) return;
-      inView = true;
-      if (!seen) { seen = true; countUp(numEl, COMMUNITY_COUNT); }
-      else tick(numEl);
+      card.inView = entries[0].isIntersecting;
+      maybeRun(card);
     }, { threshold: 0.6 }).observe(el);
   });
+
+  if (animate) {
+    window.addEventListener('scroll', function onScroll() {
+      scrolled = true;
+      cards.forEach(maybeRun);
+      if (cards.every(function (c) { return c.done; })) window.removeEventListener('scroll', onScroll);
+    }, { passive: true });
+  }
 })();

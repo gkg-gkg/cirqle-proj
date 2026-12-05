@@ -488,12 +488,29 @@
     /* community count: floats off the hero phone's top-left edge, like the
        .call badges. The number is set by hand in /assets/community.js. */
     .community-card {
-      position: absolute; z-index: 7; top: 4%; right: calc(100% - 52px); width: 184px;
+      position: relative; z-index: 7; width: 204px; align-self: start; margin-top: 8px;
       overflow: hidden; isolation: isolate; display: flex; flex-direction: column; align-items: center; text-align: center;
-      padding: 16px 14px 16px; border-radius: 22px; color: #fff;
+      padding: 18px 16px 18px; border-radius: 24px; color: #fff;
       background: linear-gradient(160deg, #16233A 0%, var(--ink) 70%);
       box-shadow: 0 24px 54px rgba(15,23,42,.32), 0 0 0 1px rgba(56,182,255,.35) inset;
-      transform: rotate(-3deg);
+      transform: rotate(-2deg);
+    }
+    /* hero grid: title | card | phone; card under the title beside the phone
+       on mid widths; title, card, phone stacked on phones */
+    .hero .wrap > div:first-child { grid-area: text; }
+    .hero .community-card { grid-area: card; }
+    .hero .hero-art { grid-area: art; }
+    @media (min-width: 1081px) {
+      .hero .wrap { grid-template-columns: minmax(0, 1.05fr) auto minmax(0, .95fr); grid-template-areas: "text card art"; }
+      .hero .hero-art { padding-inline: 0 70px; }
+    }
+    @media (min-width: 901px) and (max-width: 1080px) {
+      .hero .wrap { grid-template-areas: "text art" "card art"; }
+      .hero .community-card { justify-self: start; margin-top: 0; }
+    }
+    @media (max-width: 900px) {
+      .hero .wrap { grid-template-areas: "text" "card" "art"; }
+      .hero .community-card { justify-self: center; margin-top: 0; }
     }
     .community-card[hidden] { display: none; }
     .cc-rings {   /* neon bloom + Cirqle rings, top right */
@@ -503,20 +520,17 @@
       -webkit-mask-image: radial-gradient(circle, #000 35%, transparent 72%);
               mask-image: radial-gradient(circle, #000 35%, transparent 72%);
     }
-    .cc-eyebrow { padding: 4px 9px; border-radius: 99px; background: rgba(56,182,255,.16); border: 1px solid rgba(56,182,255,.35);
-      font-size: 9.5px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #7DD3FC; }
-    .cc-lead { margin-top: 10px; font-size: 12.5px; font-weight: 600; color: #CBD5E1; line-height: 1.3; }
+    .cc-eyebrow { padding: 5px 10px; border-radius: 99px; background: rgba(56,182,255,.16); border: 1px solid rgba(56,182,255,.35);
+      font-size: 10.5px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #7DD3FC; }
+    .cc-lead { margin-top: 12px; font-size: 13.5px; font-weight: 600; color: #CBD5E1; line-height: 1.3; }
     .cc-num {
-      margin-top: 2px; font-weight: 800; font-size: 54px; line-height: 1; letter-spacing: -.05em;
+      margin-top: 2px; font-weight: 800; font-size: 62px; line-height: 1; letter-spacing: -.05em;
       font-variant-numeric: tabular-nums; padding: 0 .04em .06em;
       background: linear-gradient(160deg, #FFFFFF 30%, var(--neon) 100%);
       -webkit-background-clip: text; background-clip: text; color: transparent;
     }
-    .cc-label { font-weight: 700; font-size: 13.5px; line-height: 1.3; color: #fff; }
+    .cc-label { font-weight: 700; font-size: 14.5px; line-height: 1.3; color: #fff; }
     .cc-rule { width: 32px; height: 3px; margin-top: 10px; border-radius: 3px; background: var(--neon); box-shadow: 0 0 10px rgba(56,182,255,.7); }
-    @media (max-width: 560px) {
-      .shot .community-card { position: static; transform: none; width: auto; min-width: 220px; order: -1; }
-    }
 
     /* merchant video, last thing before the footer */
     .watch { padding-top: var(--gap); }
@@ -551,16 +565,16 @@
       <h1>Turn your customers into your <em>best advert</em>.</h1>
       <p class="lead">Cirqle gives your customers a little money back when they share your shop with their friends. You get new customers walking in, and it works as profit sharing: you only give cashback once a sale has been processed and verified.</p>
     </div>
+    <div class="community-card" data-community>
+      <span class="cc-rings" aria-hidden="true"></span>
+      <span class="cc-eyebrow">Your new audience</span>
+      <span class="cc-lead">Put your shop in front of</span>
+      <b class="cc-num" data-community-num>87</b>
+      <span class="cc-label">people in the<br>Cirqle community</span>
+      <span class="cc-rule" aria-hidden="true"></span>
+    </div>
     <div class="hero-art">
       <div class="shot">
-        <div class="community-card" data-community>
-          <span class="cc-rings" aria-hidden="true"></span>
-          <span class="cc-eyebrow">Your new audience</span>
-          <span class="cc-lead">Put your shop in front of</span>
-          <b class="cc-num" data-community-num>87</b>
-          <span class="cc-label">people in the<br>Cirqle community</span>
-          <span class="cc-rule" aria-hidden="true"></span>
-        </div>
         <div class="hero-fit"><div class="phone"><div class="screen">
           <div class="sbar"><span>9:41</span><span>●●● ▮</span></div>
           <div class="snav"><span class="logo">cirqle</span><span class="tag">PREVIEW</span></div>
@@ -1032,7 +1046,7 @@
     size();
   })();
 </script>
-<script src="/assets/community.js?v=5"></script>
+<script src="/assets/community.js?v=6"></script>
 <script src="/assets/video.js?v=1"></script>
 </body>
 </html>
