@@ -35,10 +35,24 @@ var FOUNDING_SPOTS = 50;    // founding spots on offer (first 12 months free)
   var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function fmt(n) { return Math.round(n).toLocaleString('en-GB'); }
 
+  // Shared look for every card: the number pulses with a soft glow behind it,
+  // a light shimmer sweeps the card now and then, and steps roll in place.
   var style = document.createElement('style');
-  style.textContent = '@keyframes ccRoll{0%{transform:none;opacity:1}45%{transform:translateY(-40%);opacity:0}' +
-    '55%{transform:translateY(40%);opacity:0}100%{transform:none;opacity:1}}' +
-    '[data-community-num].cc-roll{animation:ccRoll .6s cubic-bezier(.2,.7,.3,1)}';
+  style.textContent = [
+    '[data-community]::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;',
+    'background:linear-gradient(105deg,transparent 35%,rgba(125,211,252,.28) 50%,transparent 65%);',
+    'transform:translateX(-120%);animation:ccSheen 6s ease-in-out 1.5s infinite}',
+    '[data-community-num]{position:relative;animation:ccPulse 2.8s ease-in-out infinite}',
+    '[data-community-num]::before{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:150%;height:130%;',
+    'background:radial-gradient(closest-side,rgba(56,182,255,.6),rgba(56,182,255,0));',
+    'transform:translate(-50%,-50%);animation:ccGlow 2.8s ease-in-out infinite;pointer-events:none}',
+    '[data-community-num].cc-roll{animation:ccRoll .6s cubic-bezier(.2,.7,.3,1),ccPulse 2.8s ease-in-out .6s infinite}',
+    '@keyframes ccPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}',
+    '@keyframes ccGlow{0%,100%{opacity:.35;transform:translate(-50%,-50%) scale(.85)}50%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}}',
+    '@keyframes ccSheen{0%{transform:translateX(-120%)}30%,100%{transform:translateX(120%)}}',
+    '@keyframes ccRoll{0%{transform:none;opacity:1}45%{transform:translateY(-40%);opacity:0}55%{transform:translateY(40%);opacity:0}100%{transform:none;opacity:1}}',
+    '@media (prefers-reduced-motion:reduce){[data-community]::after,[data-community-num],[data-community-num]::before{animation:none}}'
+  ].join('');
   document.head.appendChild(style);
 
   function roll(numEl, to) {
