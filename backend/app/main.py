@@ -16,7 +16,7 @@ load_dotenv()  # read backend/.env if present
 
 from .routers import (account, adminlog, analytics, auth, campaigns, events,  # noqa: E402
                       feed, geo, leaderboard, members, merchant, partners,
-                      payouts_admin, receipts, stripe_webhook)
+                      payouts_admin, receipts, stripe_webhook, waitlist)
 from .ratelimit import GlobalRateLimit  # noqa: E402
 from .storage import MEDIA_DIR  # noqa: E402
 
@@ -63,6 +63,7 @@ app.include_router(stripe_webhook.router)
 app.include_router(payouts_admin.router)
 app.include_router(leaderboard.router)
 app.include_router(geo.router)
+app.include_router(waitlist.router)
 
 _log = logging.getLogger("cirqle.unhandled")
 

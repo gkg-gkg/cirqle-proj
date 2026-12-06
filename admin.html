@@ -552,6 +552,22 @@
       <div id="pmsg" style="margin-top:10px; font-size:.85rem; font-weight:600; min-height:1.2em"></div>
     </div>
 
+    <!-- WAITLIST (join.html — standalone page, not linked from the site) -->
+    <div class="card pad" id="secWaitlist" style="margin-top:22px">
+      <h2>Waitlist (<span id="wlCount">0</span>)</h2>
+      <p class="muted" style="margin-top:-8px">Early-access sign-ups from <a href="join" target="_blank" rel="noopener">cirqle.co.uk/join</a>, newest first. That page isn't linked from the site, so people only reach it from the link or QR code.</p>
+      <div class="table-tools">
+        <input id="wlSearch" type="search" placeholder="Search name or email…" />
+        <button class="btn mini" type="button" id="wlCsv">Export CSV</button>
+      </div>
+      <div class="table-scroll">
+        <table class="atable">
+          <thead><tr><th>First name</th><th>Email</th><th>Joined</th></tr></thead>
+          <tbody id="wlBody"><tr><td colspan="3" class="muted">Enter the admin key to load the waitlist.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
     <!-- CAMPAIGN SUBMISSIONS -->
     <div class="card pad" id="secSubs" style="margin-top:22px">
       <h2>Campaign submissions (<span id="scount">0</span>)</h2>
@@ -2078,6 +2094,45 @@
     document.querySelectorAll('[data-reff]').forEach(b =>
       b.addEventListener('click', () => { refFilter = b.dataset.reff; loadReferrals(); }));
 
+    // ── Waitlist (join.html) ──
+    let waitlist = [];
+    function visibleWaitlist() {
+      const q = $('wlSearch').value.trim().toLowerCase();
+      return q ? waitlist.filter(w => (w.firstName + ' ' + w.email).toLowerCase().includes(q)) : waitlist;
+    }
+    function renderWaitlist() {
+      const rows = visibleWaitlist();
+      $('wlBody').innerHTML = rows.length
+        ? rows.map(w => `<tr><td>${esc(w.firstName)}</td><td>${esc(w.email)}</td>
+            <td>${fmtDate(w.createdAt)}</td></tr>`).join('')
+        : `<tr><td colspan="3" class="muted">${waitlist.length ? 'No matches.' : 'No one has joined yet.'}</td></tr>`;
+    }
+    async function loadWaitlist() {
+      try {
+        const res = await fetch(`${API}/waitlist`, { headers: { 'X-Admin-Key': keyInput.value } });
+        if (!res.ok) throw new Error(res.status);
+        waitlist = await res.json();
+        $('wlCount').textContent = waitlist.length;
+        renderWaitlist();
+      } catch (_) {
+        $('wlBody').innerHTML = '<tr><td colspan="3" class="muted">Could not load the waitlist.</td></tr>';
+      }
+    }
+    $('wlSearch').addEventListener('input', renderWaitlist);
+    $('wlCsv').addEventListener('click', () => {
+      const cell = v => { const t = String(v ?? ''); return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+      const csv = ['First name,Email,Joined (UTC)']
+        .concat(visibleWaitlist().map(w => [w.firstName, w.email, w.createdAt].map(cell).join(',')))
+        .join('\r\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
+      a.download = `cirqle-waitlist-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    });
+
     function loadAll() {
       loadPayouts();
       loadReferrals();
@@ -2085,6 +2140,7 @@
       loadList();
       loadReceipts();
       loadApps();
+      loadWaitlist();
       loadSubs();
       loadThreads();
       loadActivity();

@@ -236,6 +236,20 @@ class MerchantApplication(SQLModel, table=True):
     reviewed_at: Optional[datetime] = None
 
 
+class WaitlistSignup(SQLModel, table=True):
+    """Someone who joined the early-access waitlist on join.html.
+
+    Public (no account) and deliberately tiny: first name + email. The page is
+    standalone — nothing on the site links to it — and the admin reads the list
+    on admin.html. Emails are stored lowercased and unique, so signing up twice
+    is a harmless no-op.
+    """
+    id: Optional[int] = Field(default=None, primary_key=True)
+    first_name: str
+    email: str = Field(index=True, unique=True)
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+
+
 class Receipt(SQLModel, table=True):
     """A cashback claim: a receipt a user uploaded for a deal (Phase 4 + 5).
 
@@ -1014,6 +1028,20 @@ class MerchantApplicationOut(BaseModel):
     createdAt: datetime
     inviteSent: Optional[bool] = None   # set only on the approve response
     hasLogin: bool = False              # a merchant account exists for this application
+
+
+class WaitlistIn(BaseModel):
+    """What join.html sends."""
+    firstName: str
+    email: EmailStr
+
+
+class WaitlistOut(BaseModel):
+    """One waitlist row as the admin page renders it."""
+    id: int
+    firstName: str
+    email: str
+    createdAt: datetime
 
 
 # ── Merchant portal (Phase 6) ──
