@@ -2,11 +2,14 @@
 
 join.html is a standalone page (not linked from the site) where people leave a
 first name and email. Submitting is public; reading the list is admin-gated,
-reusing the campaigns admin key (X-Admin-Key header).
+reusing the campaigns admin key (X-Admin-Key header). A new sign-up gets a
+confirmation email; a repeat sign-up doesn't (so the form can't be used to
+spam someone's inbox).
 """
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response
 from sqlmodel import Session, select
 
+from .. import mailer
 from ..db import get_session
 from ..models import WaitlistIn, WaitlistOut, WaitlistSignup
 from ..ratelimit import rate_limit
@@ -19,7 +22,8 @@ router = APIRouter(prefix="/waitlist", tags=["waitlist"])
 # one wifi IP.
 @router.post("", status_code=201,
              dependencies=[rate_limit("waitlist_join", limit=20, window=3600)])
-def join_waitlist(data: WaitlistIn, session: Session = Depends(get_session)):
+def join_waitlist(data: WaitlistIn, background: BackgroundTasks,
+                  session: Session = Depends(get_session)):
     """Public: add someone to the waitlist. Re-joining with the same email is
     accepted silently (same 201), so the page never reveals who's already on it."""
     name = data.firstName.strip()
@@ -29,6 +33,8 @@ def join_waitlist(data: WaitlistIn, session: Session = Depends(get_session)):
     if session.exec(select(WaitlistSignup).where(WaitlistSignup.email == email)).first() is None:
         session.add(WaitlistSignup(first_name=name[:100], email=email))
         session.commit()
+        # After the response, so a slow SES call never holds up the page.
+        background.add_task(mailer.send_waitlist_welcome, email, name[:100])
     return Response(status_code=201)
 
 

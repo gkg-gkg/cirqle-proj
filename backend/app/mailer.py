@@ -13,6 +13,7 @@ Nothing here ever raises. A mail outage must not turn a working signup into a
 """
 import os
 import sys
+from html import escape as html_escape
 
 FROM_DEFAULT = "Cirqle <noreply@cirqle.co.uk>"
 
@@ -147,6 +148,33 @@ def send_email_change(to: str, first_name: str, token: str) -> bool:
         "This link expires in 1 hour. Until you confirm, your account keeps its "
         "current email address. If you didn't request this, ignore this email.")
     return send_email(to, "Confirm your new Cirqle email address", text, html)
+
+
+def send_waitlist_welcome(to: str, first_name: str) -> bool:
+    """Confirms a join.html sign-up. No button: there's nothing to do yet."""
+    name = first_name or "there"
+    safe = html_escape(name)        # typed into a public form, so escape for the HTML part
+    text = (f"Hi {name},\n\n"
+            f"Thanks for signing up. You're on the Cirqle waitlist.\n\n"
+            f"Cirqle pays you to share your shopping with your friends. We'll "
+            f"email you as soon as you can get in.\n\n"
+            f"The Cirqle team\n\n"
+            f"If you didn't sign up, you can ignore this email.")
+    html = f"""\
+<div style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;
+            max-width:480px;margin:0 auto;padding:32px 24px;color:#1a1a1a">
+  <div style="font-size:20px;font-weight:600;letter-spacing:-0.02em">Cirqle</div>
+  <h1 style="font-size:22px;font-weight:600;margin:28px 0 12px">You're on the waitlist</h1>
+  <p style="font-size:15px;line-height:1.6;color:#444;margin:0 0 16px">
+    Hi {safe}, thanks for signing up. You're on the Cirqle waitlist.</p>
+  <p style="font-size:15px;line-height:1.6;color:#444;margin:0">
+    Cirqle pays you to share your shopping with your friends. We'll email you
+    as soon as you can get in.</p>
+  <p style="font-size:13px;line-height:1.6;color:#888;margin:28px 0 0;
+            border-top:1px solid #eee;padding-top:20px">
+    If you didn't sign up, you can ignore this email.</p>
+</div>"""
+    return send_email(to, "You're on the Cirqle waitlist", text, html)
 
 
 def send_merchant_invite(to: str, business_name: str, token: str) -> bool:

@@ -10,12 +10,12 @@
   <link rel="icon" type="image/png" href="/assets/favicon.png" sizes="192x192" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <title>Join the Cirqle waitlist</title>
-  <meta name="description" content="Get early access to Cirqle. Shop, share with your friends, get paid." />
+  <meta name="description" content="Get paid to share your shopping with your friends. Join the Cirqle waitlist." />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Cirqle" />
   <meta property="og:url" content="https://cirqle.co.uk/join" />
   <meta property="og:title" content="Join the Cirqle waitlist" />
-  <meta property="og:description" content="Get early access to Cirqle. Shop, share with your friends, get paid." />
+  <meta property="og:description" content="Get paid to share your shopping with your friends. Join the Cirqle waitlist." />
   <meta property="og:image" content="https://cirqle.co.uk/assets/og/cirqle-og.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
@@ -33,18 +33,25 @@
       padding: 40px 16px calc(40px + env(safe-area-inset-bottom)); }
     .join .logo { margin-bottom: 28px; }
     .join-card { width: 100%; max-width: 440px; padding: clamp(26px, 6vw, 40px); }
-    .eyebrow { display: inline-block; font-size: .7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 1.4px;
-      color: var(--blue-deep); background: var(--blue-tint); padding: 5px 10px; border-radius: var(--r-chip); margin-bottom: 14px; }
     .join h1 { font-family: var(--font-display); font-weight: 800; font-size: clamp(1.6rem, 6vw, 2rem); line-height: 1.15; letter-spacing: -.02em; }
     .lead { font-size: .95rem; color: var(--ink-soft); line-height: 1.6; margin: 10px 0 24px; }
     .join .field { margin-bottom: 14px; }
-    .join .btn { width: 100%; margin-top: 6px; }
+    /* 16px stops iPhones zooming the page when a field is tapped */
+    .join .field input { font-size: 16px; min-height: 52px; }
+    .join .btn { width: 100%; min-height: 54px; margin-top: 6px; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
     .err { color: var(--red); font-size: .85rem; font-weight: 600; min-height: 1.2em; margin-top: 10px; }
     .fine { font-size: .78rem; color: var(--ink-soft); line-height: 1.5; margin-top: 14px; text-align: center; }
     .fine a { color: var(--blue); }
     .done { text-align: center; }
     .done .tick { width: 56px; height: 56px; border-radius: 50%; margin: 0 auto 16px; display: grid; place-items: center;
       background: var(--neon); color: #fff; font-size: 1.6rem; font-weight: 800; box-shadow: var(--shadow-blue); }
+    /* Phones: sit near the top (the keyboard covers the bottom half) and give the card the full width */
+    @media (max-width: 520px) {
+      .join { justify-content: flex-start; padding-top: calc(28px + env(safe-area-inset-top)); }
+      .join .logo { margin-bottom: 20px; }
+      .join-card { padding: 24px 20px; }
+      .lead { font-size: .98rem; margin-bottom: 20px; }
+    }
   </style>
 </head>
 <body>
@@ -53,11 +60,10 @@
 
     <div class="card join-card fade-up d1">
       <form id="joinForm" novalidate>
-        <span class="eyebrow">Early access</span>
         <h1>Join the <span class="hl hl-lime">waitlist</span></h1>
-        <p class="lead">Shop, share with your friends, get paid. Leave your name and email and we'll let you know as soon as you can get in.</p>
-        <div class="field"><label for="fn">First name</label><input id="fn" type="text" autocomplete="given-name" placeholder="Jane" maxlength="100" required /></div>
-        <div class="field"><label for="em">Email</label><input id="em" type="email" autocomplete="email" inputmode="email" placeholder="jane@example.com" required /></div>
+        <p class="lead">Get paid to share your shopping with your friends. Leave your name and email, and we'll add you to the waitlist.</p>
+        <div class="field"><label for="fn">First name</label><input id="fn" type="text" autocomplete="given-name" autocapitalize="words" enterkeyhint="next" placeholder="Jane" maxlength="100" required /></div>
+        <div class="field"><label for="em">Email</label><input id="em" type="email" autocomplete="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="jane@example.com" required /></div>
         <button class="btn btn-lg btn-lime" id="joinBtn" type="submit">Join the waitlist</button>
         <div class="err" id="err" role="alert"></div>
         <p class="fine">We'll only use your email to tell you about Cirqle. See our <a href="privacy">privacy policy</a>.</p>
@@ -66,7 +72,7 @@
       <div class="done" id="done" hidden>
         <div class="tick" aria-hidden="true">✓</div>
         <h1>You're on the list</h1>
-        <p class="lead" id="doneMsg" style="margin-bottom:0">We'll email you as soon as you can get in.</p>
+        <p class="lead" id="doneMsg" style="margin-bottom:0">We've sent you a confirmation email.</p>
       </div>
     </div>
   </main>
@@ -78,6 +84,10 @@
     const btn = document.getElementById('joinBtn');
     const err = document.getElementById('err');
     const fail = (msg, focusId) => { err.textContent = msg; if (focusId) document.getElementById(focusId).focus(); };
+
+    document.getElementById('fn').addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); document.getElementById('em').focus(); }
+    });
 
     form.addEventListener('submit', async e => {
       e.preventDefault();
@@ -95,9 +105,11 @@
           body: JSON.stringify({ firstName, email }),
         });
         if (res.status === 201) {
+          document.activeElement.blur();          // close the phone keyboard
           form.hidden = true;
-          document.getElementById('doneMsg').textContent = `Thanks, ${firstName}. We'll email ${email} as soon as you can get in.`;
+          document.getElementById('doneMsg').textContent = `Thanks, ${firstName}. We've sent a confirmation email to ${email}.`;
           document.getElementById('done').hidden = false;
+          window.scrollTo({ top: 0, behavior: 'smooth' });
           return;
         }
         if (res.status === 422) fail('Please double-check your email address.', 'em');

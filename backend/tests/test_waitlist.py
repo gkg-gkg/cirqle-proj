@@ -42,3 +42,28 @@ def test_list_is_admin_only_and_newest_first(client):
     rows = client.get("/waitlist", headers=ADMIN).json()
     assert [r["firstName"] for r in rows] == ["B", "A"]
     assert set(rows[0]) == {"id", "firstName", "email", "createdAt"}
+
+
+@pytest.fixture()
+def sent(monkeypatch):
+    box = []
+    import app.mailer as mailer
+    monkeypatch.setattr(mailer, "send_email",
+                        lambda to, subject, text, html="": box.append(
+                            {"to": to, "subject": subject, "text": text, "html": html}) or True)
+    return box
+
+
+def test_new_signup_gets_one_confirmation_email(client, sent):
+    body = {"firstName": "Jane", "email": "Jane@Example.com"}
+    client.post("/waitlist", json=body)
+    client.post("/waitlist", json=body)            # repeat: no second email
+    assert len(sent) == 1
+    assert sent[0]["to"] == "jane@example.com"
+    assert sent[0]["subject"] == "You're on the Cirqle waitlist"
+    assert sent[0]["text"].startswith("Hi Jane,")
+
+
+def test_confirmation_email_escapes_the_name_in_html(client, sent):
+    client.post("/waitlist", json={"firstName": "<b>Jo</b>", "email": "jo@x.com"})
+    assert "<b>Jo</b>" not in sent[0]["html"] and "&lt;b&gt;Jo&lt;/b&gt;" in sent[0]["html"]
