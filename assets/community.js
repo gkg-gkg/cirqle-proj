@@ -119,20 +119,31 @@ var FOUNDING_SPOTS = 50;    // founding spots on offer (first 12 months free)
 
   els.forEach(function (el) {
     var numEl = el.querySelector('[data-community-num]');
-    var shown = start;
-    var seen = false; // was well in view since the last step
+    var shown = start;      // the step reached
+    var onScreen = start;   // what the card displays; catches up while in view
+    var seen = false;       // was well in view since the last step
+    var wait = null;        // pending catch-up roll
     el.hidden = false;
     draw(numEl, fmt(shown));
     if (!animate || shown >= COMMUNITY_COUNT) return;
     var io = new IntersectionObserver(function (entries) {
       var r = entries[0].intersectionRatio;
-      if (r >= 0.6) { seen = true; return; }
+      if (r >= 0.6) {
+        seen = true;
+        // Back in view with a step it hasn't shown yet: hold the old number
+        // for a second so the visitor sees it, then roll up.
+        if (onScreen < shown && !wait) wait = setTimeout(function () {
+          wait = null;
+          roll(numEl, onScreen, shown);
+          onScreen = shown;
+          if (onScreen >= COMMUNITY_COUNT) io.disconnect();
+        }, 1000);
+        return;
+      }
+      if (wait) { clearTimeout(wait); wait = null; }   // left before it rolled
       if (!seen || !scrolled) return;   // only a real scroll past counts
       seen = false;                      // leaving view: one step up
-      shown += 1;
-      saveStep(shown);
-      roll(numEl, shown - 1, shown);
-      if (shown >= COMMUNITY_COUNT) io.disconnect();
+      if (shown < COMMUNITY_COUNT) { shown += 1; saveStep(shown); }
     }, { threshold: [0, 0.6] });
     io.observe(el);
   });
