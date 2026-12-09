@@ -35,20 +35,67 @@ var FOUNDING_SPOTS = 50;    // founding spots on offer (first 12 months free)
   var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function fmt(n) { return Math.round(n).toLocaleString('en-GB'); }
 
-  // Shared look for every card: steps roll in place.
+  // Odometer: each digit sits in its own window, and a step scrolls only the
+  // digits that change (85 -> 86: the 5 slides up and the 6 comes in from
+  // below; 89 -> 90 rolls both). The number's gradient fill moves onto each
+  // digit, because a fill clipped to the whole number can't follow moving parts.
   var style = document.createElement('style');
   style.textContent = [
-    '[data-community-num].cc-roll{animation:ccRoll .6s cubic-bezier(.2,.7,.3,1)}',
-    '@keyframes ccRoll{0%{transform:none;opacity:1}45%{transform:translateY(-40%);opacity:0}55%{transform:translateY(40%);opacity:0}100%{transform:none;opacity:1}}'
+    '.cc-dig{display:inline-block;height:1em;overflow:hidden;vertical-align:top}',
+    '.cc-strip{display:block}',
+    '.cc-strip.cc-go{transition:transform .65s cubic-bezier(.2,.7,.3,1);transform:translateY(-1em)}',
+    '.cc-g{display:block;height:1em;line-height:1em;-webkit-background-clip:text;background-clip:text}'
   ].join('');
   document.head.appendChild(style);
 
-  function roll(numEl, to) {
-    numEl.classList.remove('cc-roll');
-    void numEl.offsetWidth; // restart the animation
-    numEl.classList.add('cc-roll');
-    setTimeout(function () { numEl.textContent = fmt(to); }, 300); // swap mid-roll
+  function glyph(ch, fill) {
+    var g = document.createElement('span');
+    g.className = 'cc-g';
+    g.textContent = ch;
+    if (fill) { g.style.backgroundImage = fill; g.style.color = 'transparent'; }
+    return g;
   }
+
+  // Draws `text` as digit windows. With `from`, changed digits start on the
+  // old value and scroll up to the new one.
+  function draw(numEl, text, from) {
+    var fill = numEl._ccFill;
+    if (fill === undefined) {
+      var bg = getComputedStyle(numEl).backgroundImage;
+      fill = numEl._ccFill = (bg && bg !== 'none') ? bg : '';
+      if (fill) { numEl.style.backgroundImage = 'none'; numEl.style.color = 'inherit'; }
+    }
+    if (from) from = from.length < text.length
+      ? new Array(text.length - from.length + 1).join(' ') + from : from;
+    numEl.setAttribute('aria-label', text);
+    numEl.textContent = '';
+    var moving = [];
+    for (var i = 0; i < text.length; i++) {
+      var dig = document.createElement('span');
+      dig.className = 'cc-dig';
+      dig.setAttribute('aria-hidden', 'true');
+      var strip = document.createElement('span');
+      strip.className = 'cc-strip';
+      if (from && from[i] !== text[i]) {
+        strip.appendChild(glyph(from[i] === ' ' ? '\u00a0' : from[i], fill));
+        moving.push(strip);
+      }
+      strip.appendChild(glyph(text[i], fill));
+      dig.appendChild(strip);
+      numEl.appendChild(dig);
+    }
+    if (!moving.length) return;
+    void numEl.offsetWidth; // start from the old digit
+    moving.forEach(function (strip) {
+      strip.classList.add('cc-go');
+      strip.addEventListener('transitionend', function () {
+        strip.classList.remove('cc-go');
+        if (strip.children.length > 1) strip.removeChild(strip.firstChild);
+      }, { once: true });
+    });
+  }
+
+  function roll(numEl, from, to) { draw(numEl, fmt(to), fmt(from)); }
 
   var animate = !still && COMMUNITY_COUNT >= 2;
   var KEY = 'cirqle_community_seen';
@@ -74,8 +121,8 @@ var FOUNDING_SPOTS = 50;    // founding spots on offer (first 12 months free)
     var numEl = el.querySelector('[data-community-num]');
     var shown = start;
     var seen = false; // was well in view since the last step
-    numEl.textContent = fmt(shown);
     el.hidden = false;
+    draw(numEl, fmt(shown));
     if (!animate || shown >= COMMUNITY_COUNT) return;
     var io = new IntersectionObserver(function (entries) {
       var r = entries[0].intersectionRatio;
@@ -84,7 +131,7 @@ var FOUNDING_SPOTS = 50;    // founding spots on offer (first 12 months free)
       seen = false;                      // leaving view: one step up
       shown += 1;
       saveStep(shown);
-      roll(numEl, shown);
+      roll(numEl, shown - 1, shown);
       if (shown >= COMMUNITY_COUNT) io.disconnect();
     }, { threshold: [0, 0.6] });
     io.observe(el);
