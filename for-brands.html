@@ -378,6 +378,27 @@
     .fb-found-bar i { display: block; height: 100%; min-width: 10px; border-radius: 99px; background: linear-gradient(90deg, var(--neon), #7DD3FC); box-shadow: 0 0 14px rgba(56,182,255,.7); }
     .fb-found-panel .btn { margin-top: 28px; }
 
+    /* Membership plans. Prices mirror TIERS in backend/app/payments.py. */
+    .fb-plans-found { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 22px; padding: 12px 18px; border-radius: 14px;
+      background: var(--ink); color: #CBD5E1; font-size: .92rem; }
+    .fb-plans-found b { color: #fff; }
+    .fb-plans-found em { font-style: normal; color: var(--neon); font-weight: 800; }
+    .fb-plans-found a { margin-left: auto; color: var(--neon); font-weight: 800; text-decoration: none; }
+    .fb-plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(14px, 2vw, 20px); margin-top: 16px; }
+    .fb-plan { padding: 24px 22px; display: flex; flex-direction: column; }
+    .fb-plan-name { font-family: var(--font-display); font-weight: 800; font-size: 1.1rem; letter-spacing: -.02em; }
+    .fb-plan-price { margin: 10px 0 0; font-family: var(--font-display); font-weight: 800; font-size: 2.4rem; letter-spacing: -.03em; line-height: 1; }
+    .fb-plan-price span { font-size: .9rem; font-weight: 700; color: var(--ink-soft); letter-spacing: 0; }
+    .fb-plan-free { margin-top: 8px; font-size: .8rem; font-weight: 800; color: var(--blue); }
+    .fb-plan-blurb { margin: 14px 0 0; font-size: .88rem; color: var(--ink-soft); line-height: 1.55; }
+    .fb-plan-allow { margin-top: auto; padding-top: 16px; font-size: .88rem; line-height: 1.5; }
+    .fb-plan-allow b { font-size: 1.05rem; }
+    .fb-plans-note { margin: 16px 0 0; font-size: .86rem; color: var(--ink-soft); line-height: 1.6; max-width: 60em; }
+    @media (max-width: 760px) {
+      .fb-plans { grid-template-columns: 1fr; }
+      .fb-plans-found a { margin-left: 0; }
+    }
+
     .community-card {
       position: relative; overflow: hidden; isolation: isolate;
       display: flex; flex-direction: column; align-items: center; text-align: center;
@@ -791,7 +812,7 @@
       <div>
         <span class="fb-found-kicker">Founding partners</span>
         <h2>Your first <em>12 months free.</em></h2>
-        <p>Our first <span data-founding-spots>50</span> brands join as founding Cirqle partners, with no Cirqle fees for their first 12 months. You only fund the cashback on sales we&rsquo;ve verified.</p>
+        <p>Our first <span data-founding-spots>50</span> brands join as founding Cirqle partners, with no membership fee for their first 12 months. You only fund the cashback on sales we&rsquo;ve verified.</p>
         <div class="fb-found-meter">
           <div class="fb-found-count"><span><b data-founding-taken>3</b> of <span data-founding-spots>50</span> brands onboarded</span><span>Spots are limited</span></div>
           <div class="fb-found-bar" role="progressbar" aria-label="Founding spots taken" aria-valuemin="0" aria-valuemax="50" aria-valuenow="3" data-founding-bar><i style="width:6%"></i></div>
@@ -1043,6 +1064,42 @@
     <div class="tiles-more reveal">
       <a href="for-brands-verification" class="btn btn-lg btn-lime">How we check receipts &rarr;</a>
     </div>
+
+    <!-- ══ MEMBERSHIP ══ Prices mirror TIERS in backend/app/payments.py —
+         change both together. Founding brands: membership free for 12 months
+         (top-ups are still paid). -->
+    <div class="prose reveal" id="pricing">
+      <h2>Membership</h2>
+      <p>One monthly plan, plus the cashback you choose to fund. Every plan includes a monthly allowance of fee-free top-ups.</p>
+    </div>
+    <div class="fb-plans-found reveal">
+      <span><em>Founding offer</em> &nbsp;<b>No membership fee for your first 12 months.</b> <span data-founding-taken>3</span> of <span data-founding-spots>50</span> spots taken.</span>
+      <a href="#founding">Founding partners &rarr;</a>
+    </div>
+    <div class="fb-plans">
+      <div class="card fb-plan reveal">
+        <div class="fb-plan-name">Starter</div>
+        <div class="fb-plan-price">£99<span> /month</span></div>
+        <div class="fb-plan-free">£0 for founding brands&rsquo; first 12 months</div>
+        <p class="fb-plan-blurb">For brands testing cashback with a first campaign.</p>
+        <div class="fb-plan-allow"><b>£150</b> of fee-free cashback top-ups each month</div>
+      </div>
+      <div class="card fb-plan reveal reveal-delay-1">
+        <div class="fb-plan-name">Growth</div>
+        <div class="fb-plan-price">£149<span> /month</span></div>
+        <div class="fb-plan-free">£0 for founding brands&rsquo; first 12 months</div>
+        <p class="fb-plan-blurb">For brands running cashback as a steady channel.</p>
+        <div class="fb-plan-allow"><b>£500</b> of fee-free cashback top-ups each month</div>
+      </div>
+      <div class="card fb-plan reveal reveal-delay-2">
+        <div class="fb-plan-name">Scale</div>
+        <div class="fb-plan-price">£199<span> /month</span></div>
+        <div class="fb-plan-free">£0 for founding brands&rsquo; first 12 months</div>
+        <p class="fb-plan-blurb">For high-volume brands with always-on campaigns.</p>
+        <div class="fb-plan-allow"><b>£2,000</b> of fee-free cashback top-ups each month</div>
+      </div>
+    </div>
+    <p class="fb-plans-note reveal">Not a founding brand? Your first 30 days are free on any plan. Separately, you fund the cashback your shoppers earn by topping up your balance. You only pay for sales we&rsquo;ve verified, and top-ups beyond your plan&rsquo;s allowance add a 10% platform fee. Cancel any time.</p>
 
     <div class="card card-ink cta-box reveal">
       <div class="fb-mosaic" aria-hidden="true"><img src="assets/brands/pool.jpg" alt=""><img src="assets/brands/teddy.jpg" alt=""><img src="assets/brands/pizza.jpg" alt=""><img src="assets/brands/knitwear.jpg" alt=""><img src="assets/brands/puppy.jpg" alt=""><img src="assets/brands/headphones.jpg" alt=""><img src="assets/brands/cinema.jpg" alt=""><img src="assets/brands/bathbombs.jpg" alt=""></div>

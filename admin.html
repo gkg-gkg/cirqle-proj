@@ -1097,6 +1097,8 @@
       return `<dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
     }
 
+    const notFounding = new Set();   // application ids the admin unticked
+
     async function loadApps() {
       const list = $('plist');
       if (!keyInput.value) { list.innerHTML = '<p class="muted">Enter the admin key to load applications.</p>'; return; }
@@ -1117,7 +1119,9 @@
           const who = a.brand || `${a.firstName || ''} ${a.lastName || ''}`.trim() || a.email;
           const isQ = a.kind === 'enquiry';
           const actions = a.status === 'pending' && !isQ
-            ? `<button class="btn mini" data-approve="${a.id}">Approve</button><button class="btn mini btn-pink" data-rejapp="${a.id}">Reject</button>`
+            // Founding = 12 months' membership free. Ticked by default while the
+            // first 50 spots are filling; untick for a brand that should pay.
+            ? `<label class="mini" style="display:inline-flex;align-items:center;gap:5px;font-size:.78rem;font-weight:700" title="Membership free for 12 months"><input type="checkbox" data-founding${notFounding.has(a.id) ? '' : ' checked'}> Founding</label><button class="btn mini" data-approve="${a.id}">Approve</button><button class="btn mini btn-pink" data-rejapp="${a.id}">Reject</button>`
             : (a.status === 'approved'
                 ? (a.campaignId ? `<a class="btn mini" href="deal?id=${a.campaignId}" target="_blank" rel="noopener">Deal #${a.campaignId}</a>` : '')
                   // Approving now creates the login; this only remains for
@@ -1141,8 +1145,14 @@
             <div class="app-detail">${appDetail(a)}</div>`;
           row.querySelector('[data-detail]').addEventListener('click', () =>
             row.querySelector('.app-detail').classList.toggle('open'));
+          // Remember an untick: approving another brand re-renders this list,
+          // and the box must not silently tick itself again.
+          const ft = row.querySelector('[data-founding]');
+          if (ft) ft.addEventListener('change', () =>
+            ft.checked ? notFounding.delete(a.id) : notFounding.add(a.id));
           const ap = row.querySelector('[data-approve]');
-          if (ap) ap.addEventListener('click', () => approveApp(a.id, who, a.email));
+          if (ap) ap.addEventListener('click', () =>
+            approveApp(a.id, who, a.email, row.querySelector('[data-founding]').checked));
           const rj = row.querySelector('[data-rejapp]');
           if (rj) rj.addEventListener('click', () => setApp(a.id, 'reject'));
           const ml = row.querySelector('[data-mklogin]');
@@ -1155,15 +1165,15 @@
       }
     }
 
-    async function approveApp(id, brand, email) {
-      if (!confirm(`Approve ${brand}? This creates their merchant login and emails ${email} an invite to set a password.`)) return;
-      const res = await fetch(`${API}/partners/${id}/approve`, {
+    async function approveApp(id, brand, email, founding) {
+      if (!confirm(`Approve ${brand}${founding ? ' as a FOUNDING brand (membership free for 12 months)' : ''}? This creates their merchant login and emails ${email} an invite to set a password.`)) return;
+      const res = await fetch(`${API}/partners/${id}/approve?founding=${founding ? 'true' : 'false'}`, {
         method: 'POST', headers: { 'X-Admin-Key': keyInput.value },
       });
       const body = await res.json().catch(() => ({}));
       if (res.ok) {
         setPMsg(body.inviteSent
-          ? `Approved ${brand} — invite emailed to ${email}. They'll add their brand details in the portal.`
+          ? `Approved ${brand}${founding ? ' as a founding brand' : ''} — invite emailed to ${email}. They'll add their brand details in the portal.`
           : `Approved ${brand}, but the invite email failed to send. Check the server logs, then use "Resend invite".`, body.inviteSent);
         loadApps();
         loadThreads();
@@ -1487,6 +1497,8 @@
          (d.avgReviewHours != null ? ` · ${d.avgReviewHours}h avg review` : '')],
         ['Members', fmtInt(d.members), `+${fmtInt(d.membersNewInWindow)} in ${w} days`],
         ['Live deals', fmtInt(d.deals), `${fmtInt(d.dealsFromCompanies)} from companies`],
+        // Every page load on the site (assets/pageview.js), not just deal pages.
+        ['Site views', fmtInt(d.siteViews), `${fmtInt(d.siteViewsInWindow)} in the last ${w} days`],
         ['Deal views', fmtInt(d.views), `${d.ctr}% click-through`],
         ['Claims', fmtInt(d.claims), `${d.conversion}% of views`],
         ['Cashback paid', fmtGBP0(d.cashbackGiven), `${fmtGBP(d.avgClaimValue)} avg per claim`],
@@ -1695,6 +1707,34 @@
       });
     }
 
+    // Founding = membership free for 12 months from when it was granted.
+    function foundingLine(c) {
+      const until = c.foundingUntil && new Date(c.foundingUntil);
+      const live = until && until > new Date();
+      const day = until && until.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+      return (live ? ` · <span class="rbadge approved">founding</span> free until ${day}`
+                   : until ? ` · founding ended ${day}` : '')
+        + ` <button class="btn mini" style="padding:1px 8px;font-size:.7rem" data-found="${c.merchantId}" data-on="${live ? 0 : 1}" data-name="${esc(c.name)}">${live ? 'Remove founding' : 'Make founding'}</button>`;
+    }
+
+    async function setFounding(id, on, name) {
+      const ask = on
+        ? `Make ${name} a founding brand? Their membership is free for 12 months from today.`
+        : `Remove founding from ${name}? They'll need a paid plan to add credit or submit deals.`;
+      if (!confirm(ask)) return;
+      const res = await fetch(`${API}/merchant/${id}/founding`, {
+        method: 'POST', headers: { 'X-Admin-Key': keyInput.value, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ founding: on }),
+      });
+      const body = await res.json().catch(() => ({}));
+      window.alert(res.ok ? body.message : `Failed (${res.status}): ${body.detail || 'request failed'}`);
+      if (res.ok) { loadAnalytics(); loadActivity(); }
+    }
+    $('coBody').addEventListener('click', e => {
+      const b = e.target.closest('[data-found]');
+      if (b) setFounding(b.dataset.found, b.dataset.on === '1', b.dataset.name);
+    });
+
     function renderCompanies() {
       if (!anData) return;
       const q = $('coSearch').value.trim().toLowerCase();
@@ -1731,7 +1771,8 @@
                 <div class="co-email">${esc(c.email)} · joined ${fmtAgo(c.joinedAt)}${c.planName
                   ? ` · <strong>${esc(c.planName)}</strong>` : ' · <em>no plan</em>'}${
                   c.subscriptionStatus && !['active','none'].includes(c.subscriptionStatus)
-                    ? ` <span class="rbadge ${esc(c.subscriptionStatus)}">${esc(c.subscriptionStatus)}</span>` : ''}</div>
+                    ? ` <span class="rbadge ${esc(c.subscriptionStatus)}">${esc(c.subscriptionStatus)}</span>` : ''}${
+                  foundingLine(c)}</div>
                 ${flags.length ? `<div class="co-email" style="color:#8a5a00">${esc(flags.join(' · '))}</div>` : ''}
               </span>
             </div>

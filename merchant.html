@@ -392,6 +392,8 @@
     .mplan-per { font-size: .74rem; font-weight: 700; color: var(--ink-soft); }
     .mplan-allow { margin: 12px 0; font-size: .8rem; color: var(--ink-soft); line-height: 1.5; }
     .mplan .btn { width: 100%; margin-top: auto; }
+    /* Founding brands see the real price struck through: free, but not worthless. */
+    .mplan-price s { font-size: 1.1rem; color: var(--ink-soft); font-weight: 700; margin-left: 6px; }
     .mplan.current { border-color: var(--lime-deep); box-shadow: 0 0 0 3px var(--lime); }
     /* Free-month badge. align-self:start so it hugs its own text rather than
        stretching the full card width like the flex column's other children. */
@@ -510,8 +512,8 @@
       <button class="mtab" data-tab="posts" onclick="showTab('posts')">Posts<span class="tab-badge hidden" id="postsBadge">0</span></button>
       <button class="mtab" data-tab="referrals" onclick="showTab('referrals')">Referrals<span class="tab-badge hidden" id="referralsBadge">0</span></button>
       <button class="mtab" data-tab="profile" onclick="showTab('profile')">Merchant Profile</button>
-      <!-- Billing is hidden during free onboarding — see BILLING_ENABLED below. -->
-      <button class="mtab hidden" data-tab="billing" onclick="showTab('billing')">Billing</button>
+      <!-- Shown/hidden with BILLING_ENABLED below. -->
+      <button class="mtab" data-tab="billing" onclick="showTab('billing')">Billing</button>
     </nav>
 
     <!-- ═══ Overview ═══ -->
@@ -842,8 +844,8 @@
       </div>
       <!-- No plan yet: choose one (this is where the card is first collected) -->
       <div class="card pad plan-picker hidden" id="planPicker">
-        <div class="panel-title">Choose your membership</div>
-        <div class="panel-sub">Every plan includes a monthly allowance of fee-free cashback credit. You'll enter your card securely on Stripe.</div>
+        <div class="panel-title" id="planPickerTitle">Choose your membership</div>
+        <div class="panel-sub" id="planPickerSub">Every plan includes a monthly allowance of fee-free cashback credit. You'll enter your card securely on Stripe.</div>
         <div class="plans-grid" id="mPlansGrid"><p class="muted">Loading plans…</p></div>
         <p class="muted" id="mPlansNote" style="margin-top:14px"></p>
       </div>
@@ -859,7 +861,7 @@
           </div>
           <div class="plan-sum-actions">
             <button type="button" class="btn mini" onclick="openPlanChange()">Change plan</button>
-            <button type="button" class="btn mini btn-ink" onclick="openPortal()">Manage card &amp; invoices</button>
+            <button type="button" class="btn mini btn-ink" id="planPortalBtn" onclick="openPortal()">Manage card &amp; invoices</button>
           </div>
         </div>
         <div class="allow-wrap">
@@ -1815,9 +1817,9 @@
     // ── Tabs (Overview / Posts / Profile / Billing) ──
     const PANES = { overview: 'paneOverview', customers: 'paneCustomers', posts: 'panePosts', referrals: 'paneReferrals', profile: 'paneProfile', billing: 'paneBilling' };
     const loaded = { customers: false, posts: false, referrals: false, profile: false, billing: false };
-    // Brands are onboarded free for now: no plans, no top-ups. Mirrors the
-    // server's BILLING_ENABLED; flip both (and unhide the tab) to bring it back.
-    const BILLING_ENABLED = false;
+    // Memberships + top-ups. Mirrors the server's BILLING_ENABLED; to hide them
+    // again, flip both and add `hidden` to the Billing tab.
+    const BILLING_ENABLED = true;
     function showTab(tab) {
       if (!(tab in PANES) || (tab === 'billing' && !BILLING_ENABLED)) tab = 'overview';
       Object.values(PANES).forEach(id => document.getElementById(id).classList.add('hidden'));
@@ -2425,20 +2427,30 @@
       if (!needsPlan) return;
       const past = sub.status === 'past_due';
       document.getElementById('planPromptTitle').textContent = past
-        ? 'Your last payment failed' : 'Choose your membership to go live';
+        ? 'Your last payment failed'
+        : sub.founding ? 'Choose your free founding plan' : 'Choose your membership to go live';
       document.getElementById('planPromptSub').textContent = past
         ? 'Update your card to keep adding credit and submitting deals.'
-        : "You'll need an active plan before you can add credit or submit new deals.";
+        : sub.founding
+          ? `As a founding brand your membership is free until ${fmtLongDay(sub.foundingUntil)}. No card needed — just pick a plan.`
+          : "You'll need an active plan before you can add credit or submit new deals.";
     }
 
+    let lastSub = null;
+    const fmtLongDay = d => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+
     async function renderPlan(sub) {
+      lastSub = sub;
       renderPlanPrompt(sub);
       const picker = document.getElementById('planPicker');
       const summary = document.getElementById('planSummary');
       const alert = document.getElementById('billingAlert');
       const onPlan = sub.tier && sub.status === 'active';
+      // Founding brand on a free plan, no card added yet: plan changes are
+      // ours, not Stripe's, so "Change plan" reopens the picker.
+      const freeFounding = sub.founding && !sub.trialing;
 
-      picker.classList.toggle('hidden', onPlan);
+      picker.classList.toggle('hidden', onPlan && !choosingPlan);
       summary.classList.toggle('hidden', !onPlan);
 
       // A lapsed or cancelled plan blocks top-ups — say so plainly.
@@ -2459,17 +2471,25 @@
         // the answer to "can they trade", and they can. The badge and the
         // date line are the two places the difference is about money rather
         // than permission, so they read sub.trialing instead.
-        badge.textContent = sub.trialing ? 'trial' : sub.status;
-        badge.className = 'rbadge ' + (sub.trialing ? 'active' : sub.status);
-        const when = sub.renewsAt && new Date(sub.renewsAt)
-          .toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-        document.getElementById('planRenews').textContent = !when
+        badge.textContent = sub.founding ? 'founding' : sub.trialing ? 'trial' : sub.status;
+        badge.className = 'rbadge ' + (sub.trialing || sub.founding ? 'active' : sub.status);
+        const when = sub.renewsAt && fmtLongDay(sub.renewsAt);
+        document.getElementById('planRenews').textContent = freeFounding
+          ? `Founding brand · free until ${fmtLongDay(sub.foundingUntil)}, then ${gbp(sub.fee)}/month. Add a card any time before then to keep your plan — nothing is charged until ${fmtLongDay(sub.foundingUntil)}.`
+          : !when
           ? `${gbp(sub.fee)}/month`
+          : sub.founding
+            ? `Founding brand · free until ${fmtLongDay(sub.foundingUntil)} · first payment of ${gbp(sub.fee)} on ${when}`
           : sub.trialing
             // Nothing has been charged yet, so "renews" would be wrong twice
             // over — it is the first payment, not a repeat one.
             ? `Free trial · first payment of ${gbp(sub.fee)} on ${when}`
             : `${gbp(sub.fee)}/month · renews ${when}`;
+        // No card yet: the second button adds one instead of opening Stripe's
+        // portal, which has nothing to show them.
+        const portalBtn = document.getElementById('planPortalBtn');
+        portalBtn.textContent = freeFounding ? 'Add a card' : 'Manage card & invoices';
+        portalBtn.onclick = freeFounding ? () => subscribe(sub.tier, portalBtn) : openPortal;
         const pct = sub.allowance ? Math.min(100, sub.allowanceUsed / sub.allowance * 100) : 0;
         const fill = document.getElementById('allowFill');
         fill.style.width = pct + '%';
@@ -2479,7 +2499,7 @@
         document.getElementById('allowNote').textContent = sub.allowanceLeft > 0
           ? `${gbp(sub.allowanceLeft)} of fee-free credit left this month.`
           : 'Allowance used — further top-ups this month add a 10% platform fee.';
-        return;
+        if (!choosingPlan) return;
       }
 
       const plans = await loadPlans();
@@ -2489,20 +2509,52 @@
       // subscribe() applies the same test server-side.
       const trialDays = plans[0]?.trialDays || 0;
       const freeMonth = trialDays > 0 && sub.trialAvailable;
+      const until = sub.founding && fmtLongDay(sub.foundingUntil);
+      document.getElementById('planPickerTitle').textContent =
+        sub.founding ? 'Choose your free founding plan' : 'Choose your membership';
+      document.getElementById('planPickerSub').textContent = sub.founding
+        ? `As a founding brand, your membership is free until ${until} — no card needed. Top-ups that fund your cashback are paid as normal.`
+        : "Every plan includes a monthly allowance of fee-free cashback credit. You'll enter your card securely on Stripe.";
       document.getElementById('mPlansGrid').innerHTML = plans.map(p => `
         <div class="mplan${p.id === sub.tier ? ' current' : ''}">
-          ${freeMonth ? `<div class="mplan-trial">${trialDays} days free</div>` : ''}
+          ${sub.founding ? `<div class="mplan-trial">Free until ${until}</div>`
+            : freeMonth ? `<div class="mplan-trial">${trialDays} days free</div>` : ''}
           <div class="mplan-name">${p.name}</div>
-          <div class="mplan-price">${gbp(p.fee)}</div>
-          <div class="mplan-per">${freeMonth ? 'per month after the free trial' : 'per month'}</div>
+          <div class="mplan-price">${sub.founding ? `£0<s>${gbp(p.fee)}</s>` : gbp(p.fee)}</div>
+          <div class="mplan-per">${sub.founding ? `then ${gbp(p.fee)} per month` : freeMonth ? 'per month after the free trial' : 'per month'}</div>
           <div class="mplan-allow">Includes <strong>${gbp(p.allowance)}</strong> of fee-free cashback credit each month.</div>
-          <button type="button" class="btn btn-lime" data-sub="${p.id}">${freeMonth ? 'Start free trial' : 'Choose ' + p.name}</button>
+          <button type="button" class="btn btn-lime" data-sub="${p.id}"${p.id === sub.tier ? ' disabled' : ''}>${
+            p.id === sub.tier ? 'Your plan' : sub.founding ? `Choose ${p.name} — free` : freeMonth ? 'Start free trial' : 'Choose ' + p.name}</button>
         </div>`).join('');
-      document.getElementById('mPlansNote').textContent =
-        (freeMonth ? `Your first ${trialDays} days are free — we take your card now and the first payment comes after that. ` : '') +
-        `Top up beyond your allowance and a ${Math.round((plans[0]?.feeRate || 0.1) * 100)}% platform fee is added. Cancel any time.`;
+      document.getElementById('mPlansNote').textContent = sub.founding
+        ? `Switch plan any time during your free year. Before ${until}, add a card to keep your plan — you won't be charged until then. Top up beyond your allowance and a ${Math.round((plans[0]?.feeRate || 0.1) * 100)}% platform fee is added.`
+        : (freeMonth ? `Your first ${trialDays} days are free — we take your card now and the first payment comes after that. ` : '') +
+          `Top up beyond your allowance and a ${Math.round((plans[0]?.feeRate || 0.1) * 100)}% platform fee is added. Cancel any time.`;
       document.querySelectorAll('[data-sub]').forEach(b =>
-        b.addEventListener('click', () => subscribe(b.dataset.sub, b)));
+        b.addEventListener('click', () => sub.founding && !sub.trialing
+          ? chooseFoundingPlan(b.dataset.sub, b) : subscribe(b.dataset.sub, b)));
+    }
+
+    // "Change plan" during a founding brand's free year: reopen the picker.
+    let choosingPlan = false;
+
+    async function chooseFoundingPlan(tier, btn) {
+      const label = btn.textContent;
+      btn.disabled = true; btn.textContent = 'Saving…';
+      try {
+        const res = await fetch(`${API}/merchant/billing/founding-plan`, {
+          method: 'POST', headers: { ...authHeader(), 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tier }),
+        });
+        if (res.status === 401) { signOut(); return; }
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) { cirqleToast(body.detail || 'Could not choose that plan'); btn.disabled = false; btn.textContent = label; return; }
+        choosingPlan = false;
+        cirqleToast(`You're on ${body.planName} — free until ${fmtLongDay(body.foundingUntil)}`);
+        loadBilling();
+      } catch (_) {
+        cirqleToast('Could not reach the server'); btn.disabled = false; btn.textContent = label;
+      }
     }
 
     async function subscribe(tier, btn) {
@@ -2528,8 +2580,15 @@
     }
 
     function openPlanChange() {
-      // Changing plan is a Stripe-side action, so send them to the portal where
-      // upgrades, downgrades and proration are handled properly.
+      // Founding brands without a card switch freely here — there's no Stripe
+      // subscription to change yet.
+      if (lastSub && lastSub.founding && !lastSub.trialing) {
+        choosingPlan = !choosingPlan;
+        renderPlan(lastSub);
+        return;
+      }
+      // Otherwise changing plan is a Stripe-side action, so send them to the
+      // portal where upgrades, downgrades and proration are handled properly.
       openPortal();
     }
 

@@ -5,6 +5,12 @@
 (function () {
   'use strict';
 
+  // ── Site views: count this page load (admin "Site views") ──
+  var pv = document.createElement('script');
+  pv.src = '/assets/pageview.js?v=1';
+  pv.async = true;
+  document.head.appendChild(pv);
+
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ── Scroll progress bar ──
