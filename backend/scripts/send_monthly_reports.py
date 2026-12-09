@@ -4,9 +4,8 @@ The highest-leverage thing in the analytics work, because it is the only one
 that reaches a brand who never logs in — and a brand that can't see what its
 cashback bought doesn't re-fund the wallet.
 
-Run it from cron on the first of the month:
-
-    0 9 1 * *  cd /path/to/backend && .venv/bin/python scripts/send_monthly_reports.py
+Runs on the 1st of each month at 09:00 UTC via the server's systemd timer
+(cirqle-monthly-reports.timer, installed by deploy/setup.sh — the box has no cron).
 
 There is no scheduler inside the app, deliberately — cashback and referral
 bonuses settle on read for the same reason (see app/referrals.py). This stays a

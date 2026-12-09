@@ -119,8 +119,32 @@ Persistent=true
 [Install]
 WantedBy=timers.target
 EOF
+
+# 1st of each month, 09:00 UTC: each brand's monthly performance report
+# (scripts/send_monthly_reports.py — skips brands with no activity).
+sudo tee /etc/systemd/system/cirqle-monthly-reports.service >/dev/null <<EOF
+[Unit]
+Description=Cirqle: email brands their monthly performance report
+
+[Service]
+Type=oneshot
+User=$RUN_USER
+WorkingDirectory=$BACKEND_DIR
+ExecStart=$BACKEND_DIR/.venv/bin/python scripts/send_monthly_reports.py
+EOF
+sudo tee /etc/systemd/system/cirqle-monthly-reports.timer >/dev/null <<EOF
+[Unit]
+Description=Monthly brand performance reports
+
+[Timer]
+OnCalendar=*-*-01 09:00:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
 sudo systemctl daemon-reload
-sudo systemctl enable --now cirqle-founding-reminders.timer
+sudo systemctl enable --now cirqle-founding-reminders.timer cirqle-monthly-reports.timer
 
 echo "== 7/7 Done. Current service status: =="
 sleep 2
