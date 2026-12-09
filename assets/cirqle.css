@@ -197,6 +197,12 @@ html::before {
   color: var(--neon);
   flex-shrink: 0;
 }
+/* "for brands" pill beside the logo on the For Brands pages. */
+.logo-tag {
+  font-size: .78rem; font-weight: 600; letter-spacing: 0;
+  color: var(--blue-deep); background: var(--blue-tint);
+  padding: 3px 10px; border-radius: 99px;
+}
 .nav-links {
   display: flex; gap: 30px; list-style: none;
   font-size: .92rem; font-weight: 500;
