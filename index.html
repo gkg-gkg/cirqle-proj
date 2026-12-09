@@ -7,12 +7,12 @@
   <link rel="icon" href="/favicon.ico" sizes="48x48" />
   <link rel="icon" type="image/png" href="/assets/favicon.png" sizes="192x192" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-  <title>Cirqle — Shop. Share. Get Paid.</title>
+  <title>Cirqle - Shop. Share. Get Paid.</title>
   <meta name="description" content="Earn real cashback when you share what you buy with your friends, on Instagram or in-person." />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Cirqle" />
   <meta property="og:url" content="https://cirqle.co.uk/" />
-  <meta property="og:title" content="Cirqle — Shop. Share. Get Paid." />
+  <meta property="og:title" content="Cirqle - Shop. Share. Get Paid." />
   <meta property="og:description" content="Earn real cashback when you share what you buy with your friends, on Instagram or in-person." />
   <meta property="og:image" content="https://cirqle.co.uk/assets/og/cirqle-og.png" />
   <meta property="og:image:width" content="1200" />
@@ -22,7 +22,7 @@
   <meta name="twitter:image" content="https://cirqle.co.uk/assets/og/cirqle-og.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=Playfair+Display:wght@800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@800&display=swap" rel="stylesheet" />
   <script>
     // Old links and bookmarks still say /index.html; show the bare cirqle.co.uk.
     if (/\/index\.html$/.test(location.pathname))
@@ -140,18 +140,6 @@
         radial-gradient(130% 66% at 50% 56%, rgba(255,255,255,.93) 0%, rgba(255,255,255,.84) 56%, rgba(18,28,42,.16) 100%),
         linear-gradient(180deg, rgba(18,28,42,.08) 0%, rgba(255,255,255,.26) 45%, rgba(255,255,255,.30) 88%, rgba(255,255,255,.86) 98%, #FFFFFF 100%); }
     }
-    /* the marker sweep: ink type on a solid neon bar */
-    .hero-h .hl {
-      background: linear-gradient(var(--neon), var(--neon)) no-repeat 0 54% / 0% 46%;
-      color: var(--ink); padding: 0 4px;
-      animation: hlSweep .8s var(--snap) .5s forwards;
-    }
-    @keyframes hlSweep { to { background-size: 100% 46%; } }
-    .hero-actions .btn-lime { animation: ctaPulse 3.4s ease-in-out 1.4s infinite; }
-    @keyframes ctaPulse {
-      0%, 100% { box-shadow: var(--shadow-blue), inset 0 1px 0 rgba(255,255,255,.35); }
-      50% { box-shadow: 0 8px 30px rgba(56,182,255,.55), 0 0 0 8px rgba(56,182,255,.10), inset 0 1px 0 rgba(255,255,255,.35); }
-    }
     .hero-h {
       font-family: var(--font-display); font-weight: 700;
       font-size: clamp(3.5rem, 8.2vw, 6.6rem); line-height: 1.02;
@@ -186,11 +174,11 @@
       background:
         linear-gradient(180deg, #FFFFFF 0%, var(--blue-tint) 100%) padding-box,
         linear-gradient(135deg, var(--neon) 0%, rgba(56,182,255,.15) 45%, var(--blue) 100%) border-box;
-      box-shadow: 0 24px 60px rgba(0,114,214,.16), 0 4px 12px rgba(15,23,42,.06);
+      box-shadow: 0 4px 12px rgba(15,23,42,.06);
       transition: translate .2s var(--snap), box-shadow .2s var(--snap);
     }
     .community-card[hidden] { display: none; }
-    .community-card:hover { translate: 0 -3px; box-shadow: 0 30px 70px rgba(0,114,214,.22), 0 4px 12px rgba(15,23,42,.06); }
+    .community-card:hover { border-color: #C9D2DE; }
     /* The Cirqle motif: faint concentric rings breaking out of the top corner. */
     .cc-rings {
       position: absolute; z-index: -1; top: -90px; right: -90px; width: 220px; height: 220px;
@@ -271,13 +259,13 @@
     .calc-label em { font-style: normal; color: var(--ink-soft); font-weight: 500; }
     .calc-label b { font-family: var(--font-display); font-size: 1.05rem; }
     .calc-range { width: 100%; -webkit-appearance: none; appearance: none; height: 6px; border-radius: 3px; background: var(--blue-tint); outline: none; }
-    .calc-range::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: var(--neon); border: 3px solid #fff; box-shadow: 0 2px 10px rgba(56,182,255,.55); cursor: pointer; }
-    .calc-range::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: var(--neon); border: 3px solid #fff; box-shadow: 0 2px 10px rgba(56,182,255,.55); cursor: pointer; border-width: 3px; }
+    .calc-range::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: var(--neon); border: 3px solid #fff; box-shadow: none; cursor: pointer; }
+    .calc-range::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: var(--neon); border: 3px solid #fff; box-shadow: none; cursor: pointer; border-width: 3px; }
     .calc-cats { display: flex; flex-wrap: wrap; gap: 7px; }
     .calc-cat { font-size: .78rem; font-weight: 600; padding: 7px 13px; border-radius: 7px; border: 1px solid var(--line); background: var(--paper); cursor: pointer; transition: all .18s var(--snap); color: var(--ink); }
     .calc-cat:hover { border-color: var(--neon-line); }
-    .calc-cat[aria-pressed="true"] { background: var(--neon); border-color: transparent; color: #0B1220; box-shadow: 0 3px 12px rgba(56,182,255,.4); }
-    .calc-out { background: linear-gradient(140deg, var(--neon-soft), var(--neon)); border-radius: 16px; padding: 22px 24px; color: #0B1220; box-shadow: 0 12px 30px rgba(56,182,255,.36); }
+    .calc-cat[aria-pressed="true"] { background: var(--neon); border-color: transparent; color: #0B1220; box-shadow: none; }
+    .calc-out { background: linear-gradient(140deg, var(--neon-soft), var(--neon)); border-radius: 16px; padding: 22px 24px; color: #0B1220; box-shadow: none; }
     .calc-out-label { font-size: .64rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1.3px; opacity: .8; }
     .calc-out-val { font-family: var(--font-display); font-weight: 700; font-size: clamp(2.2rem,5vw,3rem); letter-spacing: -.035em; line-height: 1.1; }
     .calc-out-sub { font-size: .8rem; font-weight: 500; color: rgba(11,18,32,.75); margin-top: 4px; }
@@ -356,9 +344,9 @@
        stays light — most brand marks are dark and would vanish on a blue fill. */
     .htile.t1 { background: #F4FAFD; }
     .htile.t2 { background: #E2F0F9; }
-    .htile.t3 { background: linear-gradient(150deg, #A5E4FF, #66D4FF); box-shadow: 0 8px 22px rgba(56,182,255,.30); }
-    .htile.t4 { background: linear-gradient(150deg, #66D4FF, #38B6FF); box-shadow: 0 10px 26px rgba(56,182,255,.40); }
-    .htile.t5 { background: linear-gradient(150deg, #2F97E8, #0F6FCC); box-shadow: 0 10px 26px rgba(15,111,204,.34); }
+    .htile.t3 { background: linear-gradient(150deg, #A5E4FF, #66D4FF); box-shadow: none; }
+    .htile.t4 { background: linear-gradient(150deg, #66D4FF, #38B6FF); box-shadow: none; }
+    .htile.t5 { background: linear-gradient(150deg, #2F97E8, #0F6FCC); box-shadow: none; }
     .htile.t3 .htile-cap, .htile.t4 .htile-cap { color: rgba(11,18,32,.72); }
     .htile.t3 .htile-foot, .htile.t4 .htile-foot { border-top-color: rgba(11,18,32,.18); }
     .htile.t3 .htile-rate, .htile.t4 .htile-rate { background: rgba(11,18,32,.16); color: #0B1220; border-color: rgba(11,18,32,.24); }
@@ -457,7 +445,6 @@
       object-position: 50% 34%;
       transition: transform .55s var(--snap);
     }
-    .cat-tile:hover .cat-img { transform: scale(1.06); }
     /* Bottom-weighted scrim, in PX not percentages. Percentage stops rescale
        with the tile, so on the short mobile tiles the dark end compressed
        under the copy and the name dropped to 1.8:1. Anchored in px, the
@@ -637,9 +624,9 @@
        combination below was contrast-checked against its text colour. */
     .rv.v1 { background: #F4FAFD; border-color: rgba(56,182,255,.26); }
     .rv.v2 { background: #E2F0F9; border-color: rgba(56,182,255,.38); }
-    .rv.v3 { background: linear-gradient(150deg, #A5E4FF, #66D4FF); border-color: transparent; box-shadow: 0 8px 24px rgba(56,182,255,.30); }
-    .rv.v4 { background: linear-gradient(150deg, #66D4FF, #38B6FF); border-color: transparent; box-shadow: 0 8px 26px rgba(56,182,255,.40); }
-    .rv.v5 { background: linear-gradient(150deg, #2F97E8, #0F6FCC); border-color: transparent; box-shadow: 0 8px 26px rgba(15,111,204,.34); }
+    .rv.v3 { background: linear-gradient(150deg, #A5E4FF, #66D4FF); border-color: transparent; box-shadow: none; }
+    .rv.v4 { background: linear-gradient(150deg, #66D4FF, #38B6FF); border-color: transparent; box-shadow: none; }
+    .rv.v5 { background: linear-gradient(150deg, #2F97E8, #0F6FCC); border-color: transparent; box-shadow: none; }
     .rv.v5 .rv-txt, .rv.v5 .rv-who, .rv.v5 .rv-amt { color: #fff; }
     .rv.v5 .rv-where { color: rgba(255,255,255,.88); }
     .rv.v5 .rv-stars { color: #A5E4FF; }
@@ -657,7 +644,7 @@
     .cta-slab { padding: clamp(48px, 6vw, 80px) clamp(24px, 5vw, 64px); text-align: center; overflow: hidden; position: relative; display: flex; flex-direction: column; align-items: center; gap: 32px; }
     .cta-slab > * { position: relative; z-index: 1; }
     .cta-slab .h-display { color: #fff; }
-    .cta-slab .hl { background: var(--neon); color: #0B1220; padding: 0 6px; }
+    .cta-slab .hl { color: var(--neon); }
     .cta-sub { color: rgba(255,255,255,.7); font-size: 1.02rem; margin: 0 auto; max-width: 460px; }
     @media (max-width: 900px) {
       /* The carousel goes back to a CSS transform — the same mechanism as the
@@ -897,7 +884,7 @@
     .sw-tag .ico { color: inherit; }
     .sw-or { display: grid; place-items: center; align-self: center; }
     .sw-or span { width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 1.05rem; color: #0B1220;
-      background: linear-gradient(150deg, var(--neon-soft), var(--neon)); box-shadow: 0 10px 26px rgba(56,182,255,.4); }
+      background: linear-gradient(150deg, var(--neon-soft), var(--neon)); box-shadow: none; }
 
     /* Social scene: a tilted post, floating hearts, a cashback sticker */
     .sw-post { position: absolute; left: 50%; top: 16px; width: 172px; margin: 0; transform: translateX(-50%) rotate(-5deg);
@@ -914,7 +901,7 @@
     .sw-heart { position: absolute; color: #E1306C; font-size: 1.4rem; opacity: .85; animation: swFloat 5s ease-in-out infinite; }
     .sw-h1 { left: 12%; top: 58%; } .sw-h2 { right: 14%; top: 20%; font-size: 1rem; animation-delay: -1.7s; } .sw-h3 { right: 20%; bottom: 14%; font-size: 1.8rem; animation-delay: -3.2s; }
     .sw-sticker { position: absolute; z-index: 2; display: inline-flex; align-items: center; gap: 6px; padding: 8px 13px; border-radius: 99px;
-      font-size: .78rem; font-weight: 800; color: #0B1220; background: linear-gradient(150deg, var(--neon-soft), var(--neon)); box-shadow: 0 10px 24px rgba(56,182,255,.38);
+      font-size: .78rem; font-weight: 800; color: #0B1220; background: linear-gradient(150deg, var(--neon-soft), var(--neon)); box-shadow: none;
       animation: swFloat 4.6s ease-in-out infinite; }
     .sw-sticker .ico { color: inherit; }
     .sw-st-a { right: 7%; top: 26px; transform: rotate(4deg); }
@@ -1033,7 +1020,7 @@
     <div class="section-inner">
       <div class="section-head center">
         <h2 class="h-display reveal reveal-delay-1">From share to <span class="hl">paid.</span></h2>
-        <div id="flowSub" style="max-width:560px;margin:16px auto 0" class="preview-note reveal reveal-delay-2"><button class="preview-note-head" type="button" aria-expanded="false" aria-controls="flowNoteBody"><i class="ico ico-tag"></i><span>These are just example deals.</span><span class="preview-note-chev" aria-hidden="true">&#9660;</span></button><div class="preview-note-body" id="flowNoteBody"><div><p>This is how a deal will look once a brand joins &mdash; the brands shown are not onboarded with Cirqle yet. <a href="for-brands">Brands can apply here</a>.</p></div></div></div>
+        <div id="flowSub" style="max-width:560px;margin:16px auto 0" class="preview-note reveal reveal-delay-2"><button class="preview-note-head" type="button" aria-expanded="false" aria-controls="flowNoteBody"><i class="ico ico-tag"></i><span>These are just example deals.</span><span class="preview-note-chev" aria-hidden="true">&#9660;</span></button><div class="preview-note-body" id="flowNoteBody"><div><p>This is how a deal will look once a brand joins - the brands shown are not onboarded with Cirqle yet. <a href="for-brands">Brands can apply here</a>.</p></div></div></div>
       </div>
     </div>
     <div class="hcar reveal" id="flowCar">
@@ -1243,7 +1230,7 @@
         <div class="pw-col k2" id="pwCol2"></div>
         <div class="pw-col k3" id="pwCol3"></div>
       </div>
-      <p class="disclaim">Illustrative examples, not verified customer reviews. Photography is licensed stock — the people shown are models, not Cirqle members, and are not endorsing Cirqle.</p>
+      <p class="disclaim">Illustrative examples, not verified customer reviews. Photography is licensed stock - the people shown are models, not Cirqle members, and are not endorsing Cirqle.</p>
     </div>
   </section>
 
@@ -1255,7 +1242,7 @@
         <p class="h-sub reveal reveal-delay-2">A rough yearly estimate using example rates: cashback on what you post about, plus a &pound;1 referral bonus for each friend who buys.</p>
         <div class="calc-out reveal reveal-delay-3" style="margin-top:clamp(14px,3vw,28px)">
           <div class="calc-out-label">Estimated earnings a year</div>
-          <div class="calc-out-val" id="calcOut">&mdash;</div>
+          <div class="calc-out-val" id="calcOut">-</div>
           <div class="calc-out-sub" id="calcSub">Choose a category to start</div>
         </div>
       </div>
@@ -1356,20 +1343,20 @@
     // ── Review wall: small avatar + quote + rating. Content is illustrative,
     //    and the disclaimer under the wall says so. ──
     var REVIEWS = [
-      ['Sophie T.', 'Fashion lover, London', '£80.00', "I buy from Gymshark and ASOS anyway \u2014 Cirqle just pays me for posting my unboxings. Made \u00a380 last month.", 4, 'gymshark'],
-      ['Jamie O.', 'Gym enthusiast, Manchester', '£45.00', "I post my gym hauls anyway, and my handle is in the group chat \u2014 mates put it on their receipts and I get a cut. \u00a345 so far.", 9, 'puregym'],
+      ['Sophie T.', 'Fashion lover, London', '£80.00', "I buy from Gymshark and ASOS anyway - Cirqle just pays me for posting my unboxings. Made \u00a380 last month.", 4, 'gymshark'],
+      ['Jamie O.', 'Gym enthusiast, Manchester', '£45.00', "I post my gym hauls anyway, and my handle is in the group chat - mates put it on their receipts and I get a cut. \u00a345 so far.", 9, 'puregym'],
       ['Maya R.', 'Leeds', '£18.40', "Ordered leggings, posted the fit check, money was in my wallet before the parcel turned up.", 1, 'gymshark'],
       ['Tom B.', 'Bristol', '£4.20', "Friday night takeaway that pays me back. Small amounts, but it's every single order.", 2, 'deliveroo'],
       ['Aisha N.', 'Birmingham', '£11.75', "I do my whole skincare shop through here now. It adds up faster than you'd think.", 3, 'boots'],
       ['Callum D.', 'Glasgow', '£22.00', "Assumed it'd be vouchers. It's actual cash to my actual bank account.", 5, 'nike'],
       ['Priya S.', 'Manchester', '£9.60', "Posted a haul I was posting anyway. Money back for zero extra effort.", 4, 'asos'],
       ['Jordan L.', 'Cardiff', '£14.00', "My gym membership partly pays for itself now. Took two minutes to set up.", 7, 'puregym'],
-      ['Ellie W.', 'Brighton', '£16.30', "The receipt scan is the good bit — take a photo, done. No faffing with codes.", 6, 'sephora'],
+      ['Ellie W.', 'Brighton', '£16.30', "The receipt scan is the good bit - take a photo, done. No faffing with codes.", 6, 'sephora'],
       ['Sam K.', 'Newcastle', '£3.60', "Tiny one, but it stacked with three other deals that month.", 9, 'spotify'],
       ['Nadia H.', 'London', '£7.85', "Finally a cashback thing that doesn't make me install a browser extension.", 8, 'h-m'],
       ['Ryan P.', 'Sheffield', '£19.50', "Bought trainers, tagged them, got paid. That's the whole process.", 10, 'jd-sports'],
       ['Freya M.', 'Edinburgh', '£2.40', "Coffee money back on coffee. Small, but it's basically free.", 11, 'costa'],
-      ['Dev A.', 'Luton', '£31.20', "Biggest one yet — a new laptop. Cleared without me chasing it.", 12, 'currys'],
+      ['Dev A.', 'Luton', '£31.20', "Biggest one yet - a new laptop. Cleared without me chasing it.", 12, 'currys'],
       ['Chloe V.', 'Nottingham', '£12.90', "Furnished half a flat and got a takeaway out of the cashback.", 3, 'ikea'],
       ['Marcus O.', 'Liverpool', '£17.60', "Told three mates and they all signed up. The referral bonus was a nice touch.", 5, 'adidas'],
       ['Zara F.', 'Reading', '£5.15', "I use it constantly. It just quietly adds up in the background.", 4, 'uber-eats'],
@@ -1472,7 +1459,7 @@
         dropSection('flow');
         dropSection('calculator');
         dropSection('categories');
-        if (window.console) console.warn('Cirqle: deals unavailable —', err.message);
+        if (window.console) console.warn('Cirqle: deals unavailable - ', err.message);
       });
 
     // Each logo's own background colour, sampled from its border pixels, so the

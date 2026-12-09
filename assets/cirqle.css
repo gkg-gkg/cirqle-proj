@@ -27,8 +27,8 @@
   --blue-deep:   #005CB0;  /* hover / active / focus */
   --blue-tint:   #ECF6FB;  /* palest blue — soft surfaces & highlights */
   --blue-pale:   #F5FBFD;  /* barely-there blue panel */
-  --blue-glow:   rgba(56,182,255,.26);   /* spotlight wash */
-  --blue-ring:   rgba(56,182,255,.60);   /* spotlight border */
+  --blue-glow:   rgba(56,182,255,.26);   /* focus ring on form fields */
+  --blue-ring:   rgba(56,182,255,.60);   /* focus outline (video player) */
 
   /* soft accent — used sparingly */
   --teal:       #4B9CC9;
@@ -47,8 +47,8 @@
   --red:        #DC2626;   /* errors */
 
   /* type — single clean grotesque, two roles */
-  --font-display: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --font-body:    'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --font-body:    -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif;
 
   /* shape */
   --r-card: 14px;
@@ -57,7 +57,7 @@
   --shadow-sm: 0 1px 2px rgba(15,23,42,.04), 0 1px 3px rgba(15,23,42,.07);
   --shadow:    0 4px 16px rgba(15,23,42,.06), 0 1px 3px rgba(15,23,42,.05);
   --shadow-lg: 0 18px 40px rgba(15,23,42,.10), 0 4px 10px rgba(15,23,42,.05);
-  --shadow-blue: 0 6px 20px rgba(56,182,255,.40), 0 1px 3px rgba(56,182,255,.22);
+  --shadow-blue: 0 1px 2px rgba(15,23,42,.10), 0 2px 6px rgba(15,23,42,.08);   /* neutral: no glow */
 
   /* motion — smooth, no bounce */
   --bounce: cubic-bezier(.2, .7, .3, 1);
@@ -306,7 +306,7 @@ html::before {
   transition: transform .18s var(--snap), box-shadow .18s var(--snap), background .18s, border-color .18s, color .18s;
   white-space: nowrap;
 }
-.btn:hover { transform: translateY(-1px); box-shadow: var(--shadow); border-color: #D8DEE7; }
+.btn:hover { transform: translateY(-2px); box-shadow: var(--shadow); border-color: #D8DEE7; }
 .btn:active { transform: translateY(0); box-shadow: var(--shadow-sm); }
 .btn-lime {
   background: linear-gradient(180deg, var(--neon-soft), var(--neon));
@@ -316,23 +316,12 @@ html::before {
 .btn-lime:hover {
   background: linear-gradient(180deg, #7BDAFF, #45BCFF);
   border-color: transparent;
-  box-shadow: 0 10px 28px rgba(56,182,255,.46), inset 0 1px 0 rgba(255,255,255,.35);
+  box-shadow: 0 6px 14px rgba(15,23,42,.14), inset 0 1px 0 rgba(255,255,255,.35);
 }
 .btn-ink   { background: var(--ink); color: #fff; border-color: transparent; }
 .btn-ink:hover { background: #1E293B; border-color: transparent; }
 .btn-pink  { background: #FEF2F2; color: #B91C1C; border-color: #F3D6D6; }
 .btn-pink:hover { background: #FDE8E8; border-color: #EFC3C3; }
-/* light sweep across solid buttons on hover */
-.btn-lime::after, .btn-ink::after {
-  content: '';
-  position: absolute; top: -2px; bottom: -2px; left: -70%;
-  width: 46%;
-  background: linear-gradient(100deg, transparent, rgba(255,255,255,.32), transparent);
-  transform: skewX(-18deg);
-  pointer-events: none;
-  transition: left .5s ease;
-}
-.btn-lime:hover::after, .btn-ink:hover::after { left: 135%; }
 .btn-lg { font-size: 1rem; padding: 14px 28px; border-radius: 16px; }
 /* One step above .btn-lg, for a standalone CTA that has to carry a section on
    its own — the "How it works" button under the homepage cycle, and the one in
@@ -413,10 +402,9 @@ html::before {
 .squiggle-lime::after { background: var(--blue); }
 
 /* soft highlight behind words */
-.hl { padding: 0 .1em; border-radius: 6px; box-decoration-break: clone; -webkit-box-decoration-break: clone; color: var(--blue-deep); }
-.hl-lime { background: var(--blue-tint); }
-.hl-pink { background: var(--blue-tint); }
-.hl-sky  { background: var(--blue-tint); }
+/* Emphasised words in headings: Cirqle blue text, no highlighter block. */
+.hl { color: var(--blue); }
+.hl-lime, .hl-pink, .hl-sky { background: none; }
 
 /* ══════════════════════════════════════
    CARDS — hairline faces + cursor spotlight
@@ -430,39 +418,8 @@ html::before {
   position: relative;
 }
 .card-hover { transition: transform .22s var(--snap), box-shadow .22s var(--snap), border-color .22s; }
-.card-hover:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); border-color: #DCE2EA; }
+.card-hover:hover { border-color: #C9D2DE; }
 
-/* spotlight: a soft interior wash + lit border ring that follows the
-   cursor (enhance.js feeds --mx / --my). Invisible until hover.
-   .spot opts any element in; .card-hover gets it for free. */
-.spot { position: relative; }
-.card-hover::after, .spot::after {
-  content: '';
-  position: absolute; inset: 0;
-  border-radius: inherit;
-  background: radial-gradient(340px circle at var(--mx, 50%) var(--my, 50%), var(--blue-glow), transparent 68%);
-  opacity: 0;
-  transition: opacity .35s var(--snap);
-  pointer-events: none;
-  z-index: 1;
-}
-.card-hover::before, .spot::before {
-  content: '';
-  position: absolute; inset: -1px;
-  border-radius: inherit;
-  padding: 1px;
-  background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), var(--blue-ring), transparent 72%);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  mask-composite: exclude;
-  opacity: 0;
-  transition: opacity .35s var(--snap);
-  pointer-events: none;
-  z-index: 2;
-}
-.card-hover:hover::after, .spot:hover::after,
-.card-hover:hover::before, .spot:hover::before { opacity: 1; }
 
 /* Tile colour variants normalised to white — the mixed pale-blue/grey tiles
    read as random. Colour now comes only from deliberate accents (.card-ink,
@@ -473,7 +430,6 @@ html::before {
 .card-tang { background: var(--card); }
 .card-ink  { background: var(--ink); color: #fff; border-color: transparent; }
 /* stronger spotlight reads better on the dark slab */
-.card-ink.card-hover::after { background: radial-gradient(380px circle at var(--mx,50%) var(--my,50%), rgba(125,178,210,.16), transparent 68%); }
 
 /* ══════════════════════════════════════
    SECTION SCAFFOLDING

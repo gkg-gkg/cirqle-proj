@@ -119,14 +119,14 @@ def send_password_reset(to: str, first_name: str, token: str) -> bool:
             f"Reset your Cirqle password here:\n\n"
             f"{url}\n\n"
             f"This link expires in 1 hour and can only be used once.\n\n"
-            f"If you didn't request this, you can ignore this email — your "
+            f"If you didn't request this, you can ignore this email - your "
             f"password hasn't changed.")
     html = _layout(
         "Reset your password",
         f"Hi {name}, use the button below to choose a new Cirqle password.",
         "Reset password", url,
         "This link expires in 1 hour and can only be used once. If you didn't "
-        "request it, you can ignore this email — your password hasn't changed.")
+        "request it, you can ignore this email - your password hasn't changed.")
     return send_email(to, "Reset your Cirqle password", text, html)
 
 
@@ -189,7 +189,7 @@ def send_merchant_invite(to: str, business_name: str, token: str) -> bool:
             f"This link expires in 7 days. If it does, ask us for a new one.")
     html = _layout(
         "Your merchant portal is ready",
-        f"Hi {name}, set a password to start using your Cirqle merchant portal — "
+        f"Hi {name}, set a password to start using your Cirqle merchant portal - "
         f"track your deals, see referrals and manage billing.",
         "Set your password", url,
         "This link expires in 7 days. If it expires, contact us for a new one.")
@@ -232,14 +232,14 @@ def send_merchant_reset(to: str, business_name: str, token: str) -> bool:
             f"Reset your Cirqle merchant portal password here:\n\n"
             f"{url}\n\n"
             f"This link expires in 1 hour and can only be used once.\n\n"
-            f"If you didn't request this, ignore this email — nothing has changed.")
+            f"If you didn't request this, ignore this email - nothing has changed.")
     html = _layout(
         "Reset your portal password",
         f"Hi {name}, use the button below to choose a new password for your "
         f"Cirqle merchant portal.",
         "Reset password", url,
         "This link expires in 1 hour and can only be used once. If you didn't "
-        "request it, ignore this email — nothing has changed.")
+        "request it, ignore this email - nothing has changed.")
     return send_email(to, "Reset your Cirqle merchant password", text, html)
 
 
@@ -288,7 +288,7 @@ def send_merchant_report(to: str, business_name: str, period: str,
             f"{text_rows}\n\n"
             f"See the full picture, including which customers came back and who "
             f"referred them:\n{url}\n\n"
-            f"Reply to this email if anything looks wrong — we read every one.")
+            f"Reply to this email if anything looks wrong - we read every one.")
 
     html = f"""\
 <div style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;
@@ -307,4 +307,4 @@ def send_merchant_report(to: str, business_name: str, period: str,
     this email if anything looks wrong.
   </p>
 </div>"""
-    return send_email(to, f"Cirqle — your {period} summary", text, html)
+    return send_email(to, f"Cirqle - your {period} summary", text, html)

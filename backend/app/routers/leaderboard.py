@@ -49,7 +49,7 @@ def get_leaderboard(
     if not _SEASON_RE.match(season):
         raise HTTPException(
             status_code=422,
-            detail="A season looks like 2026-Q3 — a year, then Q1 to Q4.")
+            detail="A season looks like 2026-Q3 - a year, then Q1 to Q4.")
 
     rows, final = leaderboard.standings(session, season)
     starts_on, ends_on = leaderboard.season_bounds(season)

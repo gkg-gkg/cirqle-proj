@@ -127,7 +127,7 @@ def scrape_brand_mentions(limit: int = 50) -> list[dict]:
     """
     token = os.environ.get("APIFY_TOKEN")
     if not token:
-        raise ScrapeError("Server is missing APIFY_TOKEN — set it in the backend .env.")
+        raise ScrapeError("Server is missing APIFY_TOKEN - set it in the backend .env.")
 
     fresh = (
         _cache["posts"] is not None

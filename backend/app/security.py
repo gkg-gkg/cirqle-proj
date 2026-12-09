@@ -33,7 +33,7 @@ PENDING_MESSAGE = ("Your account is awaiting approval. We'll let you know once "
 REJECTED_MESSAGE = "This account hasn't been approved for Cirqle."
 # Shown before the email address has been confirmed — the gate that now comes
 # before admin approval.
-UNVERIFIED_MESSAGE = ("Please confirm your email address first — check your "
+UNVERIFIED_MESSAGE = ("Please confirm your email address first - check your "
                       "inbox for the link we sent you.")
 
 

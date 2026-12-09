@@ -7,12 +7,12 @@
   <link rel="icon" href="/favicon.ico" sizes="48x48" />
   <link rel="icon" type="image/png" href="/assets/favicon.png" sizes="192x192" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-  <title>All Deals — Cirqle</title>
+  <title>All Deals - Cirqle</title>
   <meta name="description" content="Example cashback deals, showing how a listing will look on Cirqle." />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Cirqle" />
   <meta property="og:url" content="https://cirqle.co.uk/browse" />
-  <meta property="og:title" content="Browse deals — Cirqle" />
+  <meta property="og:title" content="Browse deals - Cirqle" />
   <meta property="og:description" content="Example cashback deals, showing how a listing will look on Cirqle." />
   <meta property="og:image" content="https://cirqle.co.uk/assets/og/cirqle-og.png" />
   <meta property="og:image:width" content="1200" />
@@ -20,9 +20,6 @@
   <meta property="og:image:alt" content="Cirqle logo" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://cirqle.co.uk/assets/og/cirqle-og.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="assets/cirqle.css?v=22" />
   <style>
     /* ── Page header ── */
@@ -139,7 +136,7 @@
          numbers — the footer stays pinned to the bottom edge. */
       display: flex; flex-direction: column;
     }
-    .deal-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); border-color: #DCE2EA; }
+    .deal-card:hover { border-color: #C9D2DE; }
     .deal-card.hidden { display: none; }
     @keyframes cardIn { from { opacity: 0; transform: translateY(24px); } }
     .deal-card:nth-child(1){animation-delay:.04s}.deal-card:nth-child(2){animation-delay:.08s}.deal-card:nth-child(3){animation-delay:.12s}
@@ -148,7 +145,6 @@
 
     .card-image { position: relative; height: 168px; background: var(--paper-deep); border-bottom: var(--bw) solid var(--line); display: flex; align-items: center; justify-content: center; font-size: 3.6rem; overflow: hidden; }
     .card-image .bg-emoji { transition: transform .3s var(--bounce); }
-    .deal-card:hover .bg-emoji { transform: scale(1.1); }
 
     .card-body { flex: 1; padding: 14px 16px 12px; }
     /* Two lines, then an ellipsis: a long name wraps instead of being cut. */
@@ -410,7 +406,7 @@
 
       <!-- Deals -->
       <div>
-        <div class="preview-note"><button class="preview-note-head" type="button" aria-expanded="false" aria-controls="previewNoteBody"><i class="ico ico-tag"></i><span>These are just example deals.</span><span class="preview-note-chev" aria-hidden="true">&#9660;</span></button><div class="preview-note-body" id="previewNoteBody"><div><p>Every brand shown is made up &mdash; each one stands in for its category, to show how a listing will look at a rate the brand itself would set. You can&rsquo;t earn on any of them yet. <a href="for-brands">Brands can apply here</a>.</p></div></div></div>
+        <div class="preview-note"><button class="preview-note-head" type="button" aria-expanded="false" aria-controls="previewNoteBody"><i class="ico ico-tag"></i><span>These are just example deals.</span><span class="preview-note-chev" aria-hidden="true">&#9660;</span></button><div class="preview-note-body" id="previewNoteBody"><div><p>Every brand shown is made up - each one stands in for its category, to show how a listing will look at a rate the brand itself would set. You can&rsquo;t earn on any of them yet. <a href="for-brands">Brands can apply here</a>.</p></div></div></div>
         <div class="results-bar">
           <p class="results-count"><span id="countNum">12</span> example deals</p>
           <!-- Phones only: tiles (default) or a compact list. Same cards, restyled. -->
@@ -570,7 +566,7 @@
       emptyState.classList.toggle('visible', visible === 0);
       emptyState.querySelector('.empty-title').textContent = userLoc ? 'Nothing near you yet' : 'No deals found';
       emptyState.querySelector('.empty-sub').textContent = userLoc
-        ? `No brand has listed a store within ${RADIUS_MI} miles of ${userLoc.label} yet. Online deals work from anywhere — clear the location to see them.`
+        ? `No brand has listed a store within ${RADIUS_MI} miles of ${userLoc.label} yet. Online deals work from anywhere - clear the location to see them.`
         : 'Try a different search, category or location.';
     }
 
@@ -650,15 +646,15 @@
       } catch (err) { status(esc(err.message), true); }
     });
     locBtn.addEventListener('click', () => {
-      if (!navigator.geolocation) { status("Your browser can't share its location — enter a postcode instead.", true); return; }
+      if (!navigator.geolocation) { status("Your browser can't share its location - enter a postcode instead.", true); return; }
       locBtn.disabled = true; status('Waiting for permission…');
       navigator.geolocation.getCurrentPosition(pos => {
         locBtn.disabled = false; locInput.value = '';
         setLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude, label: 'your location' });
       }, err => {
         locBtn.disabled = false;
-        status(err.code === 1 ? 'Location permission was declined — enter a postcode instead.'
-                              : "Couldn't get your location — enter a postcode instead.", true);
+        status(err.code === 1 ? 'Location permission was declined - enter a postcode instead.'
+                              : "Couldn't get your location - enter a postcode instead.", true);
       }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 });
     });
     whereTabs.forEach(tab => tab.addEventListener('click', () => {

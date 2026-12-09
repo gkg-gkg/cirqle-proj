@@ -25,7 +25,7 @@ router = APIRouter(prefix="/admin/members", tags=["admin"],
 def _who(user: User) -> str:
     """"Name — email", for the activity log."""
     name = f"{user.first_name} {user.last_name}".strip()
-    return f"{name} — {user.email}" if name else user.email
+    return f"{name} - {user.email}" if name else user.email
 
 
 def _set_status(user_id: int, new_status: str, session: Session) -> AdminMemberOut:

@@ -19,7 +19,7 @@ from ..security import (approval_error, create_token, get_current_user,
 SENT_MESSAGE = ("If that email address has a Cirqle account, we've sent a link "
                 "to it. Check your inbox.")
 HANDLE_TAKEN = "That username is already taken. Try another one."
-VERIFY_MESSAGE = ("Check your inbox — we've sent a link to confirm your email "
+VERIFY_MESSAGE = ("Check your inbox - we've sent a link to confirm your email "
                   "address. Once confirmed, we'll review your account.")
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -205,7 +205,7 @@ def verify_email(data: TokenIn, session: Session = Depends(get_session)):
         session.commit()
 
     return MessageOut(message=(
-        "Email confirmed. Your account is now with our team for approval — "
+        "Email confirmed. Your account is now with our team for approval - "
         "we'll email you the moment it's live."))
 
 

@@ -164,7 +164,7 @@ def create_receipt(
         if not campaign.visits_enabled:
             raise HTTPException(
                 status_code=422,
-                detail=("This deal doesn't accept repeat visits yet — share a "
+                detail=("This deal doesn't accept repeat visits yet - share a "
                         "post to claim it."))
 
     # Does the post actually tag the brand whose deal this claims? Tagging
@@ -491,7 +491,7 @@ def check_calibration(session: Session = Depends(get_session)):
 
     if not rejected:
         out.verdict = (f"{len(approved)} approved claim(s) checked, none rejected "
-                       f"yet. A threshold needs rejections to calibrate against — "
+                       f"yet. A threshold needs rejections to calibrate against - "
                        f"there is nothing yet to say what a bad claim scores like.")
         return out
 
@@ -503,11 +503,11 @@ def check_calibration(session: Session = Depends(get_session)):
     if threshold > 100:
         out.verdict = ("At least one rejected claim scored 100, so no threshold is "
                        "safe. The scoring rules are missing whatever made you "
-                       "reject it — worth looking at that claim before going further.")
+                       "reject it - worth looking at that claim before going further.")
     elif out.coveragePct < 20:
         out.suggestedThreshold = threshold
         out.verdict = (f"A safe threshold is {threshold}, but it would only cover "
-                       f"{out.coveragePct}% of your approvals — barely worth "
+                       f"{out.coveragePct}% of your approvals - barely worth "
                        f"automating. Approvals and rejections are scoring too "
                        f"similarly for the rules to separate them yet.")
     else:
@@ -753,5 +753,5 @@ def admin_cancel_referral(receipt_id: int, session: Session = Depends(get_sessio
     referrals.cancel_for_receipt(claim, session, "Cancelled by an admin.")
     session.commit()
     log_activity(session, "Cancelled a referral bonus",
-                 f"{claim.brand or 'Deal'} — claim #{claim.id}")
+                 f"{claim.brand or 'Deal'} - claim #{claim.id}")
     return admin_list_referrals(session)

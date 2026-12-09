@@ -7,12 +7,12 @@
   <link rel="icon" href="/favicon.ico" sizes="48x48" />
   <link rel="icon" type="image/png" href="/assets/favicon.png" sizes="192x192" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-  <title>Upload Receipt — Cirqle</title>
+  <title>Upload Receipt - Cirqle</title>
   <meta name="description" content="Earn real cashback when you share what you buy with your friends, on Instagram or in-person." />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Cirqle" />
   <meta property="og:url" content="https://cirqle.co.uk/receipt" />
-  <meta property="og:title" content="Cirqle — Shop. Share. Get Paid." />
+  <meta property="og:title" content="Cirqle - Shop. Share. Get Paid." />
   <meta property="og:description" content="Earn real cashback when you share what you buy with your friends, on Instagram or in-person." />
   <meta property="og:image" content="https://cirqle.co.uk/assets/og/cirqle-og.png" />
   <meta property="og:image:width" content="1200" />
@@ -20,9 +20,6 @@
   <meta property="og:image:alt" content="Cirqle logo" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://cirqle.co.uk/assets/og/cirqle-og.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="assets/cirqle.css?v=22" />
   <style>
     /* Logged-in nav (matches feed.html) */
@@ -47,7 +44,7 @@
       border: var(--bw) dashed var(--ink); border-radius: var(--r-card);
       background: var(--paper-deep); padding: clamp(30px,6vw,60px) 20px;
       transition: background .18s, transform .18s var(--bounce); }
-    .drop:hover, .drop.drag { background: var(--blue-pale); transform: translateY(-2px); }
+    .drop:hover, .drop.drag { background: var(--blue-pale); }
     .drop-title { font-family: var(--font-display); font-weight: 800; font-size: 1.2rem; }
     .drop-sub { font-size: .85rem; color: var(--ink-soft); margin-top: 6px; }
     .drop-thumb[hidden] { display: none; }
@@ -112,7 +109,7 @@
         <input type="file" id="receiptInput" accept="image/*" hidden />
         <img class="drop-thumb" id="dropThumb" alt="Your receipt" hidden />
         <div class="drop-title">Attach receipt photo</div>
-        <div class="drop-sub">Tap to choose an image — JPG, PNG or HEIC</div>
+        <div class="drop-sub">Tap to choose an image - JPG, PNG or HEIC</div>
       </label>
     </div>
 
@@ -148,7 +145,7 @@
       document.querySelector('.up-title').textContent = 'Log a repeat visit';
       document.querySelector('.up-sub').textContent =
         'Been back? Attach the receipt and it counts, no post needed. Repeat ' +
-        'visits earn less than a receipt with a post — the brand sets how much — and ' +
+        'visits earn less than a receipt with a post - the brand sets how much - and ' +
         'your cashback is released after the 3-day hold.';
       document.getElementById('referredField').hidden = true;
     }
@@ -175,7 +172,7 @@
     const DEAL_HINTS = {
       no_tag_data:
         'We haven\'t read the tags on this post yet, so every deal is listed. ' +
-        'Choose the brand you tagged — we check it against your post on upload.',
+        'Choose the brand you tagged - we check it against your post on upload.',
       no_brand_tagged:
         'We couldn\'t spot a Cirqle brand tagged in this post, so every deal is ' +
         'listed. Choose the brand you actually bought from.'
@@ -222,7 +219,7 @@
         }
 
         sel.innerHTML = '<option value="">Choose a deal…</option>' +
-          deals.map(c => `<option value="${c.id}">${c.brand} — ${c.rate}% back</option>`).join('');
+          deals.map(c => `<option value="${c.id}">${c.brand} - ${c.rate}% back</option>`).join('');
 
         if (reason === 'matched' && brands) {
           hint.textContent = 'Showing deals for ' + brands + ', the brand tagged in your post.';
@@ -259,7 +256,7 @@
         return;
       }
       if (file.size > MAX_RECEIPT_BYTES) {
-        cirqleToast('That photo is too large — please keep it under 10 MB.');
+        cirqleToast('That photo is too large - please keep it under 10 MB.');
         return;
       }
       stagedFile = file;
@@ -267,7 +264,7 @@
       thumb.src = URL.createObjectURL(file);
       thumb.hidden = false;
       document.querySelector('.drop-title').textContent = 'Photo attached ✓';
-      document.querySelector('.drop-sub').textContent = file.name + ' — tap to change';
+      document.querySelector('.drop-sub').textContent = file.name + ' - tap to change';
 
       const campaignId = dealSelect.value;
       if (!campaignId) { cirqleToast('Now choose which deal this receipt is for.'); return; }
@@ -296,7 +293,7 @@
         if (res.status === 401 || res.status === 403) { signOut(); return; }
         if (res.status === 413) {
           dropZone.style.pointerEvents = '';
-          cirqleToast('That photo is too large — please keep it under 10 MB.');
+          cirqleToast('That photo is too large - please keep it under 10 MB.');
           return;
         }
         if (res.status === 422) {
@@ -312,11 +309,11 @@
         if (receipt.status === 'confirmed') {
           document.querySelector('.result-badge').textContent = 'Cashback confirmed ✓';
           document.querySelector('.result-note').textContent =
-            'Your receipt has cleared — ' + amt + ' has been added to your wallet.';
+            'Your receipt has cleared - ' + amt + ' has been added to your wallet.';
         } else {
           document.querySelector('.result-badge').textContent = 'Receipt received ✓';
           document.querySelector('.result-note').textContent =
-            'Your receipt is under review. Once approved, your ' + amt + ' cashback lands in your wallet 3 days after your post — track it on your dashboard.';
+            'Your receipt is under review. Once approved, your ' + amt + ' cashback lands in your wallet 3 days after your post - track it on your dashboard.';
         }
         // A referral only counts once the referrer's own claim on this deal is
         // approved. Say so plainly rather than letting it fail silently later.
@@ -335,7 +332,7 @@
         cirqleToast(receipt.status === 'confirmed' ? 'Cashback confirmed ✓' : 'Receipt uploaded');
       } catch (e) {
         dropZone.style.pointerEvents = '';
-        cirqleToast('Upload failed — please try again');
+        cirqleToast('Upload failed - please try again');
       }
     }
 

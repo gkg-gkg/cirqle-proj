@@ -124,7 +124,7 @@ def signin(data: MerchantSigninIn, session: Session = Depends(get_session)):
     if m.email_verified_at is None:
         raise HTTPException(
             status_code=403,
-            detail="Please confirm your email address first — check your inbox.")
+            detail="Please confirm your email address first - check your inbox.")
     return MerchantAuthOut(token=create_merchant_token(m), merchant=_merchant_out(m))
 
 
@@ -567,7 +567,7 @@ def _billing(merchant: Merchant, session: Session) -> BillingOut:
                           description=t.description or _LABELS.get(t.kind, "Charge"),
                           date=t.created_at, wallet=t.wallet) for t in txn_rows]
     txns += [BillingTxnOut(kind="cashback", amount=-round(r.amount, 2),
-                           description=f"Cashback — {r.brand}", date=r.uploaded_at,
+                           description=f"Cashback - {r.brand}", date=r.uploaded_at,
                            wallet="cashback")
              for r in given]
     txns += [BillingTxnOut(kind="referral", amount=-round(w.amount, 2),
@@ -669,7 +669,7 @@ def choose_founding_plan(data: SubscribeIn,
         # Their card is already on a Stripe plan; switching goes through Stripe
         # so the plan they're charged for later is the one they're on now.
         raise HTTPException(status_code=409,
-                            detail="Your card is set up — change plan from Manage billing.")
+                            detail="Your card is set up - change plan from Manage billing.")
     merchant.tier = data.tier
     session.add(merchant)
     session.commit()
@@ -958,7 +958,7 @@ def customer_tree(user_id: int,
 
 _INCREMENTALITY_BASIS = (
     "An estimate, not a lift study. It treats revenue from customers who are "
-    "new to you on Cirqle as the incremental part — so it ignores any repeat "
+    "new to you on Cirqle as the incremental part - so it ignores any repeat "
     "custom your deals also created, and it can't know whether a 'new' customer "
     "had shopped with you before joining Cirqle.")
 
@@ -1165,7 +1165,7 @@ def approve_submission(sub_id: int, session: Session = Depends(get_session)):
     session.add(sub)
     session.commit()
     session.refresh(sub)
-    log_activity(session, "Approved campaign submission", f"{sub.brand} — {sub.card_title} → deal #{c.id}")
+    log_activity(session, "Approved campaign submission", f"{sub.brand} - {sub.card_title} → deal #{c.id}")
     return _submission_out(sub)
 
 
@@ -1186,7 +1186,7 @@ def reject_submission(sub_id: int, data: RejectSubmissionIn,
     session.add(sub)
     session.commit()
     session.refresh(sub)
-    log_activity(session, "Rejected campaign submission", f"{sub.brand} — {sub.card_title}")
+    log_activity(session, "Rejected campaign submission", f"{sub.brand} - {sub.card_title}")
     return _submission_out(sub)
 
 
@@ -1358,10 +1358,10 @@ def set_founding(merchant_id: int, data: FoundingIn,
         if merchant.subscription_status == "active" and merchant.stripe_subscription_id:
             # Free membership on top of a live paid one would keep charging them.
             raise HTTPException(status_code=409,
-                                detail=f"{name} already pays for a plan — cancel it in Stripe first.")
+                                detail=f"{name} already pays for a plan - cancel it in Stripe first.")
         merchant.founding_until = datetime.utcnow() + timedelta(days=FOUNDING_DAYS)
         merchant.founding_reminded = None     # a fresh year gets fresh reminders
-        message = f"{name} is a founding brand — membership free until {merchant.founding_until:%-d %b %Y}."
+        message = f"{name} is a founding brand - membership free until {merchant.founding_until:%-d %b %Y}."
     else:
         merchant.founding_until = None
         merchant.founding_reminded = None
@@ -1427,10 +1427,10 @@ def refund_balance(merchant_id: int, data: RefundIn,
     if remaining > 0:
         raise HTTPException(
             status_code=409,
-            detail=f"Could only refund £{amount - remaining:.2f} — the rest predates card payments.")
+            detail=f"Could only refund £{amount - remaining:.2f} - the rest predates card payments.")
 
     log_activity(session, "Refunded merchant balance",
-                 f"{merchant.business_name or merchant.email} — £{amount:.2f}")
+                 f"{merchant.business_name or merchant.email} - £{amount:.2f}")
     session.refresh(merchant)
     return _billing(merchant, session)
 

@@ -7,12 +7,12 @@
   <link rel="icon" href="/favicon.ico" sizes="48x48" />
   <link rel="icon" type="image/png" href="/assets/favicon.png" sizes="192x192" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-  <title>My Account — Cirqle</title>
+  <title>My Account - Cirqle</title>
   <meta name="description" content="Earn real cashback when you share what you buy with your friends, on Instagram or in-person." />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Cirqle" />
   <meta property="og:url" content="https://cirqle.co.uk/dashboard" />
-  <meta property="og:title" content="Cirqle — Shop. Share. Get Paid." />
+  <meta property="og:title" content="Cirqle - Shop. Share. Get Paid." />
   <meta property="og:description" content="Earn real cashback when you share what you buy with your friends, on Instagram or in-person." />
   <meta property="og:image" content="https://cirqle.co.uk/assets/og/cirqle-og.png" />
   <meta property="og:image:width" content="1200" />
@@ -20,9 +20,6 @@
   <meta property="og:image:alt" content="Cirqle logo" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://cirqle.co.uk/assets/og/cirqle-og.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="assets/cirqle.css?v=22" />
   <style>
     .nav-user { display: flex; align-items: center; gap: 10px; }
@@ -297,14 +294,14 @@
       el.innerHTML = activity.map(a => {
         const m = statusMeta(a.status);
         const amt = a.status === 'pending' ? 'Pending'
-          : (a.status === 'rejected' || a.status === 'expired') ? '—'
+          : (a.status === 'rejected' || a.status === 'expired') ? '-'
           : m.sign + '£' + Number(a.amount || 0).toFixed(2);
         const viewLink = a.imageUrl
           ? ' · <a href="' + a.imageUrl + '" target="_blank" rel="noopener" style="color:var(--blue-deep);font-weight:700;text-decoration:none">View receipt</a>'
           : '';
         return '<div class="activity-item">' +
           '<span class="coin ' + m.cls + '" style="font-size:.95rem">' + m.icon + '</span>' +
-          '<div><div class="activity-name">' + escapeHtml(a.brand || 'Cashback') + ' — ' + m.label + '</div>' +
+          '<div><div class="activity-name">' + escapeHtml(a.brand || 'Cashback') + ' - ' + m.label + '</div>' +
           '<div class="activity-date">' + fmtWhen(a.date) + viewLink + '</div></div>' +
           '<span class="activity-amount ' + m.amt + '">' + amt + '</span>' +
         '</div>';
@@ -321,9 +318,9 @@
       }
       try {
         await navigator.clipboard.writeText('@' + handle);
-        cirqleToast('@' + handle + ' copied — friends enter it with their receipt');
+        cirqleToast('@' + handle + ' copied - friends enter it with their receipt');
       } catch (_) {
-        cirqleToast('Your handle is @' + handle + ' — friends enter it with their receipt');
+        cirqleToast('Your handle is @' + handle + ' - friends enter it with their receipt');
       }
     }
 
@@ -348,7 +345,7 @@
           return `<div class="ref-row">
               <div>
                 <div class="ref-who">${who}</div>
-                <div class="ref-why">${escapeHtml(r.brand || 'Deal')}${r.reason ? ' — ' + escapeHtml(r.reason) : ''}</div>
+                <div class="ref-why">${escapeHtml(r.brand || 'Deal')}${r.reason ? ' - ' + escapeHtml(r.reason) : ''}</div>
               </div>
               <div class="ref-amt ${earned ? '' : 'waiting'}">${amount}</div>
             </div>`;
@@ -413,7 +410,7 @@
       const note = document.getElementById('seasonNote');
       if (s.seasonScore === 0) {
         note.textContent = daysLeft > 0
-          ? `Refer someone to get on the board — ${daysLeft} day${daysLeft === 1 ? '' : 's'} left.`
+          ? `Refer someone to get on the board - ${daysLeft} day${daysLeft === 1 ? '' : 's'} left.`
           : 'This season has closed.';
       } else {
         note.textContent = daysLeft > 0
@@ -483,8 +480,8 @@
         const res = await fetch(`${API}/account/withdraw`, { method: 'POST', headers: auth() });
         if (res.status === 401 || res.status === 403) { signOut(); return; }
         const body = await res.json().catch(() => ({}));
-        if (!res.ok) { cirqleToast(body.detail || 'Withdrawal failed — try again'); loadPayoutStatus(); return; }
-        cirqleToast('On its way — it should land in a few working days');
+        if (!res.ok) { cirqleToast(body.detail || 'Withdrawal failed - try again'); loadPayoutStatus(); return; }
+        cirqleToast('On its way - it should land in a few working days');
         loadStats();
         loadPayoutStatus();
       } catch (_) {
@@ -497,7 +494,7 @@
       const p = new URLSearchParams(location.search).get('payout');
       if (!p) return;
       if (history.replaceState) history.replaceState(null, '', location.pathname);
-      if (p === 'done') cirqleToast('Details submitted — we\'ll confirm once Stripe has checked them');
+      if (p === 'done') cirqleToast('Details submitted - we\'ll confirm once Stripe has checked them');
       setTimeout(loadPayoutStatus, 1500);
     })();
     // ── Active deals from the live catalog ──

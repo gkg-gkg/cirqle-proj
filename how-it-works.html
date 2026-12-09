@@ -20,9 +20,6 @@
   <meta property="og:image:alt" content="Cirqle logo" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://cirqle.co.uk/assets/og/cirqle-og.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="assets/cirqle.css?v=22" />
   <style>
     /* ── The chain ──
@@ -51,7 +48,7 @@
       width: 34px; height: 34px; border-radius: 50%; margin-bottom: 12px;
       font-family: var(--font-display); font-weight: 700; font-size: .9rem; color: #0B1220;
       background: linear-gradient(150deg, var(--neon-soft), var(--neon));
-      box-shadow: 0 4px 12px rgba(56,182,255,.38);
+      box-shadow: none;
     }
     .link-t { font-family: var(--font-display); font-weight: 700; letter-spacing: -.03em; font-size: clamp(1.5rem, 3vw, 2rem); margin: 0 0 10px; }
     .link-d { font-size: .95rem; color: var(--ink-soft); line-height: 1.65; margin: 0; }
@@ -79,7 +76,6 @@
     /* ── The four claims the homepage used to carry ── */
     .facts-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
     .fact-card { text-align: center; padding: 26px 16px; }
-    .fact-ico { width: 42px; height: 42px; border-radius: 50%; margin: 0 auto 12px; display: flex; align-items: center; justify-content: center; background: linear-gradient(150deg, var(--neon-soft), var(--neon)); color: #0B1220; }
     .fact-title { font-family: var(--font-display); font-weight: 700; font-size: 1.02rem; letter-spacing: -.02em; }
     .fact-sub { font-size: .81rem; color: var(--ink-soft); margin-top: 5px; line-height: 1.5; }
 
@@ -136,7 +132,7 @@
       transition: background .3s, color .3s, border-color .3s, transform .3s; }
     .steps-bar span { font-size: .78rem; font-weight: 700; color: var(--ink-soft); transition: color .3s; }
     .steps-bar button.done b { border-color: var(--blue); color: var(--blue-deep); }
-    .steps-bar button[aria-selected="true"] b { background: linear-gradient(150deg, var(--neon-soft), var(--neon)); color: #0B1220; border-color: transparent; transform: scale(1.12); box-shadow: 0 6px 16px rgba(56,182,255,.4); }
+    .steps-bar button[aria-selected="true"] b { background: linear-gradient(150deg, var(--neon-soft), var(--neon)); color: #0B1220; border-color: transparent; transform: scale(1.12); box-shadow: none; }
     .steps-bar button[aria-selected="true"] span { color: var(--ink); }
     .steps-bar button:hover b { border-color: var(--blue); }
     .steps-bar button:focus-visible b { outline: 2px solid var(--blue); outline-offset: 2px; }
@@ -149,7 +145,6 @@
     .tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: clamp(14px, 2vw, 20px); align-items: start; }
     .tile { padding: 0; overflow: hidden; }
     .tile-head { display: flex; align-items: flex-start; gap: 15px; width: 100%; padding: 20px 22px; background: none; border: 0; text-align: left; cursor: pointer; font: inherit; color: inherit; }
-    .tile-ico { width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: linear-gradient(150deg, var(--neon-soft), var(--neon)); color: #0B1220; }
     .tile-head-txt { flex: 1; min-width: 0; }
     .tile-t { display: block; font-family: var(--font-display); font-size: 1rem; font-weight: 700; letter-spacing: -.02em; }
     .tile-lead { display: block; font-size: .85rem; color: var(--ink-soft); line-height: 1.55; margin-top: 4px; }
@@ -168,7 +163,7 @@
 
     .verify { display: grid; grid-template-columns: 250px 1fr; gap: clamp(26px, 5vw, 56px); margin-top: 28px; align-items: start; }
     .verify-art { position: sticky; top: 96px; display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 30px 20px; border-radius: var(--r-card); background: linear-gradient(160deg, #EEF6FC 0%, #D7EAF7 100%); }
-    .verify-stamp { display: inline-flex; align-items: center; gap: 7px; font-weight: 800; font-size: .86rem; color: #0B1220; padding: 8px 14px; border-radius: 99px; background: linear-gradient(150deg, var(--neon-soft), var(--neon)); box-shadow: 0 8px 20px rgba(56,182,255,.35); }
+    .verify-stamp { display: inline-flex; align-items: center; gap: 7px; font-weight: 800; font-size: .86rem; color: #0B1220; padding: 8px 14px; border-radius: 99px; background: linear-gradient(150deg, var(--neon-soft), var(--neon)); box-shadow: none; }
     .fb-receipt { position: relative; width: 196px; background: #fff; padding: 16px 16px 20px; overflow: hidden; font-family: ui-monospace, Menlo, monospace; font-size: .66rem; color: #334155; box-shadow: 0 16px 34px rgba(11,18,32,.14); transform: rotate(-3deg); -webkit-mask: radial-gradient(6px at 50% 100%, #0000 98%, #000) 50% / 14px 100% repeat-x; }
     .fb-rc-shop { font-weight: 800; font-size: .8rem; text-align: center; letter-spacing: .08em; color: #0B1220; }
     .fb-rc-sub { text-align: center; margin: 3px 0 10px; opacity: .7; }
@@ -280,7 +275,6 @@
     <div class="tiles" style="margin-top:22px">
       <div class="card tile reveal">
         <button class="tile-head" type="button" aria-expanded="false" aria-controls="share-social">
-          <span class="tile-ico"><i class="ico ico-instagram"></i></span>
           <span class="tile-head-txt">
             <span class="tile-t">On Instagram</span>
             <span class="tile-lead">Post what you bought, tagging us and the brand.</span>
@@ -294,7 +288,6 @@
       </div>
       <div class="card tile reveal reveal-delay-1">
         <button class="tile-head" type="button" aria-expanded="false" aria-controls="share-person">
-          <span class="tile-ico"><i class="ico ico-users"></i></span>
           <span class="tile-head-txt">
             <span class="tile-t">In&#8209;person</span>
             <span class="tile-lead">Tell a friend. When they buy, you both get a referral bonus.</span>
@@ -360,22 +353,18 @@
     </div>
     <div class="facts-strip" style="margin-top:22px">
       <div class="card fact-card reveal">
-        <span class="fact-ico"><i class="ico ico-bolt"></i></span>
         <div class="fact-title">Real money</div>
         <div class="fact-sub">Withdrawn to your bank, not held as points or vouchers.</div>
       </div>
       <div class="card fact-card reveal reveal-delay-1">
-        <span class="fact-ico"><i class="ico ico-lock"></i></span>
         <div class="fact-title">Payouts via Stripe</div>
         <div class="fact-sub">We never see or store your bank details.</div>
       </div>
       <div class="card fact-card reveal reveal-delay-2">
-        <span class="fact-ico"><i class="ico ico-tag"></i></span>
         <div class="fact-title">Rates published upfront</div>
         <div class="fact-sub">Every deal shows its cashback rate before you shop.</div>
       </div>
       <div class="card fact-card reveal reveal-delay-3">
-        <span class="fact-ico"><i class="ico ico-user"></i></span>
         <div class="fact-title">Free to join</div>
         <div class="fact-sub">No fee, no tiers, no minimum spend to take part.</div>
       </div>

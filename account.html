@@ -7,12 +7,12 @@
   <link rel="icon" href="/favicon.ico" sizes="48x48" />
   <link rel="icon" type="image/png" href="/assets/favicon.png" sizes="192x192" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-  <title>Account details — Cirqle</title>
+  <title>Account details - Cirqle</title>
   <meta name="description" content="Earn real cashback when you share what you buy with your friends, on Instagram or in-person." />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Cirqle" />
   <meta property="og:url" content="https://cirqle.co.uk/account" />
-  <meta property="og:title" content="Cirqle — Shop. Share. Get Paid." />
+  <meta property="og:title" content="Cirqle - Shop. Share. Get Paid." />
   <meta property="og:description" content="Earn real cashback when you share what you buy with your friends, on Instagram or in-person." />
   <meta property="og:image" content="https://cirqle.co.uk/assets/og/cirqle-og.png" />
   <meta property="og:image:width" content="1200" />
@@ -20,9 +20,6 @@
   <meta property="og:image:alt" content="Cirqle logo" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://cirqle.co.uk/assets/og/cirqle-og.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="assets/cirqle.css?v=22" />
   <style>
     .nav-user { display: flex; align-items: center; gap: 10px; }
@@ -92,7 +89,7 @@
   <div class="acct">
     <div class="acct-head fade-up d1">
       <h1>Account details</h1>
-      <p class="h-sub" style="margin-top:0">Manage your profile, login and Instagram connection — all in one place.</p>
+      <p class="h-sub" style="margin-top:0">Manage your profile, login and Instagram connection - all in one place.</p>
     </div>
 
     <!-- PROFILE / PERSONAL INFO -->
@@ -100,7 +97,7 @@
       <div class="profile-strip">
         <span class="big-avatar" id="bigAvatar">?</span>
         <div>
-          <div class="profile-name" id="profileName">—</div>
+          <div class="profile-name" id="profileName">-</div>
           <div class="profile-meta" id="profileMeta">Your Cirqle account</div>
         </div>
       </div>
@@ -148,7 +145,7 @@
     <div class="card acct-card signout-card fade-up d5">
       <div>
         <div class="section-label" style="margin-bottom:6px">Session</div>
-        <div class="signout-text">Signed in as <b id="sessionEmail">—</b></div>
+        <div class="signout-text">Signed in as <b id="sessionEmail">-</b></div>
       </div>
       <button class="btn" id="signOutBtn">Sign out</button>
     </div>
@@ -234,7 +231,7 @@
           if (body.pendingEmail) {
             $('email').value = body.email;
             setMsg($('profileMsg'),
-                   `Saved ✓ — confirm the link we sent to ${body.pendingEmail} to finish changing your email`, true);
+                   `Saved ✓ - confirm the link we sent to ${body.pendingEmail} to finish changing your email`, true);
             cirqleToast('Check your inbox to confirm the new email');
           } else {
             setMsg($('profileMsg'), 'Saved ✓', true);
@@ -245,10 +242,10 @@
         } else if (res.status === 422) {
           setMsg($('profileMsg'), body.detail || 'Please check your details', false);
         } else {
-          setMsg($('profileMsg'), 'Could not save — try again', false);
+          setMsg($('profileMsg'), 'Could not save - try again', false);
         }
       } catch (e) {
-        setMsg($('profileMsg'), 'Network error — try again', false);
+        setMsg($('profileMsg'), 'Network error - try again', false);
       } finally { btn.disabled = false; }
     }
     $('saveProfileBtn').addEventListener('click', saveProfile);
@@ -273,10 +270,10 @@
           setMsg($('handleMsg'), 'Saved ✓', true);
           cirqleToast('Saved @' + body.instagramHandle);
         } else {
-          setMsg($('handleMsg'), body.detail || 'Could not save — try again', false);
+          setMsg($('handleMsg'), body.detail || 'Could not save - try again', false);
         }
       } catch (e) {
-        setMsg($('handleMsg'), 'Network error — try again', false);
+        setMsg($('handleMsg'), 'Network error - try again', false);
       } finally { btn.disabled = false; }
     }
     $('saveHandleBtn').addEventListener('click', saveHandle);
@@ -308,16 +305,16 @@
             store.setItem('cirqle_session', JSON.stringify(session));
           }
           $('curPw').value = $('newPw').value = $('confirmPw').value = '';
-          setMsg($('pwMsg'), 'Password updated ✓ — other devices signed out', true);
+          setMsg($('pwMsg'), 'Password updated ✓ - other devices signed out', true);
           cirqleToast('Password updated');
         } else if (res.status === 401) {
           setMsg($('pwMsg'), 'Current password is incorrect', false);
         } else {
           const body = await res.json().catch(() => ({}));
-          setMsg($('pwMsg'), body.detail || 'Could not update — try again', false);
+          setMsg($('pwMsg'), body.detail || 'Could not update - try again', false);
         }
       } catch (e) {
-        setMsg($('pwMsg'), 'Network error — try again', false);
+        setMsg($('pwMsg'), 'Network error - try again', false);
       } finally { btn.disabled = false; }
     }
     $('savePwBtn').addEventListener('click', changePassword);

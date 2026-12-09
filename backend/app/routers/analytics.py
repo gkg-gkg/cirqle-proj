@@ -385,7 +385,7 @@ def _fraud_signals(users, receipts, status_of, campaigns, now) -> list:
 
     def who(user_id):
         u = user_by_id.get(user_id)
-        return f"{u.first_name} {u.last_name} — {u.email}".strip(" —") if u else f"user #{user_id}"
+        return f"{u.first_name} {u.last_name} - {u.email}".strip(" - ") if u else f"user #{user_id}"
 
     signals = []
 
@@ -402,7 +402,7 @@ def _fraud_signals(users, receipts, status_of, campaigns, now) -> list:
             kind="repeat_claims",
             severity="high" if len(rs) >= _REPEAT_CLAIM_HIGH else "watch",
             title=f"{len(rs)} claims on one deal by one member",
-            detail=f"{deal} — {len(rs)} separate claims from the same account.",
+            detail=f"{deal} - {len(rs)} separate claims from the same account.",
             member=who(user_id),
             amount=round(sum(r.amount for r in rs), 2),
             count=len(rs),
@@ -421,7 +421,7 @@ def _fraud_signals(users, receipts, status_of, campaigns, now) -> list:
                 kind="fresh_account",
                 severity="high" if gap <= _FRESH_ACCOUNT_HIGH_MINUTES else "watch",
                 title=f"Claim filed {mins} min after signup",
-                detail=f"{r.brand or 'Cashback'} £{r.amount:.2f} — account created "
+                detail=f"{r.brand or 'Cashback'} £{r.amount:.2f} - account created "
                        f"{u.created_at:%d %b %Y %H:%M}, claim uploaded {mins} minute(s) later.",
                 member=who(r.user_id),
                 amount=round(r.amount, 2),
@@ -444,7 +444,7 @@ def _fraud_signals(users, receipts, status_of, campaigns, now) -> list:
             severity="high" if len(members) > 1 else "watch",
             title=f"Same receipt image on {len(rs)} claims",
             detail=(f"Identical file across {len(rs)} claims from {len(members)} "
-                    f"account(s) — hash {digest[:12]}…"),
+                    f"account(s) - hash {digest[:12]}…"),
             member=" · ".join(who(uid) for uid in sorted(members)),
             amount=round(sum(r.amount for r in rs), 2),
             count=len(rs),

@@ -20,9 +20,6 @@
   <meta property="og:image:alt" content="Cirqle logo" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://cirqle.co.uk/assets/og/cirqle-og.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="assets/cirqle.css?v=22" />
   <style>
     .form-wrap { max-width: 760px; margin: 0 auto; }
@@ -104,7 +101,7 @@
           </div>
           <div class="field"><label for="qMessage">Your question <span class="req">*</span></label><textarea id="qMessage" rows="4" placeholder="What would you like to know?"></textarea></div>
           <button class="btn btn-lg" style="width:100%" id="enquiryBtn" onclick="sendEnquiry()">Send question →</button>
-          <div class="success-msg" id="enquiryMsg">Thanks — we'll come back to you within one business day.</div>
+          <div class="success-msg" id="enquiryMsg">Thanks - we'll come back to you within one business day.</div>
         </div>
       </div>
     </div>
@@ -140,11 +137,11 @@
           cirqleToast('Please double-check your email address');
           btn.disabled = false;
         } else {
-          cirqleToast('Something went wrong — please try again');
+          cirqleToast('Something went wrong - please try again');
           btn.disabled = false;
         }
       } catch (err) {
-        cirqleToast('Could not reach the server — please try again');
+        cirqleToast('Could not reach the server - please try again');
         btn.disabled = false;
       }
     }
@@ -179,11 +176,11 @@
           document.getElementById('enquiryMsg').style.display = 'block';
           btn.style.display = 'none';
         } else {
-          cirqleToast('Something went wrong — please try again');
+          cirqleToast('Something went wrong - please try again');
           btn.disabled = false;
         }
       } catch (_) {
-        cirqleToast('Could not reach the server — please try again');
+        cirqleToast('Could not reach the server - please try again');
         btn.disabled = false;
       }
     }

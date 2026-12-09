@@ -276,39 +276,4 @@
     clearTimeout(t._timer);
     t._timer = setTimeout(function () { t.classList.remove('show'); }, 3000);
   };
-
-  // ── Pointer-driven polish (skip on touch / reduced motion) ──
-  var finePointer = window.matchMedia('(pointer: fine)').matches;
-  if (!finePointer || reduceMotion) return;
-
-  // Card spotlight: feed cursor position to CSS (--mx / --my) so the
-  // wash + lit border ring in cirqle.css track the pointer. Delegated
-  // so cards injected later (deals grids, feeds) work automatically.
-  document.addEventListener('pointermove', function (e) {
-    var el = e.target && e.target.closest
-      ? e.target.closest('.card-hover, .spot')
-      : null;
-    if (!el) return;
-    var r = el.getBoundingClientRect();
-    el.style.setProperty('--mx', (e.clientX - r.left) + 'px');
-    el.style.setProperty('--my', (e.clientY - r.top) + 'px');
-  }, { passive: true });
-
-  // Sticker lift on hover
-  document.querySelectorAll('.sticker').forEach(function (s) {
-    s.addEventListener('mouseenter', function () {
-      s.style.transition = 'transform .3s cubic-bezier(.34,1.56,.64,1)';
-      s.style.transform = 'scale(1.06)';
-    });
-    s.addEventListener('mouseleave', function () { s.style.transform = ''; });
-  });
-
-  // Coin flip on hover
-  document.querySelectorAll('.coin').forEach(function (c) {
-    c.addEventListener('mouseenter', function () {
-      c.style.transition = 'transform .5s cubic-bezier(.34,1.56,.64,1)';
-      c.style.transform = 'rotateY(360deg)';
-      setTimeout(function () { c.style.transform = ''; }, 520);
-    });
-  });
 })();

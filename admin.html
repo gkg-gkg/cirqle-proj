@@ -7,12 +7,12 @@
   <link rel="icon" href="/favicon.ico" sizes="48x48" />
   <link rel="icon" type="image/png" href="/assets/favicon.png" sizes="192x192" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-  <title>Admin portal — Cirqle</title>
+  <title>Admin portal - Cirqle</title>
   <meta name="description" content="Earn real cashback when you share what you buy with your friends, on Instagram or in-person." />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Cirqle" />
   <meta property="og:url" content="https://cirqle.co.uk/admin" />
-  <meta property="og:title" content="Cirqle — Shop. Share. Get Paid." />
+  <meta property="og:title" content="Cirqle - Shop. Share. Get Paid." />
   <meta property="og:description" content="Earn real cashback when you share what you buy with your friends, on Instagram or in-person." />
   <meta property="og:image" content="https://cirqle.co.uk/assets/og/cirqle-og.png" />
   <meta property="og:image:width" content="1200" />
@@ -20,9 +20,6 @@
   <meta property="og:image:alt" content="Cirqle logo" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://cirqle.co.uk/assets/og/cirqle-og.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="assets/cirqle.css?v=22" />
   <style>
     .hidden { display: none !important; }
@@ -365,7 +362,7 @@
         <div class="card-head">
           <div>
             <h2>Fraud signals (<span id="fraudCount">0</span>)</h2>
-            <p class="muted" style="margin:3px 0 0">Patterns that often mean abuse — repeat claims on one deal, claims filed
+            <p class="muted" style="margin:3px 0 0">Patterns that often mean abuse - repeat claims on one deal, claims filed
               moments after signup, one receipt image reused, one post claimed by several accounts.
               These are <strong>heuristics, not verdicts</strong>: each has an innocent explanation, so review before rejecting.</p>
           </div>
@@ -417,7 +414,7 @@
           <div>
             <h2>Members (<span id="memCount">0</span>)</h2>
             <p class="muted" style="margin:3px 0 0">Top earners first. <strong>Wallet</strong> is cleared cashback they can still
-              withdraw — that's money you owe. <strong>Pending</strong> is still clearing or awaiting your approval.</p>
+              withdraw - that's money you owe. <strong>Pending</strong> is still clearing or awaiting your approval.</p>
           </div>
         </div>
         <div class="table-tools">
@@ -450,7 +447,7 @@
         <!-- category mix -->
         <div class="card pad">
           <h2>Categories</h2>
-          <p class="muted" style="margin-top:-8px">Where the catalog — and the claims — actually sit.</p>
+          <p class="muted" style="margin-top:-8px">Where the catalog - and the claims - actually sit.</p>
           <div class="table-scroll">
             <table class="atable">
               <thead><tr><th>Category</th><th class="num">Deals</th><th class="num">Views</th><th class="num">Claims</th><th class="num">Cashback</th><th style="width:90px">Share</th></tr></thead>
@@ -488,7 +485,7 @@
     <!-- MEMBER WITHDRAWALS -->
     <div class="card pad" id="secPayouts" style="margin-top:22px">
       <h2>Member withdrawals (<span id="poCount">0</span>)</h2>
-      <p class="muted" style="margin-top:-8px">Cashback members have sent to their bank. Withdrawals are paid out of your Stripe balance, which merchant top-ups fund — so keep an eye on the cover below.</p>
+      <p class="muted" style="margin-top:-8px">Cashback members have sent to their bank. Withdrawals are paid out of your Stripe balance, which merchant top-ups fund - so keep an eye on the cover below.</p>
       <div class="queue-grid" id="poTiles"></div>
       <div id="poAlert" class="alert-line hidden"></div>
       <div id="poList" style="margin-top:14px"><p class="muted">Enter the admin key to load withdrawals.</p></div>
@@ -497,7 +494,7 @@
     <!-- REFERRAL BONUSES -->
     <div class="card pad" id="secReferrals" style="margin-top:22px">
       <h2>Referral bonuses (<span id="refCount">0</span>)</h2>
-      <p class="muted" style="margin-top:-8px">A member who posts about a deal earns <strong>£1</strong> when someone buys through their post, and that buyer earns <strong>50p</strong>. Both are paid by the brand, from its referral wallet, once the buyer's claim clears. Cancelling undoes both sides and returns the money to the brand — a bonus already withdrawn can't be taken back.</p>
+      <p class="muted" style="margin-top:-8px">A member who posts about a deal earns <strong>£1</strong> when someone buys through their post, and that buyer earns <strong>50p</strong>. Both are paid by the brand, from its referral wallet, once the buyer's claim clears. Cancelling undoes both sides and returns the money to the brand - a bonus already withdrawn can't be taken back.</p>
       <div class="rfilter">
         <button class="btn mini" data-reff="available">Paid</button>
         <button class="btn mini" data-reff="waiting">Waiting</button>
@@ -525,7 +522,7 @@
     <!-- RECEIPTS REVIEW -->
     <div class="card pad" id="secReceipts" style="margin-top:22px">
       <h2>Receipt reviews (<span id="rcount">0</span>)</h2>
-      <p class="muted" style="margin-top:-8px">Approve a claim within 3 days of the member's post — its cashback is then released to their wallet at the end of the 3 days. Unapproved claims expire (no cashback); reject to decline one.</p>
+      <p class="muted" style="margin-top:-8px">Approve a claim within 3 days of the member's post - its cashback is then released to their wallet at the end of the 3 days. Unapproved claims expire (no cashback); reject to decline one.</p>
       <div class="rfilter">
         <button class="btn mini" data-rf="pending">Pending</button>
         <button class="btn mini" data-rf="">All</button>
@@ -593,7 +590,7 @@
     <!-- ACTIVITY LOG -->
     <div class="card pad" style="margin-top:22px">
       <h2>Activity log</h2>
-      <p class="muted" style="margin-top:-8px">Recent admin actions — newest first. Scroll for more.</p>
+      <p class="muted" style="margin-top:-8px">Recent admin actions - newest first. Scroll for more.</p>
       <div id="alog" class="alog"><p class="muted">Enter the admin key to load activity.</p></div>
     </div>
   </div>
@@ -607,7 +604,7 @@
       <form id="campaignForm">
         <input type="hidden" id="editId" />
         <div class="field"><label>Brand *</label><input id="f_brand" required /></div>
-        <div class="field"><label>Detail title *</label><input id="f_title" required placeholder="Nike Summer Sale — up to 13% back" /></div>
+        <div class="field"><label>Detail title *</label><input id="f_title" required placeholder="Nike Summer Sale - up to 13% back" /></div>
         <div class="two">
           <div class="field"><label>Card title (short)</label><input id="f_cardTitle" placeholder="Nike Summer Sale" /></div>
           <div class="field"><label>Category</label>
@@ -641,7 +638,7 @@
         <div class="field"><label>Brand URL</label><input id="f_brandUrl" placeholder="https://www.nike.com/gb" /></div>
         <div class="field"><label>Tags (comma-separated)</label><input id="f_tags" placeholder="Fashion & Beauty, Footwear, Sale" /></div>
         <div class="field">
-          <label>Stores (one per line: <em>Name, Postcode</em> — or just a postcode)</label>
+          <label>Stores (one per line: <em>Name, Postcode</em> - or just a postcode)</label>
           <textarea id="f_stores" rows="3" placeholder="Oxford Street, W1D 1BS&#10;Manchester Arndale, M4 3AQ"></textarea>
           <div class="muted" style="margin:6px 0 0">Powers "deals near me" on Browse. Leave empty for online-only deals. An unknown postcode stops the save.</div>
         </div>
@@ -712,7 +709,7 @@
         return true;
       } catch (err) {
         showLogin(err.message === 'Failed to fetch'
-          ? 'Could not reach the API — is it up?' : err.message);
+          ? 'Could not reach the API - is it up?' : err.message);
         return false;
       } finally {
         $('keyBtn').disabled = false;
@@ -790,7 +787,7 @@
       $('f_tags').value = (c.tags || []).join(', ');
       $('f_stores').value = (c.stores || []).map(s => s.name ? `${s.name}, ${s.postcode}` : s.postcode).join('\n');
       $('f_images').value = '';
-      $('formTitle').textContent = `Edit #${c.id} — ${c.brand}`;
+      $('formTitle').textContent = `Edit #${c.id} - ${c.brand}`;
       $('formSub').textContent = 'Changes go live on the public site as soon as you save.';
       $('saveBtn').textContent = 'Save changes';
       setMsg('', true);
@@ -813,7 +810,7 @@
         row.innerHTML = `
           <div class="clist-thumb">${thumb}</div>
           <div class="clist-main">
-            <div class="clist-title">${esc(c.brand)} — ${c.rate}%</div>
+            <div class="clist-title">${esc(c.brand)} - ${c.rate}%</div>
             <div class="clist-sub">${esc(c.cardTitle || c.title)} · ${c.images.length} image(s)</div>
           </div>
           <div class="clist-actions">
@@ -884,7 +881,7 @@
           setMsg(`Error (${res.status}): ${body.detail || 'request failed'}`, false);
         }
       } catch (err) {
-        setMsg('Network error — is the API reachable?', false);
+        setMsg('Network error - is the API reachable?', false);
       } finally {
         $('saveBtn').disabled = false;
       }
@@ -927,7 +924,7 @@
           const TAG_NOTE = {
             matched: ['good', 'Post tags this brand'],
             no_brand_tagged: ['warn', 'No Cirqle brand tagged in the post'],
-            no_tag_data: ['', 'Post tags never captured — nothing to check against'],
+            no_tag_data: ['', 'Post tags never captured - nothing to check against'],
             unverifiable: ['', 'No Instagram handle on file for this brand']
           };
           const note = TAG_NOTE[r.tagMatch];
@@ -951,7 +948,7 @@
             ${pick}
             <div class="clist-thumb">${thumb}</div>
             <div class="clist-main">
-              <div class="clist-title">${esc(r.brand) || '—'} · £${Number(r.amount).toFixed(2)} <span class="rbadge ${esc(r.status)}">${esc(r.status)}</span></div>
+              <div class="clist-title">${esc(r.brand) || '-'} · £${Number(r.amount).toFixed(2)} <span class="rbadge ${esc(r.status)}">${esc(r.status)}</span></div>
               <div class="clist-sub">${esc(r.userName)} · ${esc(r.userEmail)}</div>
               ${tag}
               ${check}
@@ -1058,7 +1055,7 @@
         setMsg(`Approved ${body.approved} claim(s).`, true);
         loadReceipts(); loadActivity(); loadAnalytics();
       } catch (e) {
-        window.alert('Network error — is the API reachable?');
+        window.alert('Network error - is the API reachable?');
       } finally {
         $('bulkApprove').disabled = false;
       }
@@ -1068,7 +1065,7 @@
     // Applications are PUBLIC submissions (untrusted input) — escape everything
     // before it goes anywhere near innerHTML.
     const fmtDate = iso => iso ? new Date(iso).toLocaleString('en-GB',
-      { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+      { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-';
 
     let currentPFilter = 'pending';
     function setPMsg(text, ok) {
@@ -1081,7 +1078,7 @@
       const rows = [
         ['Website', a.website ? `<a href="${esc(a.website)}" target="_blank" rel="noopener noreferrer">${esc(a.website)}</a>` : ''],
         ['Markets', esc(a.markets)],
-        ['Contact', esc(`${a.firstName} ${a.lastName}${a.role ? ' — ' + a.role : ''}`)],
+        ['Contact', esc(`${a.firstName} ${a.lastName}${a.role ? ' - ' + a.role : ''}`)],
         ['Email', esc(a.email)],
         ['Phone', esc(a.phone)],
         ['Revenue', esc(a.revenue)],
@@ -1133,7 +1130,7 @@
             <div class="clist-main">
               <div class="clist-title">${esc(who)}${isQ
               ? ' <span class="rbadge verified">question</span>'
-              : (a.cashbackRate ? ` — ${esc(a.cashbackRate)}%` : '')} <span class="rbadge ${esc(a.status)}">${esc(a.status)}</span>${
+              : (a.cashbackRate ? ` - ${esc(a.cashbackRate)}%` : '')} <span class="rbadge ${esc(a.status)}">${esc(a.status)}</span>${
               a.tier ? ` <span class="rbadge approved">${esc(a.tier)}</span>` : ''}</div>
               <div class="clist-sub">${[a.category, a.email, a.phone, a.heard && 'heard via ' + a.heard].filter(Boolean).map(esc).join(' · ')}</div>
             </div>
@@ -1173,7 +1170,7 @@
       const body = await res.json().catch(() => ({}));
       if (res.ok) {
         setPMsg(body.inviteSent
-          ? `Approved ${brand}${founding ? ' as a founding brand' : ''} — invite emailed to ${email}. They'll add their brand details in the portal.`
+          ? `Approved ${brand}${founding ? ' as a founding brand' : ''} - invite emailed to ${email}. They'll add their brand details in the portal.`
           : `Approved ${brand}, but the invite email failed to send. Check the server logs, then use "Resend invite".`, body.inviteSent);
         loadApps();
         loadThreads();
@@ -1201,7 +1198,7 @@
           : '\n\n⚠️ The invite email could NOT be sent. Check the server logs, then use "Resend invite".';
         window.alert(`Merchant login created for ${brand}\n\nEmail: ${email}\n\n${body.message}${warn}`);
         setPMsg(body.inviteSent
-          ? `Login created for ${brand} — invite emailed to ${email}.`
+          ? `Login created for ${brand} - invite emailed to ${email}.`
           : `Login created for ${brand}, but the invite email failed to send.`, body.inviteSent);
         loadThreads();
       } else if (res.status === 409) {
@@ -1308,7 +1305,7 @@
       });
       const body = await res.json().catch(() => ({}));
       if (res.ok) {
-        setSMsg(`Approved — live as deal #${body.campaignId}. Refine images/copy in the campaign editor above.`, true);
+        setSMsg(`Approved - live as deal #${body.campaignId}. Refine images/copy in the campaign editor above.`, true);
         loadSubs(); loadList(); loadActivity(); loadAnalytics();
       } else if (res.status === 401) setSMsg('Invalid admin key.', false);
       else setSMsg(`Approve failed (${res.status}): ${body.detail || 'request failed'}`, false);
@@ -1323,7 +1320,7 @@
         body: JSON.stringify({ reason: reason.trim() }),
       });
       const body = await res.json().catch(() => ({}));
-      if (res.ok) { setSMsg(`Denied “${title}” — the merchant will see your reason.`, true); loadSubs(); loadActivity(); loadAnalytics(); }
+      if (res.ok) { setSMsg(`Denied “${title}” - the merchant will see your reason.`, true); loadSubs(); loadActivity(); loadAnalytics(); }
       else if (res.status === 401) setSMsg('Invalid admin key.', false);
       else setSMsg(`Deny failed (${res.status}): ${body.detail || 'request failed'}`, false);
     }
@@ -1427,7 +1424,7 @@
       { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const fmtGBP0 = n => '£' + Math.round(Number(n || 0)).toLocaleString('en-GB');
     const fmtAgo = iso => {
-      if (!iso) return '—';
+      if (!iso) return '-';
       const days = Math.floor((Date.now() - new Date(iso)) / 86400000);
       if (days <= 0) return 'today';
       if (days === 1) return 'yesterday';
@@ -1661,7 +1658,7 @@
       $('fraudCount').textContent = signals.length;
       const el = $('fraudList');
       if (!signals.length) {
-        el.innerHTML = '<div class="fraud-clean">Nothing flagged — no repeat claims, rushed signups, reused images or shared posts in the current claims.</div>';
+        el.innerHTML = '<div class="fraud-clean">Nothing flagged - no repeat claims, rushed signups, reused images or shared posts in the current claims.</div>';
         return;
       }
       el.innerHTML = signals.map(f => `
@@ -1681,7 +1678,7 @@
 
     function sparkline(vals) {
       const n = vals.length;
-      if (!n || !vals.some(v => v)) return '<span class="muted">—</span>';
+      if (!n || !vals.some(v => v)) return '<span class="muted">-</span>';
       const max = Math.max(...vals);
       const pts = vals.map((v, i) =>
         `${(1 + i / (n - 1) * 76).toFixed(1)},${(21 - (v / max) * 19).toFixed(1)}`).join(' ');
@@ -1750,7 +1747,7 @@
       if (!rows.length) {
         body.innerHTML = `<tr><td colspan="13" class="muted">${anData.companies.length
           ? 'No company matches that search.'
-          : 'No companies onboard yet — approve an application, then create its merchant login.'}</td></tr>`;
+          : 'No companies onboard yet - approve an application, then create its merchant login.'}</td></tr>`;
         return;
       }
       body.innerHTML = rows.map(c => {
@@ -1788,7 +1785,7 @@
           <td class="num">${fmtGBP0(c.pendingCashback)}</td>
           <td class="num"${c.balance < 0 ? ' style="color:var(--red)"' : ''}>${fmtGBP0(c.balance)}</td>
           <td class="num"${c.atRisk ? ' style="color:var(--red);font-weight:800"' : ''}>${
-            c.shortfall ? fmtGBP0(c.shortfall) : '—'}</td>
+            c.shortfall ? fmtGBP0(c.shortfall) : '-'}</td>
           <td>${fmtAgo(c.lastActiveAt)}</td>
           <td>${sparkline(c.spark)}</td>
         </tr>`;
@@ -1885,8 +1882,8 @@
           <td class="num"${m.wallet ? ' style="font-weight:800"' : ''}>${fmtGBP0(m.wallet)}</td>
           <td class="num">${fmtGBP0(m.paidOut)}</td>
           <td class="num">${fmtGBP0(m.pending)}</td>
-          <td class="num">${m.expired ? fmtGBP0(m.expired) : '—'}</td>
-          <td class="num">${m.rejected || '—'}</td>
+          <td class="num">${m.expired ? fmtGBP0(m.expired) : '-'}</td>
+          <td class="num">${m.rejected || '-'}</td>
           <td>${fmtAgo(m.lastClaimAt)}</td>
         </tr>`).join('');
 
@@ -2032,7 +2029,7 @@
         const d = await res.json();
         $('poCount').textContent = d.payouts.length;
 
-        const money = v => v === null || v === undefined ? '—' : fmtGBP0(v);
+        const money = v => v === null || v === undefined ? '-' : fmtGBP0(v);
         $('poTiles').innerHTML = [
           ['Stripe balance', money(d.balanceAvailable), 'available now'],
           ['Owed to members', fmtGBP0(d.walletOwed), 'cleared, withdrawable'],
@@ -2055,7 +2052,7 @@
           <div class="clist-item">
             <div class="clist-thumb"><i class="ico ico-cash"></i></div>
             <div class="clist-main">
-              <div class="clist-title">${esc(p.userName)} — ${fmtGBP0(p.amount)}
+              <div class="clist-title">${esc(p.userName)} - ${fmtGBP0(p.amount)}
                 <span class="rbadge ${p.status === 'failed' ? 'rejected' : 'approved'}">${esc(p.status)}</span></div>
               <div class="clist-sub">${esc(p.userEmail)} · ${fmtAgo(p.createdAt)}${
                 p.failureReason ? ' · ' + esc(p.failureReason) : ''}</div>
@@ -2098,7 +2095,7 @@
           <div class="clist-item">
             <div class="clist-thumb"><i class="ico ico-cash"></i></div>
             <div class="clist-main">
-              <div class="clist-title">@${esc(r.memberHandle || r.memberEmail)} — ${paid ? fmtGBP(r.amount) : '—'}
+              <div class="clist-title">@${esc(r.memberHandle || r.memberEmail)} - ${paid ? fmtGBP(r.amount) : '-'}
                 <span class="rbadge ${badge}">${esc(label)}</span></div>
               <div class="clist-sub">${side} · ${esc(r.dealTitle || r.brand)} · ${fmtAgo(r.date)}${
                 r.reason ? ' · ' + esc(r.reason) : ''}</div>
@@ -2123,7 +2120,7 @@
         const res = await fetch(`${API}/receipts/admin/referrals/${receiptId}/cancel`,
           { method: 'POST', headers: { 'X-Admin-Key': keyInput.value } });
         $('refMsg').textContent = res.ok
-          ? 'Referral cancelled — the brand has been refunded.'
+          ? 'Referral cancelled - the brand has been refunded.'
           : 'Could not cancel that referral.';
         loadReferrals();
       } catch (e) {

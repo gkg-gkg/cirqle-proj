@@ -16,7 +16,7 @@ window.cirqleIcon = function (name, cls) {
 /* Map a deal category to its icon name (deals no longer store an emoji). */
 window.cirqleCatIcon = function (category) {
   const map = {
-    fashion: 'shirt', beauty: 'sparkles', food: 'cup', drink: 'cup',
+    fashion: 'shirt', beauty: 'palette', food: 'cup', drink: 'cup',
     electronic: 'laptop', tech: 'laptop', travel: 'plane', home: 'home',
     living: 'home', fitness: 'dumbbell', gym: 'dumbbell', entertain: 'play',
   };

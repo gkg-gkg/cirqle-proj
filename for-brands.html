@@ -7,7 +7,7 @@
   <link rel="icon" href="/favicon.ico" sizes="48x48" />
   <link rel="icon" type="image/png" href="/assets/favicon.png" sizes="192x192" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-  <title>For Brands — Cirqle</title>
+  <title>For Brands - Cirqle</title>
   <meta name="description" content="Turn happy customers into new sales. Cashback is only paid on receipts we&#x27;ve approved." />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Cirqle" />
@@ -20,9 +20,6 @@
   <meta property="og:image:alt" content="Cirqle logo with a For brands badge" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://cirqle.co.uk/assets/og/cirqle-og-for-brands.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="assets/cirqle.css?v=22" />
   <link rel="stylesheet" href="assets/video.css?v=1" />
   <style>
@@ -53,7 +50,7 @@
       width: 34px; height: 34px; border-radius: 50%; margin-bottom: 12px;
       font-family: var(--font-display); font-weight: 700; font-size: .9rem; color: #0B1220;
       background: linear-gradient(150deg, var(--neon-soft), var(--neon));
-      box-shadow: 0 4px 12px rgba(56,182,255,.38);
+      box-shadow: none;
     }
     .link-t { font-family: var(--font-display); font-weight: 700; letter-spacing: -.03em; font-size: clamp(1.4rem, 2.6vw, 1.8rem); margin: 0 0 10px; }
     .link-d { font-size: .93rem; color: var(--ink-soft); line-height: 1.65; margin: 0; }
@@ -125,7 +122,6 @@
       padding: 22px 24px; background: none; border: 0; cursor: pointer;
       font: inherit; color: inherit; text-align: left;
     }
-    .tile-ico { width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: linear-gradient(150deg, var(--neon-soft), var(--neon)); color: #0B1220; }
     .tile-head-txt { flex: 1; min-width: 0; }
     .tile-t { display: block; font-family: var(--font-display); font-size: 1rem; font-weight: 700; letter-spacing: -.02em; }
     .tile-lead { display: block; font-size: .85rem; color: var(--ink-soft); line-height: 1.55; margin-top: 4px; }
@@ -191,12 +187,10 @@
     .why-grid > :nth-child(5) { grid-area: 3 / 3 / 4 / 7; }
     .why-grid > :nth-child(6) { grid-area: 4 / 3 / 5 / 7; }
     .why-card { padding: 24px; display: flex; flex-direction: column; justify-content: center; }
-    .why-icon { font-size: 1.7rem; display: block; margin-bottom: 10px; }
     .why-title { font-family: var(--font-display); font-weight: 800; font-size: 1rem; margin-bottom: 6px; }
     .why-text { font-size: .83rem; color: var(--ink-soft); line-height: 1.6; }
     /* The lead tile has the room for it, and type scale is what stops a bigger
        box reading as the same card with more padding. */
-    .why-grid > :nth-child(1) .why-icon { font-size: 2.3rem; margin-bottom: 14px; }
     .why-grid > :nth-child(1) .why-title { font-size: 1.5rem; margin-bottom: 10px; }
     .why-grid > :nth-child(1) .why-text { font-size: .96rem; max-width: 42ch; }
     /* The two full-height tiles hold far more height than their copy needs, and
@@ -226,16 +220,6 @@
     }
 
     /* ── subtle life: glow drift, marker-sweep highlight, CTA pulse ── */
-    .fb-hero .hl {
-      background: linear-gradient(var(--blue-tint), var(--blue-tint)) no-repeat 0 0 / 0% 100%;
-      animation: hlSweep .8s var(--snap) .5s forwards;
-    }
-    @keyframes hlSweep { to { background-size: 100% 100%; } }
-    .fb-hero .btn-lime { animation: ctaPulse 3.4s ease-in-out 1.4s infinite; }
-    @keyframes ctaPulse {
-      0%, 100% { box-shadow: var(--shadow-blue), inset 0 1px 0 rgba(255,255,255,.18); }
-      50% { box-shadow: 0 8px 26px rgba(53,99,127,.34), 0 0 0 7px rgba(67,125,158,.09), inset 0 1px 0 rgba(255,255,255,.18); }
-    }
     /* The mosaic is a desktop idea: six columns of card don't survive a narrow
        screen. Drop the explicit areas (or they'd hold their spans and overflow)
        and fall back to an even grid. */
@@ -283,7 +267,6 @@
         flex: 0 0 70%; min-width: 0; scroll-snap-align: center;
         grid-column: auto; justify-content: flex-start;
       }
-      .why-grid > :nth-child(n) .why-icon { font-size: 1.7rem; margin-bottom: 10px; }
       .why-grid > :nth-child(n) .why-title { font-size: 1.05rem; margin-top: 0; }
       .why-grid > :nth-child(n) .why-text { font-size: .86rem; }
       /* Stacked, full width — the same as the homepage hero. */
@@ -337,7 +320,7 @@
     }
     .fb-found-tag:hover { translate: 0 -2px; box-shadow: 0 18px 40px rgba(15,23,42,.28), 0 0 0 1px rgba(56,182,255,.5) inset; }
     .ft-ico { width: 44px; height: 44px; flex: none; border-radius: 13px; display: grid; place-items: center;
-      background: linear-gradient(135deg, #66D4FF, var(--neon) 55%, #0090E8); box-shadow: 0 6px 18px rgba(56,182,255,.45); }
+      background: linear-gradient(135deg, #66D4FF, var(--neon) 55%, #0090E8); box-shadow: none; }
     .ft-ico .ico { width: 22px; height: 22px; background: var(--ink); }
     .ft-text { display: flex; flex-direction: column; gap: 3px; text-align: left; }
     .ft-kicker { font-size: .68rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--neon); }
@@ -375,7 +358,7 @@
     .fb-found-count { display: flex; justify-content: space-between; align-items: baseline; font-size: .9rem; margin-bottom: 9px; }
     .fb-found-count b { color: #fff; font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; }
     .fb-found-bar { height: 10px; border-radius: 99px; background: rgba(255,255,255,.12); overflow: hidden; }
-    .fb-found-bar i { display: block; height: 100%; min-width: 10px; border-radius: 99px; background: linear-gradient(90deg, var(--neon), #7DD3FC); box-shadow: 0 0 14px rgba(56,182,255,.7); }
+    .fb-found-bar i { display: block; height: 100%; min-width: 10px; border-radius: 99px; background: linear-gradient(90deg, var(--neon), #7DD3FC); box-shadow: none; }
     .fb-found-panel .btn { margin-top: 28px; }
 
     /* Membership plans. Prices mirror TIERS in backend/app/payments.py. */
@@ -548,7 +531,7 @@
     .fb-pair img { width: 70px; height: 70px; border-radius: 50%; object-fit: cover; border: 4px solid #fff; box-shadow: 0 10px 24px rgba(11,18,32,.16); }
     .fb-pair img + img { margin-left: -16px; }
     .fb-bub { position: absolute; font-weight: 800; font-size: .82rem; padding: 6px 11px; border-radius: 99px; color: #0B1220;
-      background: linear-gradient(150deg, var(--neon-soft), var(--neon)); box-shadow: 0 8px 20px rgba(56,182,255,.35); }
+      background: linear-gradient(150deg, var(--neon-soft), var(--neon)); box-shadow: none; }
     .fb-b1 { left: calc(50% - 118px); top: 22px; }
     .fb-b2 { left: calc(50% + 50px); bottom: 20px; background: #fff; border: 1px solid var(--line); box-shadow: 0 8px 20px rgba(11,18,32,.1); }
     .fb-visits { display: flex; align-items: center; gap: 8px; }
@@ -657,7 +640,7 @@
     .steps-bar span { font-size: .78rem; font-weight: 700; color: var(--ink-soft); transition: color .3s; }
     .steps-bar button.done b { border-color: var(--blue); color: var(--blue-deep); }
     .steps-bar button[aria-selected="true"] b { background: linear-gradient(150deg, var(--neon-soft), var(--neon)); color: #0B1220; border-color: transparent; transform: scale(1.12);
-      box-shadow: 0 6px 16px rgba(56,182,255,.4); }
+      box-shadow: none; }
     .steps-bar button[aria-selected="true"] span { color: var(--ink); }
     .steps-bar button:hover b { border-color: var(--blue); }
     .steps-bar button:focus-visible b { outline: 2px solid var(--blue); outline-offset: 2px; }
@@ -687,8 +670,7 @@
        specificity so these win without !important. */
     .why-grid { grid-template-columns: repeat(3, 1fr); grid-template-rows: none; gap: 12px; }
     .why-grid > :nth-child(n) { grid-area: auto; grid-column: auto; }
-    .why-grid > .why-card { padding: 14px 16px; display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-content: start; }
-    .why-grid > :nth-child(n) .why-icon { font-size: 1.15rem; margin: 2px 0 0; grid-row: span 2; }
+    .why-grid > .why-card { padding: 14px 16px; display: block; }
     .why-grid > :nth-child(n) .why-title { font-size: .95rem; margin: 0 0 3px; }
     .why-grid > :nth-child(n) .why-text { font-size: .8rem; line-height: 1.5; max-width: none; }
     @media (max-width: 900px) { .why-grid { grid-template-columns: repeat(2, 1fr); } }
@@ -764,7 +746,7 @@
       <div class="fb-hero-tags fade-up">
         <span class="fb-eyebrow">For brands</span>
         <a class="fb-found-tag" href="#founding">
-          <span class="ft-ico" aria-hidden="true"><i class="ico ico-sparkles"></i></span>
+          <span class="ft-ico" aria-hidden="true"><i class="ico ico-tag"></i></span>
           <span class="ft-text"><span class="ft-kicker">Founding offer</span><span class="ft-main">First 12 months free</span></span>
           <span class="ft-side">
             <span class="ft-spots"><b data-founding-taken>3</b> of <b data-founding-spots>50</b> spots taken</span>
@@ -939,7 +921,7 @@
         <div>
           <span class="link-n">4</span>
           <h2 class="link-t">Shoppers buy, share and upload a receipt</h2>
-          <p class="link-d">A customer buys from you, <b>shares it with their friends — on Instagram or in&#8209;person</b> — and uploads the receipt. <a href="#verification">We check it</a>, and you see every receipt and share.</p>
+          <p class="link-d">A customer buys from you, <b>shares it with their friends - on Instagram or in&#8209;person</b> - and uploads the receipt. <a href="#verification">We check it</a>, and you see every receipt and share.</p>
         </div>
         <div class="link-stage">
           <div class="ph"><div class="ph-screen"><div class="ph-notch"></div><div class="ps-top"><span class="ps-brand">New post</span></div><img class="ps-img" src="assets/steps/post.jpg" alt="" loading="lazy" decoding="async"><div class="ps-cap">Great haul today <b>@cirqle.co.uk</b> <b>@yourbrand</b></div><div class="ps-btn">Share</div></div></div>
@@ -959,7 +941,6 @@
           <span class="fb-bub fb-b1">+£1.00</span><span class="fb-bub fb-b2">+£0.50</span>
         </div>
         <button class="tile-head" type="button" aria-expanded="false" aria-controls="way-referral">
-          <span class="tile-ico"><i class="ico ico-users"></i></span>
           <span class="tile-head-txt">
             <span class="tile-t">New customers</span>
             <span class="tile-lead">Happy customers bring their friends. Reward them both when a friend buys.</span>
@@ -979,7 +960,6 @@
           </div>
         </div>
         <button class="tile-head" type="button" aria-expanded="false" aria-controls="way-repeat">
-          <span class="tile-ico"><i class="ico ico-refresh"></i></span>
           <span class="tile-head-txt">
             <span class="tile-t">Repeat customers</span>
             <span class="tile-lead">Customers earn again every time they come back and buy.</span>
@@ -1020,12 +1000,12 @@
       <figcaption>Illustration with example figures.</figcaption>
     </figure>
     <div class="why-grid" style="margin-top:22px">
-      <div class="card card-lime card-hover why-card reveal"><span class="why-icon"><i class="ico ico-chart"></i></span><div class="why-title">Receipts and sales</div><div class="why-text">Views, clicks, receipts and what customers really spent on each deal, read straight off their receipts.</div></div>
-      <div class="card card-hover why-card reveal"><span class="why-icon"><i class="ico ico-instagram"></i></span><div class="why-title">Every share</div><div class="why-text">Each Instagram post that tags your brand, and who posted it.</div></div>
-      <div class="card card-sky card-hover why-card reveal"><span class="why-icon"><i class="ico ico-cash"></i></span><div class="why-title">Cost against revenue</div><div class="why-text">What you paid out, next to what you made.</div></div>
-      <div class="card card-tang card-hover why-card reveal"><span class="why-icon"><i class="ico ico-users"></i></span><div class="why-title">Your customers</div><div class="why-text">Everyone who bought through your deals. Export it to a spreadsheet anytime.</div></div>
-      <div class="card card-pink card-hover why-card reveal"><span class="why-icon"><i class="ico ico-target"></i></span><div class="why-title">Who brought whom</div><div class="why-text">Which customers came from a friend, and whose shares bring in the most.</div></div>
-      <div class="card card-hover why-card reveal"><span class="why-icon"><i class="ico ico-refresh"></i></span><div class="why-title">Who comes back</div><div class="why-text">How many customers return, compared with similar brands.</div></div>
+      <div class="card card-lime card-hover why-card reveal"><div class="why-title">Receipts and sales</div><div class="why-text">Views, clicks, receipts and what customers really spent on each deal, read straight off their receipts.</div></div>
+      <div class="card card-hover why-card reveal"><div class="why-title">Every share</div><div class="why-text">Each Instagram post that tags your brand, and who posted it.</div></div>
+      <div class="card card-sky card-hover why-card reveal"><div class="why-title">Cost against revenue</div><div class="why-text">What you paid out, next to what you made.</div></div>
+      <div class="card card-tang card-hover why-card reveal"><div class="why-title">Your customers</div><div class="why-text">Everyone who bought through your deals. Export it to a spreadsheet anytime.</div></div>
+      <div class="card card-pink card-hover why-card reveal"><div class="why-title">Who brought whom</div><div class="why-text">Which customers came from a friend, and whose shares bring in the most.</div></div>
+      <div class="card card-hover why-card reveal"><div class="why-title">Who comes back</div><div class="why-text">How many customers return, compared with similar brands.</div></div>
     </div>
   </div>
   </section>
@@ -1104,7 +1084,7 @@
     <div class="card card-ink cta-box reveal">
       <div class="fb-mosaic" aria-hidden="true"><img src="assets/brands/pool.jpg" alt=""><img src="assets/brands/teddy.jpg" alt=""><img src="assets/brands/pizza.jpg" alt=""><img src="assets/brands/knitwear.jpg" alt=""><img src="assets/brands/puppy.jpg" alt=""><img src="assets/brands/headphones.jpg" alt=""><img src="assets/brands/cinema.jpg" alt=""><img src="assets/brands/bathbombs.jpg" alt=""></div>
       <span class="cta-ring" aria-hidden="true"></span>
-      <h2 style="color:var(--paper); font-size:clamp(1.6rem,3.4vw,2.2rem)">Ready to turn customers <span class="hl hl-lime" style="color:var(--ink)">into sales?</span></h2>
+      <h2 style="color:var(--paper); font-size:clamp(1.6rem,3.4vw,2.2rem)">Ready to turn customers <span class="hl hl-lime" style="color:var(--neon)">into sales?</span></h2>
       <p style="color:rgba(255,255,255,.66); margin:12px 0 26px">It takes a minute to apply, and a real person reviews every application.</p>
       <a href="contact" class="btn btn-lg btn-lime">Apply to partner →</a>
     </div>

@@ -7,7 +7,7 @@
   <link rel="icon" href="/favicon.ico" sizes="48x48" />
   <link rel="icon" type="image/png" href="/assets/favicon.png" sizes="192x192" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-  <title>Leaderboard — Cirqle</title>
+  <title>Leaderboard - Cirqle</title>
   <meta name="description" content="See who has referred the most friends this season." />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Cirqle" />
@@ -20,9 +20,6 @@
   <meta property="og:image:alt" content="Cirqle logo" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://cirqle.co.uk/assets/og/cirqle-og.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="assets/cirqle.css?v=22" />
   <style>
     .nav-user { display: flex; align-items: center; gap: 10px; }
@@ -119,7 +116,7 @@
 
     <div class="board-head">
       <div class="board-title">Referral leaderboard</div>
-      <span class="season-pill"><i class="ico ico-trophy"></i> <span id="seasonPill">—</span></span>
+      <span class="season-pill"><i class="ico ico-trophy"></i> <span id="seasonPill">-</span></span>
     </div>
     <p class="board-sub" id="boardSub">
       Ranked by how many people you've referred whose purchase went through.
@@ -140,7 +137,7 @@
       <div class="panel-title" id="joinTitle">Join the leaderboard</div>
       <p class="join-note" id="joinBlurb">
         You're not on the table yet. Joining shows your name and how many people
-        you've referred — never what you bought or what you earned.
+        you've referred - never what you bought or what you earned.
       </p>
       <div class="join-row">
         <input id="displayName" maxlength="40" placeholder="Name to show (optional)" />
@@ -255,13 +252,13 @@
       if (s.optedIn) {
         title.textContent = 'You\'re on the leaderboard';
         blurb.textContent = 'Change the name you show, or leave the table. Leaving ' +
-          'takes you off the current season — it can\'t change a season that has already closed.';
+          'takes you off the current season - it can\'t change a season that has already closed.';
         btn.textContent = 'Leave';
         btn.classList.remove('btn-ink');
       } else {
         title.textContent = 'Join the leaderboard';
         blurb.textContent = 'You\'re not on the table yet. Joining shows your name and ' +
-          'how many people you\'ve referred — never what you bought or what you earned.';
+          'how many people you\'ve referred - never what you bought or what you earned.';
         btn.textContent = 'Join';
         btn.classList.add('btn-ink');
       }

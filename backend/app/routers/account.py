@@ -162,7 +162,7 @@ def payout_status(user: User = Depends(get_current_user),
     elif not user.stripe_account_id or not user.payout_details_submitted:
         reason = "Verify your identity and add a bank account to withdraw."
     elif not ready:
-        reason = "Stripe is still checking your details — this usually takes a few minutes."
+        reason = "Stripe is still checking your details - this usually takes a few minutes."
     elif wallet < MIN_PAYOUT:
         reason = f"You need at least £{MIN_PAYOUT:.2f} to withdraw."
     else:

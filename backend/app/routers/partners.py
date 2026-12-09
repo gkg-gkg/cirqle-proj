@@ -122,7 +122,7 @@ def approve_application(app_id: int, founding: bool = Query(default=False),
         raise HTTPException(status_code=404, detail="Application not found.")
     if a.kind == "enquiry":
         raise HTTPException(status_code=400,
-                            detail="That's a question, not an application — reply to them by email.")
+                            detail="That's a question, not an application - reply to them by email.")
     if a.status == "approved":
         raise HTTPException(status_code=400, detail="Already approved.")
 

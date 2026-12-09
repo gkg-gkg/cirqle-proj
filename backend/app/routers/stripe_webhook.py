@@ -134,7 +134,7 @@ def _credit_topup(cs: dict, meta: dict, session: Session) -> None:
     session.add(MerchantTransaction(
         merchant_id=merchant_id, kind="topup", amount=credit, fee=fee,
         wallet=wallet,
-        description=("Card top-up — referral wallet" if wallet == "referral"
+        description=("Card top-up - referral wallet" if wallet == "referral"
                      else "Card top-up"),
         stripe_ref=ref,
     ))
@@ -229,7 +229,7 @@ def _charge_refunded(charge: dict, session: Session) -> None:
         wallet = "cashback"
     session.add(MerchantTransaction(
         merchant_id=merchant.id, kind="refund", amount=-refunded, wallet=wallet,
-        description=("Refund to card — referral wallet" if wallet == "referral"
+        description=("Refund to card - referral wallet" if wallet == "referral"
                      else "Refund to card"),
         stripe_ref=ref,
     ))

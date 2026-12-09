@@ -16,7 +16,7 @@ const esc = escapeHtml;
 // (currently: campaign `terms`, e.g. "<br>"-separated bullets plus a
 // "<a href=terms.html>Full terms</a>" link) but originate from a merchant's
 // campaign submission, not from us. Unlike escapeHtml, this returns HTML,
-// not text — only call it where the caller actually needs the markup to
+// not text - only call it where the caller actually needs the markup to
 // render (deal.html's terms list), never as a general-purpose escape.
 const ALLOWED_TAGS = new Set(['B', 'STRONG', 'I', 'EM', 'U', 'P', 'BR', 'UL', 'OL', 'LI', 'SPAN', 'A']);
 // Resolves relative links (e.g. terms' own "terms") against the current

@@ -7,7 +7,7 @@
   <link rel="icon" href="/favicon.ico" sizes="48x48" />
   <link rel="icon" type="image/png" href="/assets/favicon.png" sizes="192x192" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-  <title>Deal — Cirqle</title>
+  <title>Deal - Cirqle</title>
   <meta name="description" content="Cashback on what you buy, plus a bonus when a friend buys too." />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Cirqle" />
@@ -20,9 +20,6 @@
   <meta property="og:image:alt" content="Cirqle logo" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://cirqle.co.uk/assets/og/cirqle-og.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="assets/cirqle.css?v=22" />
   <style>
     :root { --tint-a: #EAF5FC; --tint-b: #D9ECF8; }
@@ -150,7 +147,7 @@
       <span id="bcTitle" style="font-weight:800;color:var(--ink)">Deal</span>
     </div>
 
-    <div class="preview-note fade-up"><button class="preview-note-head" type="button" aria-expanded="false" aria-controls="previewNoteBody"><i class="ico ico-tag"></i><span>This is just an example deal.</span><span class="preview-note-chev" aria-hidden="true">&#9660;</span></button><div class="preview-note-body" id="previewNoteBody"><div><p><span id="pnBrand">This brand</span> is a made-up brand &mdash; this page stands in to show how a deal will look, at a rate the brand itself would set. You can&rsquo;t earn on it yet. <a href="for-brands">Brands can apply here</a>.</p></div></div></div>
+    <div class="preview-note fade-up"><button class="preview-note-head" type="button" aria-expanded="false" aria-controls="previewNoteBody"><i class="ico ico-tag"></i><span>This is just an example deal.</span><span class="preview-note-chev" aria-hidden="true">&#9660;</span></button><div class="preview-note-body" id="previewNoteBody"><div><p><span id="pnBrand">This brand</span> is a made-up brand - this page stands in to show how a deal will look, at a rate the brand itself would set. You can&rsquo;t earn on it yet. <a href="for-brands">Brands can apply here</a>.</p></div></div></div>
 
     <!-- Photo + summary -->
     <div class="deal-top">
@@ -172,12 +169,12 @@
 
         <div class="earn-pair">
           <div class="way">
-            <div class="way-val" id="rateVal">—</div>
+            <div class="way-val" id="rateVal">-</div>
             <div class="way-lbl">Cashback</div>
             <div class="way-how" id="earnDesc">When you buy and share it on Instagram</div>
           </div>
           <div class="way" id="friendWay">
-            <div class="way-val" id="friendVal">—</div>
+            <div class="way-val" id="friendVal">-</div>
             <div class="way-lbl" id="friendLbl">Per friend</div>
             <div class="way-how" id="friendDesc">When a friend buys after you tell them</div>
           </div>
@@ -275,7 +272,7 @@
 
     function populate(c) {
       d = c;
-      document.title = `${c.brand} — Cirqle`;
+      document.title = `${c.brand} - Cirqle`;
       if (c.bg) document.getElementById('heroImg').style.background = c.bg;
       // A made-up listing is named after its category (brand == category):
       // say so, and don't invent an @handle like "@fashion&beauty".
@@ -341,7 +338,7 @@
       if (!d) return;
       trackEvent('click');
       if (d.brandUrl) {
-        cirqleToast(`Opening ${d.brand} in a new tab — shop as normal`);
+        cirqleToast(`Opening ${d.brand} in a new tab - shop as normal`);
         window.open(d.brandUrl, '_blank', 'noopener');
       } else {
         cirqleToast(`Shop ${d.brand} as normal, then share to unlock cashback`);
@@ -365,7 +362,7 @@
         saved.push({ id: d.id, brand: d.brand, emoji: d.emoji, rate: d.rate, title: d.title });
         localStorage.setItem('cirqle_saved', JSON.stringify(saved));
         updateSaveBtn(true);
-        cirqleToast('Saved — view it on your dashboard');
+        cirqleToast('Saved - view it on your dashboard');
       }
     }
     function updateSaveBtn(isSaved) {
