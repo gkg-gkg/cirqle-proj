@@ -95,6 +95,33 @@ sudo systemctl daemon-reload
 sudo systemctl enable cirqle-api
 sudo systemctl restart cirqle-api
 
+# Daily 09:00 UTC: email founding brands whose free year is ending
+# (scripts/send_founding_reminders.py). A timer, not cron — the box has none.
+# Persistent=true runs a missed day's job after a reboot.
+sudo tee /etc/systemd/system/cirqle-founding-reminders.service >/dev/null <<EOF
+[Unit]
+Description=Cirqle: email founding brands whose free year is ending
+
+[Service]
+Type=oneshot
+User=$RUN_USER
+WorkingDirectory=$BACKEND_DIR
+ExecStart=$BACKEND_DIR/.venv/bin/python scripts/send_founding_reminders.py
+EOF
+sudo tee /etc/systemd/system/cirqle-founding-reminders.timer >/dev/null <<EOF
+[Unit]
+Description=Daily founding-brand reminder emails
+
+[Timer]
+OnCalendar=*-*-* 09:00:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
+sudo systemctl daemon-reload
+sudo systemctl enable --now cirqle-founding-reminders.timer
+
 echo "== 7/7 Done. Current service status: =="
 sleep 2
 sudo systemctl --no-pager status cirqle-api | head -n 12

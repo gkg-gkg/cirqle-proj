@@ -1360,9 +1360,11 @@ def set_founding(merchant_id: int, data: FoundingIn,
             raise HTTPException(status_code=409,
                                 detail=f"{name} already pays for a plan — cancel it in Stripe first.")
         merchant.founding_until = datetime.utcnow() + timedelta(days=FOUNDING_DAYS)
+        merchant.founding_reminded = None     # a fresh year gets fresh reminders
         message = f"{name} is a founding brand — membership free until {merchant.founding_until:%-d %b %Y}."
     else:
         merchant.founding_until = None
+        merchant.founding_reminded = None
         if not merchant.stripe_subscription_id:
             merchant.tier = ""        # their free plan goes with it
         message = f"{name} is no longer a founding brand."

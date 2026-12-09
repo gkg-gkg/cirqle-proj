@@ -196,6 +196,35 @@ def send_merchant_invite(to: str, business_name: str, token: str) -> bool:
     return send_email(to, "Set up your Cirqle merchant account", text, html)
 
 
+def send_founding_reminder(to: str, business_name: str, until, days_left: int,
+                           plan_name: str = "", plan_fee: float = 0) -> bool:
+    """A founding brand's free year is ending (days_left 30 or 7) or has ended
+    (0), and they haven't added a card. Sent by app/founding.py."""
+    url = f"{site_base()}/merchant#billing"
+    name = business_name or "there"
+    day = f"{until:%-d %B %Y}"
+    plan = (f"your {plan_name} plan (£{plan_fee:,.0f} a month)" if plan_name
+            else "a membership plan")
+    if days_left > 0:
+        subject = f"Your free Cirqle membership ends in {days_left} days"
+        heading = f"Your free year ends on {day}"
+        intro = (f"Hi {name}, as a founding brand your Cirqle membership has been "
+                 f"free. That ends on {day}. To keep your deals running, add a card "
+                 f"for {plan} before then. You won't be charged until {day}.")
+        button = "Add a card"
+    else:
+        subject = "Your free Cirqle membership has ended"
+        heading = "Your founding year has ended"
+        intro = (f"Hi {name}, your free founding membership ended on {day}. "
+                 f"Choose a plan and add a card to keep adding credit and "
+                 f"submitting new deals. Your balance and stats are safe.")
+        button = "Choose a plan"
+    text = f"{intro}\n\n{button}: {url}"
+    html = _layout(heading, intro, button, url,
+                   "You're getting this because you're a founding Cirqle partner.")
+    return send_email(to, subject, text, html)
+
+
 def send_merchant_reset(to: str, business_name: str, token: str) -> bool:
     url = f"{site_base()}/merchant-set-password.html?token={token}&reset=1"
     name = business_name or "there"

@@ -413,6 +413,10 @@ class Merchant(SQLModel, table=True):
     # Set by the admin; while it's in the future the brand counts as on a plan
     # with no Stripe subscription and no card. Top-ups are still paid for.
     founding_until: Optional[datetime] = None
+    # Smallest "days left" reminder already emailed for the current founding
+    # year (30, 7 or 0 = ended); None = none yet. Reset whenever founding is
+    # granted or removed. See app/founding.py.
+    founding_reminded: Optional[int] = None
     # ── Email verification / password (mirrors User) ──
     email_verified_at: Optional[datetime] = None
     pending_email: str = ""
