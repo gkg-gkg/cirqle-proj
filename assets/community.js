@@ -35,17 +35,11 @@ var FOUNDING_SPOTS = 50;    // founding spots on offer (first 12 months free)
   var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function fmt(n) { return Math.round(n).toLocaleString('en-GB'); }
 
-  // Shared look for every card: a light shimmer sweeps the card now and then,
-  // and steps roll in place.
+  // Shared look for every card: steps roll in place.
   var style = document.createElement('style');
   style.textContent = [
-    '[data-community]::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;',
-    'background:linear-gradient(105deg,transparent 35%,rgba(125,211,252,.28) 50%,transparent 65%);',
-    'transform:translateX(-120%);animation:ccSheen 6s ease-in-out 1.5s infinite}',
     '[data-community-num].cc-roll{animation:ccRoll .6s cubic-bezier(.2,.7,.3,1)}',
-    '@keyframes ccSheen{0%{transform:translateX(-120%)}30%,100%{transform:translateX(120%)}}',
-    '@keyframes ccRoll{0%{transform:none;opacity:1}45%{transform:translateY(-40%);opacity:0}55%{transform:translateY(40%);opacity:0}100%{transform:none;opacity:1}}',
-    '@media (prefers-reduced-motion:reduce){[data-community]::after{animation:none}}'
+    '@keyframes ccRoll{0%{transform:none;opacity:1}45%{transform:translateY(-40%);opacity:0}55%{transform:translateY(40%);opacity:0}100%{transform:none;opacity:1}}'
   ].join('');
   document.head.appendChild(style);
 
