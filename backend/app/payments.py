@@ -20,7 +20,8 @@ this file instead of the SDK.
 import hashlib
 import os
 import re
-from datetime import datetime
+from datetime import datetime, timezone
+from typing import Optional
 
 import stripe
 
@@ -48,14 +49,14 @@ _LOCALHOST = re.compile(r"http://(localhost|127\.0\.0\.1)(:\d+)?$")
 TIERS = {
     "starter": {
         "name": "Starter",
-        "fee": 39.0,          # £/month
+        "fee": 99.0,          # £/month
         "allowance": 150.0,   # £ of fee-free top-ups per calendar month
         "lookup_key": "cirqle_starter_monthly",
         "blurb": "For brands testing cashback with a first campaign.",
     },
     "growth": {
         "name": "Growth",
-        "fee": 79.0,
+        "fee": 149.0,
         "allowance": 500.0,
         "lookup_key": "cirqle_growth_monthly",
         "blurb": "For brands running cashback as a steady channel.",
@@ -78,11 +79,17 @@ OVERAGE_RATE = 0.10
 # which is what makes "once each" enforceable. Set to 0 to switch trials off.
 TRIAL_DAYS = 30
 
+# Founding brands (the first 50, ticked by the admin) pay no membership fee for
+# this long from the day they're made founding. No card is taken: they pick a
+# plan in the portal and get its allowance free until Merchant.founding_until.
+# Top-ups are NOT free — only the membership is.
+FOUNDING_DAYS = 365
+
 CURRENCY = "gbp"
 
-# Billing is switched off while early brands are onboarded for free: the
-# website hides plans and top-ups, and deals can be submitted without a plan.
-# The Stripe code below stays intact — set BILLING_ENABLED=true to turn it back on.
+# Master switch for memberships + top-ups. Off, the website hides plans and
+# top-ups and deals can be submitted without a plan; on (BILLING_ENABLED=true in
+# the server .env), the plan gate applies — founding brands pass it for free.
 BILLING_ENABLED = os.environ.get("BILLING_ENABLED", "false").lower() == "true"
 
 
@@ -253,19 +260,24 @@ def _price_id(tier_key: str) -> str:
 # Subscriptions — plan signup collects the card and starts billing in one step.
 # ─────────────────────────────────────────────────────────────────────────────
 def create_subscription_session(merchant, tier_key: str, customer_id: str,
-                                origin: str, with_trial: bool = False) -> str:
+                                origin: str, with_trial: bool = False,
+                                trial_end: Optional[datetime] = None) -> str:
     """Hosted Checkout that takes the card + billing address and starts the plan.
 
     `with_trial` grants TRIAL_DAYS free. The card is still collected up front,
     so the subscription simply converts when the trial ends — the caller
     decides who is eligible, because Stripe would give one to everybody.
+    `trial_end` instead runs the trial to a fixed date: a founding brand adding
+    their card early is first charged the day their free year ends, not before.
     """
     if tier_key not in TIERS:
         raise PaymentError(f"Unknown plan '{tier_key}'.")
     stripe.api_key = _secret_key()
     base = _return_base(origin)
     sub_data = {"metadata": {"merchant_id": str(merchant.id), "tier": tier_key}}
-    if with_trial and TRIAL_DAYS > 0:
+    if trial_end is not None:
+        sub_data["trial_end"] = int(trial_end.replace(tzinfo=timezone.utc).timestamp())
+    elif with_trial and TRIAL_DAYS > 0:
         sub_data["trial_period_days"] = TRIAL_DAYS
     try:
         session = stripe.checkout.Session.create(

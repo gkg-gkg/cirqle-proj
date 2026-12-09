@@ -409,6 +409,10 @@ class Merchant(SQLModel, table=True):
     # are the same; this says which it really is, so the portal can write
     # "first charge" instead of "renews". Never gate access on it.
     trialing: bool = False
+    # Founding brand: no membership fee until this date (None = not founding).
+    # Set by the admin; while it's in the future the brand counts as on a plan
+    # with no Stripe subscription and no card. Top-ups are still paid for.
+    founding_until: Optional[datetime] = None
     # ── Email verification / password (mirrors User) ──
     email_verified_at: Optional[datetime] = None
     pending_email: str = ""
@@ -469,6 +473,17 @@ class DealEvent(SQLModel, table=True):
     campaign_id: int = Field(index=True, foreign_key="campaign.id")
     kind: str = Field(index=True)                     # "view" | "click"
     created_at: datetime = Field(default_factory=datetime.utcnow)
+
+
+class SiteView(SQLModel, table=True):
+    """One page load anywhere on the public site (assets/pageview.js beacon).
+
+    Anonymous, like DealEvent: no user_id, no IP. Counted on the admin page as
+    "Site views"; `path` is kept so a per-page breakdown is possible later.
+    """
+    id: Optional[int] = Field(default=None, primary_key=True)
+    path: str = ""
+    created_at: datetime = Field(default_factory=datetime.utcnow, index=True)
 
 
 class ReferralReward(SQLModel, table=True):
@@ -1353,6 +1368,10 @@ class EventIn(BaseModel):
     kind: str                # "view" | "click"
 
 
+class PageViewIn(BaseModel):
+    path: str = ""
+
+
 # ── Merchant-submitted campaigns (Phase 6) ──
 class CampaignSubmissionIn(BaseModel):
     """What the merchant portal sends to propose a new deal. Brand is taken from
@@ -1517,6 +1536,10 @@ class SubscriptionOut(BaseModel):
     # and can stop offering a free month to someone who has had one.
     trialing: bool = False
     trialAvailable: bool = False
+    # Founding brand: membership free until foundingUntil, no card needed.
+    # `status` is "active" for them once they've picked a plan.
+    founding: bool = False
+    foundingUntil: Optional[datetime] = None
 
 
 class TopUpQuote(BaseModel):
@@ -1555,6 +1578,11 @@ class RefundIn(BaseModel):
 class SubscribeIn(BaseModel):
     """Which membership plan the merchant is signing up for."""
     tier: str          # starter | growth | scale
+
+
+class FoundingIn(BaseModel):
+    """Admin: make a brand a founding brand (12 months' membership free), or not."""
+    founding: bool
 
 
 class CheckoutSessionOut(BaseModel):
@@ -1621,6 +1649,7 @@ class AdminTimePoint(BaseModel):
     clicks: int
     claims: int
     signups: int       # new member accounts that day
+    siteViews: int = 0 # page loads anywhere on the site that day
 
 
 class AdminCompanyStat(BaseModel):
@@ -1633,6 +1662,7 @@ class AdminCompanyStat(BaseModel):
     tier: str = ""                 # membership plan ("" = none chosen)
     planName: str = ""
     subscriptionStatus: str = "none"
+    foundingUntil: Optional[datetime] = None   # set = founding brand (may have lapsed)
     deals: int                 # live deals attributed to this company
     pendingSubmissions: int    # deals it has proposed, awaiting review
     views: int
@@ -1777,6 +1807,8 @@ class AdminAnalyticsOut(BaseModel):
     deals: int
     dealsFromCompanies: int    # deals attributed to a merchant login
     # Engagement
+    siteViews: int = 0           # page loads on the whole site, all-time
+    siteViewsInWindow: int = 0   # ...within the selected window
     views: int
     clicks: int
     claims: int

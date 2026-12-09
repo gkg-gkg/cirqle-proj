@@ -35,7 +35,7 @@ from ..models import (AdminMessageIn, BillingOut, BillingTxnOut, Campaign,
                       MerchantProfileIn, MerchantProfileOut, MerchantSigninIn,
                       ReferenceReceiptOut,
                       CheckoutSessionOut, MerchantStats, MerchantThreadOut,
-                      PlanOut, RefundIn, SubscribeIn, SubscriptionOut,
+                      FoundingIn, PlanOut, RefundIn, SubscribeIn, SubscriptionOut,
                       TopUpQuote,
                       DealReferralsIn, DealVisitsIn,
                       MerchantTransaction, Receipt,
@@ -52,7 +52,8 @@ from ..security import (create_merchant_token, get_current_merchant,
                         hash_password, verify_password)
 from ..storage import (StorageError, delete_image, delete_receipt, media_type_for_key,
                        read_receipt, receipt_view_url, upload_image, upload_receipt)
-from ..payments import (BILLING_ENABLED, OVERAGE_RATE, TIERS, TRIAL_DAYS, PaymentError,
+from ..payments import (BILLING_ENABLED, FOUNDING_DAYS, OVERAGE_RATE, TIERS, TRIAL_DAYS,
+                        PaymentError,
                         create_portal_session, create_subscription_session,
                         create_topup_session, ensure_customer, month_start,
                         payments_configured, quote_topup, refund_topup)
@@ -468,31 +469,52 @@ def _trial_available(merchant: Merchant) -> bool:
     test before asking Stripe for one, so the badge can never promise
     something the checkout then refuses.
     """
-    return TRIAL_DAYS > 0 and not merchant.trial_used
+    # Founding brands have had their free year; the month isn't stacked on top.
+    return TRIAL_DAYS > 0 and not merchant.trial_used and merchant.founding_until is None
+
+
+def _founding_active(merchant: Merchant) -> bool:
+    """Inside a founding brand's free year (membership free, no card)."""
+    return (merchant.founding_until is not None
+            and merchant.founding_until > datetime.utcnow())
+
+
+def _has_membership(merchant: Merchant) -> bool:
+    """Paid up, or a founding brand inside their free year. The one test for
+    "may use the paid features" — deals and top-ups both ask it."""
+    return merchant.subscription_status == "active" or _founding_active(merchant)
 
 
 def _subscription_out(merchant: Merchant, session: Session) -> SubscriptionOut:
     """The merchant's plan state, including this month's allowance usage."""
     tier = TIERS.get(merchant.tier or "")
+    founding = _founding_active(merchant)
+    if (merchant.founding_until is not None and not founding
+            and not merchant.stripe_subscription_id):
+        tier = None       # free year over, no card added: back to choosing a plan
     if not tier:
         # No tier: either never subscribed ("none") or cancelled — keep the
         # real status so the portal can say which.
         return SubscriptionOut(status=merchant.subscription_status or "none",
-                               trialAvailable=_trial_available(merchant))
+                               trialAvailable=_trial_available(merchant),
+                               founding=founding,
+                               foundingUntil=merchant.founding_until if founding else None)
     used = _month_topups(merchant.id, session)
     allowance = tier["allowance"]
     return SubscriptionOut(
         tier=merchant.tier,
         planName=tier["name"],
-        status=merchant.subscription_status,
+        status="active" if _has_membership(merchant) else merchant.subscription_status,
         fee=tier["fee"],
         allowance=allowance,
         allowanceUsed=used,
         allowanceLeft=round(max(0.0, allowance - used), 2),
         renewsAt=merchant.current_period_end,
-        canTopUp=merchant.subscription_status == "active",
+        canTopUp=_has_membership(merchant),
         trialing=merchant.trialing,
         trialAvailable=_trial_available(merchant),
+        founding=founding,
+        foundingUntil=merchant.founding_until if founding else None,
     )
 
 
@@ -605,11 +627,18 @@ def subscribe(data: SubscribeIn, request: Request,
     if data.tier not in TIERS:
         raise HTTPException(status_code=422, detail="Unknown plan.")
     with_trial = _trial_available(merchant)
+    # A founding brand adding their card early is charged from the day their
+    # free year ends. Stripe needs a trial end at least 48h out; inside that,
+    # the year is all but over and billing simply starts now.
+    trial_end = None
+    if (_founding_active(merchant)
+            and merchant.founding_until > datetime.utcnow() + timedelta(days=2)):
+        trial_end = merchant.founding_until
     try:
         customer_id = ensure_customer(merchant, session)
         url = create_subscription_session(merchant, data.tier, customer_id,
                                           request.headers.get("origin", ""),
-                                          with_trial=with_trial)
+                                          with_trial=with_trial, trial_end=trial_end)
     except PaymentError:
         raise HTTPException(status_code=502, detail="Could not start checkout. Please try again.")
     if with_trial:
@@ -623,6 +652,29 @@ def subscribe(data: SubscribeIn, request: Request,
         session.add(merchant)
         session.commit()
     return CheckoutSessionOut(url=url)
+
+
+@router.post("/billing/founding-plan", response_model=SubscriptionOut)
+def choose_founding_plan(data: SubscribeIn,
+                         merchant: Merchant = Depends(get_current_merchant),
+                         session: Session = Depends(get_session)):
+    """A founding brand picks (or switches) their plan — free, no card, no
+    Stripe. They get its allowance until founding_until; after that they
+    subscribe like anyone else."""
+    if data.tier not in TIERS:
+        raise HTTPException(status_code=422, detail="Unknown plan.")
+    if not _founding_active(merchant):
+        raise HTTPException(status_code=403, detail="Only founding brands can choose a free plan.")
+    if merchant.stripe_subscription_id:
+        # Their card is already on a Stripe plan; switching goes through Stripe
+        # so the plan they're charged for later is the one they're on now.
+        raise HTTPException(status_code=409,
+                            detail="Your card is set up — change plan from Manage billing.")
+    merchant.tier = data.tier
+    session.add(merchant)
+    session.commit()
+    session.refresh(merchant)
+    return _subscription_out(merchant, session)
 
 
 @router.post("/billing/portal", response_model=CheckoutSessionOut)
@@ -646,7 +698,7 @@ def billing_portal(request: Request,
 def _validate_topup(merchant: Merchant, amount: float) -> float:
     """Shared guard for the quote and the checkout, so a hand-crafted request
     can't skip the plan gate that the UI enforces."""
-    if merchant.subscription_status != "active":
+    if not _has_membership(merchant) or merchant.tier not in TIERS:
         raise HTTPException(
             status_code=409,
             detail="Choose a membership plan before adding credit.")
@@ -1023,7 +1075,7 @@ def submit_campaign(data: CampaignSubmissionIn,
         raise HTTPException(
             status_code=400,
             detail="Complete your account (brand name, website and category) before submitting a deal.")
-    if BILLING_ENABLED and merchant.subscription_status != "active":
+    if BILLING_ENABLED and not _has_membership(merchant):
         raise HTTPException(
             status_code=409,
             detail="An active membership plan is needed to submit new deals.")
@@ -1157,7 +1209,8 @@ def create_merchant(data: MerchantCreateIn, session: Session = Depends(get_sessi
     return create_login_for_application(session, app)
 
 
-def create_login_for_application(session: Session, app: MerchantApplication) -> MerchantCreatedOut:
+def create_login_for_application(session: Session, app: MerchantApplication,
+                                 founding: bool = False) -> MerchantCreatedOut:
     """Create the merchant login for an application and email the invite.
     Shared by POST /merchant and by approving an application (partners.py),
     which now does both in one step."""
@@ -1176,6 +1229,7 @@ def create_login_for_application(session: Session, app: MerchantApplication) -> 
         # Usually blank now: the short application doesn't ask for the brand,
         # and the portal makes them fill it in (see _profile_complete).
         business_name=app.brand, must_set_password=True,
+        founding_until=(datetime.utcnow() + timedelta(days=FOUNDING_DAYS)) if founding else None,
     )
     session.add(merchant)
     session.commit()
@@ -1288,6 +1342,34 @@ def resend_invite(merchant_id: int, session: Session = Depends(get_session)):
     session.commit()
     log_activity(session, "Resent merchant invite", merchant.business_name)
     return MessageOut(message=f"Invite resent to {merchant.email}.")
+
+
+@router.post("/{merchant_id}/founding", response_model=MessageOut,
+             dependencies=[Depends(require_admin)])
+def set_founding(merchant_id: int, data: FoundingIn,
+                 session: Session = Depends(get_session)):
+    """Admin: make a brand a founding brand — membership free for FOUNDING_DAYS
+    from today — or take it away (they then need a paid plan)."""
+    merchant = session.get(Merchant, merchant_id)
+    if merchant is None:
+        raise HTTPException(status_code=404, detail="No such merchant.")
+    name = merchant.business_name or merchant.email
+    if data.founding:
+        if merchant.subscription_status == "active" and merchant.stripe_subscription_id:
+            # Free membership on top of a live paid one would keep charging them.
+            raise HTTPException(status_code=409,
+                                detail=f"{name} already pays for a plan — cancel it in Stripe first.")
+        merchant.founding_until = datetime.utcnow() + timedelta(days=FOUNDING_DAYS)
+        message = f"{name} is a founding brand — membership free until {merchant.founding_until:%-d %b %Y}."
+    else:
+        merchant.founding_until = None
+        if not merchant.stripe_subscription_id:
+            merchant.tier = ""        # their free plan goes with it
+        message = f"{name} is no longer a founding brand."
+    session.add(merchant)
+    session.commit()
+    log_activity(session, "Founding brand" if data.founding else "Removed founding brand", name)
+    return MessageOut(message=message)
 
 
 @router.post("/{merchant_id}/refund", response_model=BillingOut,

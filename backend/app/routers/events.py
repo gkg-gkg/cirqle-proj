@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlmodel import Session
 
 from ..db import get_session
-from ..models import Campaign, DealEvent, EventIn
+from ..models import Campaign, DealEvent, EventIn, PageViewIn, SiteView
 from ..ratelimit import rate_limit
 
 router = APIRouter(prefix="/events", tags=["events"])
@@ -25,5 +25,16 @@ def log_event(data: EventIn, session: Session = Depends(get_session)):
     if session.get(Campaign, data.campaignId) is None:
         raise HTTPException(status_code=404, detail="Campaign not found.")
     session.add(DealEvent(campaign_id=data.campaignId, kind=data.kind))
+    session.commit()
+    return Response(status_code=204)
+
+
+# One per page load, so a generous cap — it only has to stop a script
+# inflating the count, not a person clicking around.
+@router.post("/pageview", status_code=204,
+             dependencies=[rate_limit("pageview", limit=120, window=600)])
+def log_pageview(data: PageViewIn, session: Session = Depends(get_session)):
+    """Count a page load anywhere on the site (assets/pageview.js)."""
+    session.add(SiteView(path=(data.path or "/")[:200]))
     session.commit()
     return Response(status_code=204)

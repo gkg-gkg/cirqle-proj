@@ -20,7 +20,7 @@ from ..models import (AdminAnalyticsOut, AdminCategoryStat, AdminCompanyStat,
                       AdminDealStat, AdminFraudSignal, AdminMemberStat,
                       AdminQueue, AdminTimePoint, Campaign, CampaignSubmission,
                       DealEvent, Mention, Merchant, MerchantApplication,
-                      MerchantMessage, MerchantTransaction, Receipt, User)
+                      MerchantMessage, MerchantTransaction, Receipt, SiteView, User)
 from .campaigns import require_admin
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -91,6 +91,14 @@ def analytics(days: int = Query(default=_DEFAULT_DAYS,
     recent_events = session.exec(
         select(DealEvent).where(DealEvent.created_at >= window_start_dt)
     ).all()
+
+    # ── Site views (every page load) — counted per day in the database ──
+    site_views = session.exec(select(func.count()).select_from(SiteView)).one()
+    site_by_day = {str(d): n for d, n in session.exec(
+        select(func.date(SiteView.created_at), func.count())
+        .where(SiteView.created_at >= window_start_dt)
+        .group_by(func.date(SiteView.created_at))
+    ).all()}
 
     # ── Claim statuses ──
     # A claim's real status depends on the tagged post's date (see cashback.py),
@@ -169,6 +177,8 @@ def analytics(days: int = Query(default=_DEFAULT_DAYS,
         membersNewInWindow=members_new,
         deals=len(campaigns),
         dealsFromCompanies=sum(1 for c in campaigns if c.merchant_id),
+        siteViews=site_views,
+        siteViewsInWindow=sum(site_by_day.values()),
         views=views,
         clicks=clicks,
         claims=claims,
@@ -190,7 +200,7 @@ def analytics(days: int = Query(default=_DEFAULT_DAYS,
         windowDays=window_days,
         queue=queue,
         timeseries=_timeseries(recent_events, receipts, signups_recent,
-                               window_start, window_days),
+                               window_start, window_days, site_by_day),
         companies=company_rows,
         topMembers=member_rows[:_TOP_MEMBERS],
         fraud=_fraud_signals(users, receipts, status_of, campaigns, now),
@@ -201,11 +211,14 @@ def analytics(days: int = Query(default=_DEFAULT_DAYS,
     )
 
 
-def _timeseries(recent_events, receipts, signups, window_start, window_days) -> list:
-    """The window's views/clicks/claims/signups, one point per day (zero-filled)."""
+def _timeseries(recent_events, receipts, signups, window_start, window_days,
+                site_by_day=None) -> list:
+    """The window's views/clicks/claims/signups, one point per day (zero-filled).
+    `site_by_day` is already counted per "YYYY-MM-DD" by the database."""
     buckets = {
         str(window_start + timedelta(days=n)):
-            {"views": 0, "clicks": 0, "claims": 0, "signups": 0}
+            {"views": 0, "clicks": 0, "claims": 0, "signups": 0,
+             "siteViews": (site_by_day or {}).get(str(window_start + timedelta(days=n)), 0)}
         for n in range(window_days)
     }
 
@@ -294,6 +307,7 @@ def _company_stats(merchants, campaigns, receipts, status_of, subs, messages,
             tier=m.tier or "",
             planName=(TIERS.get(m.tier or "") or {}).get("name", ""),
             subscriptionStatus=m.subscription_status or "none",
+            foundingUntil=m.founding_until,
             logoUrl=m.logo_url,
             deals=len(deals),
             pendingSubmissions=sum(1 for s in m_subs if s.status == "pending"),

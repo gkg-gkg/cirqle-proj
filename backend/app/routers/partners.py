@@ -113,8 +113,10 @@ def list_applications(status: str = Query(default=""),
 
 @router.post("/{app_id}/approve", response_model=MerchantApplicationOut,
              dependencies=[Depends(require_admin)])
-def approve_application(app_id: int, session: Session = Depends(get_session)):
-    """Admin: approve -> create the merchant login and email the invite."""
+def approve_application(app_id: int, founding: bool = Query(default=False),
+                        session: Session = Depends(get_session)):
+    """Admin: approve -> create the merchant login and email the invite.
+    ?founding=true makes them a founding brand (12 months' membership free)."""
     a = session.get(MerchantApplication, app_id)
     if a is None:
         raise HTTPException(status_code=404, detail="Application not found.")
@@ -126,7 +128,7 @@ def approve_application(app_id: int, session: Session = Depends(get_session)):
 
     # Login first: if it fails (say, the email already has a login) the
     # application stays pending rather than approved with no way in.
-    created = create_login_for_application(session, a)
+    created = create_login_for_application(session, a, founding=founding)
 
     a.status = "approved"
     a.reviewed_at = datetime.utcnow()
@@ -134,7 +136,8 @@ def approve_application(app_id: int, session: Session = Depends(get_session)):
     session.commit()
     session.refresh(a)
     who = a.brand or f"{a.first_name} ({a.email})"
-    log_activity(session, "Approved merchant application", f"{who} → login invited")
+    log_activity(session, "Approved merchant application",
+                 f"{who} → login invited" + (" · founding brand" if founding else ""))
     out = _app_out(a, has_login=True)
     out.inviteSent = created.inviteSent
     return out
