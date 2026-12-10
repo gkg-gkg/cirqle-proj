@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#FFFFFF" />
+  <!-- Brand twin of join.html. Standalone page: shared by link/QR only, never linked from the site or listed by search engines. -->
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" href="/favicon.ico" sizes="48x48" />
+  <link rel="icon" type="image/png" href="/assets/favicon.png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <title>Join the Cirqle brand waitlist</title>
+  <meta name="description" content="Turn happy customers into new sales. Join the Cirqle brand waitlist." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Cirqle" />
+  <meta property="og:url" content="https://cirqle.co.uk/join-brands" />
+  <meta property="og:title" content="Join the Cirqle brand waitlist" />
+  <meta property="og:description" content="Turn happy customers into new sales. Join the Cirqle brand waitlist." />
+  <meta property="og:image" content="https://cirqle.co.uk/assets/og/cirqle-og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Cirqle logo" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://cirqle.co.uk/assets/og/cirqle-og.png" />
+  <link rel="stylesheet" href="assets/cirqle.css?v=23" />
+  <style>
+    body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column;
+      background: radial-gradient(900px 480px at 50% -120px, var(--blue-tint), var(--paper) 70%); }
+    .join { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 40px 16px calc(40px + env(safe-area-inset-bottom)); }
+    .join .logo { margin-bottom: 28px; }
+    .join-card { width: 100%; max-width: 440px; padding: clamp(26px, 6vw, 40px); }
+    .join h1 { font-family: var(--font-display); font-weight: 800; font-size: clamp(1.6rem, 6vw, 2rem); line-height: 1.15; letter-spacing: -.02em; }
+    .lead { font-size: .95rem; color: var(--ink-soft); line-height: 1.6; margin: 10px 0 24px; }
+    .join .field { margin-bottom: 14px; }
+    /* 16px stops iPhones zooming the page when a field is tapped */
+    .join .field input { font-size: 16px; min-height: 52px; }
+    .join .btn { width: 100%; min-height: 54px; margin-top: 6px; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+    .err { color: var(--red); font-size: .85rem; font-weight: 600; min-height: 1.2em; margin-top: 10px; }
+    .fine { font-size: .78rem; color: var(--ink-soft); line-height: 1.5; margin-top: 14px; text-align: center; }
+    .fine a { color: var(--blue); }
+    .done { text-align: center; }
+    .done .tick { width: 56px; height: 56px; border-radius: 50%; margin: 0 auto 16px; display: grid; place-items: center;
+      background: var(--neon); color: #fff; font-size: 1.6rem; font-weight: 800; box-shadow: var(--shadow-blue); }
+    /* Phones: sit near the top (the keyboard covers the bottom half) and give the card the full width */
+    @media (max-width: 520px) {
+      .join { justify-content: flex-start; padding-top: calc(28px + env(safe-area-inset-top)); }
+      .join .logo { margin-bottom: 20px; }
+      .join-card { padding: 24px 20px; }
+      .lead { font-size: .98rem; margin-bottom: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="join">
+    <span class="logo">cirqle <span class="logo-tag">for brands</span></span>
+
+    <div class="card join-card fade-up d1">
+      <form id="joinForm" novalidate>
+        <h1>Join the <span class="hl hl-lime">waitlist</span></h1>
+        <p class="lead">Turn happy customers into new sales. Your customers share your brand with their friends and get cashback for it. Leave your details and we'll be in touch.</p>
+        <div class="field"><label for="bn">Brand name</label><input id="bn" type="text" autocomplete="organization" autocapitalize="words" enterkeyhint="next" placeholder="Northside Coffee" maxlength="120" required /></div>
+        <div class="field"><label for="fn">Your name</label><input id="fn" type="text" autocomplete="name" autocapitalize="words" enterkeyhint="next" placeholder="Jane Smith" maxlength="100" required /></div>
+        <div class="field"><label for="em">Email</label><input id="em" type="email" autocomplete="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="jane@northsidecoffee.co.uk" required /></div>
+        <button class="btn btn-lg btn-lime" id="joinBtn" type="submit">Join the waitlist</button>
+        <div class="err" id="err" role="alert"></div>
+        <p class="fine">We'll only use your email to tell you about Cirqle. See our <a href="privacy">privacy policy</a>.</p>
+      </form>
+
+      <div class="done" id="done" hidden>
+        <div class="tick" aria-hidden="true">✓</div>
+        <h1>You're on the list</h1>
+        <p class="lead" id="doneMsg" style="margin-bottom:0">We've sent you a confirmation email.</p>
+      </div>
+    </div>
+  </main>
+
+  <script src="assets/api.js?v=22"></script>
+  <script>
+    // POST /merchant-waitlist → the admin page's "Merchant waitlist" section.
+    const form = document.getElementById('joinForm');
+    const btn = document.getElementById('joinBtn');
+    const err = document.getElementById('err');
+    const fail = (msg, focusId) => { err.textContent = msg; if (focusId) document.getElementById(focusId).focus(); };
+
+    // Enter on a text field moves to the next one instead of submitting.
+    [['bn', 'fn'], ['fn', 'em']].forEach(([from, to]) =>
+      document.getElementById(from).addEventListener('keydown', e => {
+        if (e.key === 'Enter') { e.preventDefault(); document.getElementById(to).focus(); }
+      }));
+
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      const brandName = document.getElementById('bn').value.trim();
+      const name = document.getElementById('fn').value.trim();
+      const email = document.getElementById('em').value.trim();
+      if (!brandName) return fail('Please enter your brand name.', 'bn');
+      if (!name) return fail('Please enter your name.', 'fn');
+      if (!/^\S+@\S+\.\S+$/.test(email)) return fail('Please enter a valid email address.', 'em');
+      err.textContent = '';
+      btn.disabled = true;
+      btn.textContent = 'Joining…';
+      try {
+        const res = await fetch(`${window.CIRQLE_API_BASE}/merchant-waitlist`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ brandName, name, email }),
+        });
+        if (res.status === 201) {
+          document.activeElement.blur();          // close the phone keyboard
+          form.hidden = true;
+          document.getElementById('doneMsg').textContent = `Thanks, ${name.split(' ')[0]}. ${brandName} is on the list, and we've sent a confirmation email to ${email}.`;
+          document.getElementById('done').hidden = false;
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+        if (res.status === 422) fail('Please double-check your email address.', 'em');
+        else if (res.status === 429) fail('Too many sign-ups from this connection. Please try again later.');
+        else fail('Something went wrong. Please try again.');
+      } catch (_) {
+        fail('Could not reach the server. Please check your connection and try again.');
+      }
+      btn.disabled = false;
+      btn.textContent = 'Join the waitlist';
+    });
+  </script>
+  <script src="assets/pageview.js?v=1"></script>
+</body>
+</html>

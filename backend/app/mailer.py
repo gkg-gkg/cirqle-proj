@@ -177,6 +177,35 @@ def send_waitlist_welcome(to: str, first_name: str) -> bool:
     return send_email(to, "You're on the Cirqle waitlist", text, html)
 
 
+def send_merchant_waitlist_welcome(to: str, name: str, brand_name: str) -> bool:
+    """Confirms a join-brands.html sign-up. No button: there's nothing to do yet."""
+    name = name or "there"
+    safe, safe_brand = html_escape(name), html_escape(brand_name)   # public form input
+    text = (f"Hi {name},\n\n"
+            f"Thanks for signing up. {brand_name} is on the Cirqle brand waitlist.\n\n"
+            f"Cirqle turns happy customers into new sales: they share your brand "
+            f"with their friends and get cashback for it. We'll be in touch "
+            f"soon about bringing {brand_name} on board.\n\n"
+            f"The Cirqle team\n\n"
+            f"If you didn't sign up, you can ignore this email.")
+    html = f"""\
+<div style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;
+            max-width:480px;margin:0 auto;padding:32px 24px;color:#1a1a1a">
+  <div style="font-size:20px;font-weight:600;letter-spacing:-0.02em">Cirqle</div>
+  <h1 style="font-size:22px;font-weight:600;margin:28px 0 12px">You're on the waitlist</h1>
+  <p style="font-size:15px;line-height:1.6;color:#444;margin:0 0 16px">
+    Hi {safe}, thanks for signing up. {safe_brand} is on the Cirqle brand waitlist.</p>
+  <p style="font-size:15px;line-height:1.6;color:#444;margin:0">
+    Cirqle turns happy customers into new sales: they share your brand with
+    their friends and get cashback for it. We'll be in touch soon about
+    bringing {safe_brand} on board.</p>
+  <p style="font-size:13px;line-height:1.6;color:#888;margin:28px 0 0;
+            border-top:1px solid #eee;padding-top:20px">
+    If you didn't sign up, you can ignore this email.</p>
+</div>"""
+    return send_email(to, "You're on the Cirqle brand waitlist", text, html)
+
+
 def send_merchant_invite(to: str, business_name: str, token: str) -> bool:
     """Sent when an admin creates a merchant login. The link is the ONLY way in
     — no password is generated, so nothing has to be relayed by hand."""

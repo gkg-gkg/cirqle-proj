@@ -565,6 +565,22 @@
       </div>
     </div>
 
+    <!-- MERCHANT WAITLIST (join-brands.html: standalone page, not linked from the site) -->
+    <div class="card pad" id="secMerchantWaitlist" style="margin-top:22px">
+      <h2>Merchant waitlist (<span id="mwlCount">0</span>)</h2>
+      <p class="muted" style="margin-top:-8px">Brand sign-ups from <a href="join-brands" target="_blank" rel="noopener">cirqle.co.uk/join-brands</a>, newest first. That page isn't linked from the site, so brands only reach it from the link or QR code.</p>
+      <div class="table-tools">
+        <input id="mwlSearch" type="search" placeholder="Search brand, name or email…" />
+        <button class="btn mini" type="button" id="mwlCsv">Export CSV</button>
+      </div>
+      <div class="table-scroll">
+        <table class="atable">
+          <thead><tr><th>Brand</th><th>Name</th><th>Email</th><th>Joined</th></tr></thead>
+          <tbody id="mwlBody"><tr><td colspan="4" class="muted">Enter the admin key to load the merchant waitlist.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
     <!-- CAMPAIGN SUBMISSIONS -->
     <div class="card pad" id="secSubs" style="margin-top:22px">
       <h2>Campaign submissions (<span id="scount">0</span>)</h2>
@@ -2171,6 +2187,45 @@
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     });
 
+    // ── Merchant waitlist (join-brands.html) ──
+    let merchantWaitlist = [];
+    function visibleMerchantWaitlist() {
+      const q = $('mwlSearch').value.trim().toLowerCase();
+      return q ? merchantWaitlist.filter(w => (w.brandName + ' ' + w.name + ' ' + w.email).toLowerCase().includes(q)) : merchantWaitlist;
+    }
+    function renderMerchantWaitlist() {
+      const rows = visibleMerchantWaitlist();
+      $('mwlBody').innerHTML = rows.length
+        ? rows.map(w => `<tr><td>${esc(w.brandName)}</td><td>${esc(w.name)}</td><td>${esc(w.email)}</td>
+            <td>${fmtDate(w.createdAt)}</td></tr>`).join('')
+        : `<tr><td colspan="4" class="muted">${merchantWaitlist.length ? 'No matches.' : 'No brands have joined yet.'}</td></tr>`;
+    }
+    async function loadMerchantWaitlist() {
+      try {
+        const res = await fetch(`${API}/merchant-waitlist`, { headers: { 'X-Admin-Key': keyInput.value } });
+        if (!res.ok) throw new Error(res.status);
+        merchantWaitlist = await res.json();
+        $('mwlCount').textContent = merchantWaitlist.length;
+        renderMerchantWaitlist();
+      } catch (_) {
+        $('mwlBody').innerHTML = '<tr><td colspan="4" class="muted">Could not load the merchant waitlist.</td></tr>';
+      }
+    }
+    $('mwlSearch').addEventListener('input', renderMerchantWaitlist);
+    $('mwlCsv').addEventListener('click', () => {
+      const cell = v => { const t = String(v ?? ''); return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+      const csv = ['Brand,Name,Email,Joined (UTC)']
+        .concat(visibleMerchantWaitlist().map(w => [w.brandName, w.name, w.email, w.createdAt].map(cell).join(',')))
+        .join('\r\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
+      a.download = `cirqle-merchant-waitlist-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    });
+
     function loadAll() {
       loadPayouts();
       loadReferrals();
@@ -2179,6 +2234,7 @@
       loadReceipts();
       loadApps();
       loadWaitlist();
+      loadMerchantWaitlist();
       loadSubs();
       loadThreads();
       loadActivity();

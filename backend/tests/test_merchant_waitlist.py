@@ -1,0 +1,73 @@
+"""The merchant waitlist: public join (brand + name + email), admin-only list."""
+import pytest
+from sqlmodel import select
+
+from app.models import MerchantWaitlistSignup
+
+ADMIN = {"X-Admin-Key": "dev-admin-key"}
+BODY = {"brandName": " Northside Coffee ", "name": " Jane Doe ", "email": "Jane@Example.com"}
+
+
+@pytest.fixture(autouse=True)
+def admin_key(monkeypatch):
+    monkeypatch.setattr("app.routers.campaigns.ADMIN_KEY", "dev-admin-key")
+
+
+def test_join_stores_trimmed_fields_and_lowercased_email(client, session):
+    assert client.post("/merchant-waitlist", json=BODY).status_code == 201
+    w = session.exec(select(MerchantWaitlistSignup)).one()
+    assert (w.brand_name, w.name, w.email) == ("Northside Coffee", "Jane Doe", "jane@example.com")
+
+
+def test_joining_twice_is_a_silent_no_op(client, session):
+    assert client.post("/merchant-waitlist", json=BODY).status_code == 201
+    again = {**BODY, "email": "JANE@example.com"}
+    assert client.post("/merchant-waitlist", json=again).status_code == 201
+    assert len(session.exec(select(MerchantWaitlistSignup)).all()) == 1
+
+
+@pytest.mark.parametrize("body", [
+    {**BODY, "brandName": "  "},
+    {**BODY, "name": "  "},
+    {**BODY, "email": "not-an-email"},
+    {"name": "Jane", "email": "jane@example.com"},
+])
+def test_join_rejects_bad_input(client, body):
+    assert client.post("/merchant-waitlist", json=body).status_code == 422
+
+
+def test_list_is_admin_only_and_newest_first(client):
+    client.post("/merchant-waitlist", json={"brandName": "A Co", "name": "A", "email": "a@x.com"})
+    client.post("/merchant-waitlist", json={"brandName": "B Co", "name": "B", "email": "b@x.com"})
+    assert client.get("/merchant-waitlist").status_code == 401
+    rows = client.get("/merchant-waitlist", headers=ADMIN).json()
+    assert [r["brandName"] for r in rows] == ["B Co", "A Co"]
+    assert set(rows[0]) == {"id", "brandName", "name", "email", "createdAt"}
+
+
+@pytest.fixture()
+def sent(monkeypatch):
+    box = []
+    import app.mailer as mailer
+    monkeypatch.setattr(mailer, "send_email",
+                        lambda to, subject, text, html="": box.append(
+                            {"to": to, "subject": subject, "text": text, "html": html}) or True)
+    return box
+
+
+def test_new_signup_gets_one_confirmation_email(client, sent):
+    client.post("/merchant-waitlist", json=BODY)
+    client.post("/merchant-waitlist", json=BODY)       # repeat: no second email
+    assert len(sent) == 1
+    assert sent[0]["to"] == "jane@example.com"
+    assert sent[0]["subject"] == "You're on the Cirqle brand waitlist"
+    assert sent[0]["text"].startswith("Hi Jane Doe,")
+    assert "Northside Coffee is on the Cirqle brand waitlist" in sent[0]["text"]
+
+
+def test_confirmation_email_escapes_name_and_brand_in_html(client, sent):
+    client.post("/merchant-waitlist",
+                json={"brandName": "<i>Co</i>", "name": "<b>Jo</b>", "email": "jo@x.com"})
+    html = sent[0]["html"]
+    assert "<b>Jo</b>" not in html and "&lt;b&gt;Jo&lt;/b&gt;" in html
+    assert "<i>Co</i>" not in html and "&lt;i&gt;Co&lt;/i&gt;" in html

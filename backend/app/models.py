@@ -250,6 +250,20 @@ class WaitlistSignup(SQLModel, table=True):
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 
+class MerchantWaitlistSignup(SQLModel, table=True):
+    """A brand that joined the merchant waitlist on join-brands.html.
+
+    The brand-side twin of WaitlistSignup: brand name + contact name + email,
+    same rules (standalone page, read on admin.html, emails lowercased and
+    unique so signing up twice is a no-op).
+    """
+    id: Optional[int] = Field(default=None, primary_key=True)
+    brand_name: str
+    name: str
+    email: str = Field(index=True, unique=True)
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+
+
 class Receipt(SQLModel, table=True):
     """A cashback claim: a receipt a user uploaded for a deal (Phase 4 + 5).
 
@@ -1059,6 +1073,22 @@ class WaitlistOut(BaseModel):
     """One waitlist row as the admin page renders it."""
     id: int
     firstName: str
+    email: str
+    createdAt: datetime
+
+
+class MerchantWaitlistIn(BaseModel):
+    """What join-brands.html sends."""
+    brandName: str
+    name: str
+    email: EmailStr
+
+
+class MerchantWaitlistOut(BaseModel):
+    """One merchant waitlist row as the admin page renders it."""
+    id: int
+    brandName: str
+    name: str
     email: str
     createdAt: datetime
 
