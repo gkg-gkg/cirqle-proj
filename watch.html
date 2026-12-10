@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#FFFFFF" />
+  <!-- QR-code landing page for the brand video. Nothing on the site links
+       here, and search engines are told to skip it. -->
+  <meta name="robots" content="noindex" />
+  <link rel="icon" href="/favicon.ico" sizes="48x48" />
+  <link rel="icon" type="image/png" href="/assets/favicon.png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <title>Watch - Cirqle for brands</title>
+  <meta name="description" content="Two minutes on how customers bring you new sales, and how every receipt gets checked." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Cirqle" />
+  <meta property="og:url" content="https://cirqle.co.uk/watch" />
+  <meta property="og:title" content="See how Cirqle works for your brand" />
+  <meta property="og:description" content="Two minutes on how customers bring you new sales, and how every receipt gets checked." />
+  <meta property="og:image" content="https://cirqle.co.uk/assets/og/cirqle-og-for-brands.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Cirqle logo with a For brands badge" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://cirqle.co.uk/assets/og/cirqle-og-for-brands.png" />
+  <link rel="stylesheet" href="/assets/cirqle.css?v=23" />
+  <link rel="stylesheet" href="/assets/video.css?v=1" />
+  <style>
+    .watch { min-height: 100svh; display: flex; flex-direction: column; justify-content: center;
+      max-width: 1040px; margin: 0 auto; padding: 32px clamp(16px, 4vw, 44px); }
+    .watch .logo { align-self: center; margin-bottom: 24px; }
+    .watch-head { text-align: center; margin-bottom: 26px; }
+    .watch-head h1 { font-family: var(--font-display); font-weight: 800; letter-spacing: -.03em;
+      font-size: clamp(1.5rem, 3.4vw, 2.3rem); margin: 0; }
+    .watch-head p { color: var(--ink-soft); margin: 10px 0 0; }
+  </style>
+</head>
+<body>
+  <main class="watch">
+    <span class="logo">cirqle <span class="logo-tag">for brands</span></span>
+    <div class="watch-head">
+      <h1>See how it works for your brand.</h1>
+      <p>Two minutes on how customers bring you new sales, and how every receipt gets checked.</p>
+    </div>
+    <figure class="vid">
+      <div class="vid-frame">
+        <video src="/assets/video/cirqle-merchant-ad.mp4" poster="/assets/video/cirqle-merchant-ad-poster.jpg" preload="metadata" playsinline></video>
+        <button class="vid-play" type="button" aria-label="Play the Cirqle video for brands, 2 minutes 7 seconds"><span class="vid-play-ico"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg></span></button>
+        <span class="vid-len" aria-hidden="true">2:07</span>
+      </div>
+      <figcaption class="vid-cap">Illustrative demo. The shop and customers shown are examples.</figcaption>
+    </figure>
+  </main>
+  <script src="/assets/video.js?v=1"></script>
+  <script src="/assets/pageview.js?v=1"></script>
+</body>
+</html>
