@@ -154,6 +154,17 @@ def money2(v):
     return f'£{v:,.2f}'
 
 
+def pence(v):
+    """75p rather than £0.75 for amounts under a pound."""
+    return f'{round(v * 100)}p' if v < 1 else money2(v)
+
+
+# The rewards every demo shows (mirror backend/app/rewards.py defaults and
+# payments.PLATFORM_FEE_RATE): 20% cashback, referral bonuses of the friend's
+# purchase at 5% to the referrer and 15% to the friend, and Cirqle's 12.5% fee.
+CASHBACK, REFERRER, REFEREE, FEE = 0.20, 0.05, 0.15, 0.125
+
+
 def slugify(name):
     s = unicodedata.normalize('NFKD', name).encode('ascii', 'ignore').decode()
     s = s.lower().replace('&', 'and').replace("'", '')
@@ -170,8 +181,11 @@ def render(master, b, k, story):
     t = master
     name, up = e(b['name']), e(b['name'].upper())
     spend = b['spend']
-    gave = round(spend * 0.10 + 1.5, 2)
-    sales, cost = round(spend * 34, 2), round(spend * 34 * 0.10 + 11 * 1.5, 2)
+    # Maya's cashback, plus both sides of the referral on her friend's purchase.
+    gave = round(spend * (CASHBACK + REFERRER + REFEREE), 2)
+    # A month: 34 sales with cashback, 11 of them referred — plus the fee.
+    sales = round(spend * 34, 2)
+    cost = round((spend * 34 * CASHBACK + 11 * spend * (REFERRER + REFEREE)) * (1 + FEE), 2)
     handle = b['handle']
     tag_sticker = e(handle) if handle else '📍 ' + name
 
@@ -212,16 +226,20 @@ def render(master, b, k, story):
         ("That's up to you. Your existing offers, like your student cut, can stay as they are.",
          f"That's up to you. Your existing offers, like your {e(b['offer'])}, can stay as they are." if b['offer']
          else "That's up to you. Any offers you run now can stay as they are.", None),
-        ('£30 in sales. You gave £3,', f'{money(spend * 2)} in sales. You gave {money(gave)},', None),
+        ('£30 in sales. You gave £6,', f'{money(spend * 2)} in sales. You gave {money(gave)},', None),
+        ('From your referral budget: 75p to Maya, £2.25 to her friend.',
+         f'From your referral budget: {pence(spend * REFERRER)} to Maya, '
+         f'{pence(spend * REFEREE)} to her friend.', 1),
+        # Before the generic £15 swaps below — '£151.88' starts with '£15'.
+        ('£151.88', money2(cost), None),
         ('£15.00', money2(spend), None),
         ('£15', money(spend), None),
         ('£510', money(sales), None),
-        ('£67.50', money2(cost), None),
         ('data-to="510"', f'data-to="{sales:g}"', None),
-        ('data-to="67.5"', f'data-to="{cost:g}"', None),
+        ('data-to="151.88"', f'data-to="{cost:g}"', None),
         ('{ sales: 15,', f'{{ sales: {spend:g},', None),
         ('{ sales: 30,', f'{{ sales: {spend * 2:g},', None),
-        ('gave: 3 }', f'gave: {gave:g} }}', None),
+        ('gave: 6 }', f'gave: {gave:g} }}', None),
     ]
     if b['followers'] >= BIG_IG:
         R.append(('<details><summary>My Instagram is quite small. Does that matter?</summary><p>No. Customers share you with their own friends, on Instagram or in-person, so you reach people who don\'t follow you yet.</p></details>',

@@ -720,7 +720,7 @@
       .calc-range::-moz-range-thumb { width: 19px; height: 19px; }
       .calc-more { margin-top: 11px; padding-top: 11px; }
       .calc-more .btn { font-size: .88rem; padding: 10px 20px; }
-      /* The £1-per-friend fact is already in the intro line above. */
+      /* The per-friend fact is already in the intro line above. */
       .calc-card .calc-note { display: none; }
     }
     @media (max-width: 600px) {
@@ -1239,7 +1239,7 @@
     <div class="section-inner calc-grid">
       <div>
         <h2 class="h-display reveal reveal-delay-1">How much could<br><span class="hl">you earn?</span></h2>
-        <p class="h-sub reveal reveal-delay-2">A rough yearly estimate using example rates: cashback on what you post about, plus a &pound;1 referral bonus for each friend who buys.</p>
+        <p class="h-sub reveal reveal-delay-2">A rough yearly estimate using example rates: cashback on what you post about, plus a 5% referral bonus on each friend&rsquo;s first purchase.</p>
         <div class="calc-out reveal reveal-delay-3" style="margin-top:clamp(14px,3vw,28px)">
           <div class="calc-out-label">Estimated earnings a year</div>
           <div class="calc-out-val" id="calcOut">-</div>
@@ -1266,7 +1266,7 @@
         <div class="calc-row" style="margin-bottom:0">
           <div class="calc-label"><span>Friends you've referred <em>a month</em></span><b id="calcRefsLabel">3</b></div>
           <input type="range" class="calc-range" id="calcRefs" min="0" max="100" step="1" value="3" aria-label="Friends you've referred a month">
-          <p class="calc-note" style="margin-top:8px">&pound;1 referral bonus per friend, paid once their first receipt is approved.</p>
+          <p class="calc-note" style="margin-top:8px">5% of each friend&rsquo;s first purchase, paid once their receipt is approved.</p>
         </div>
         <div class="calc-more">
           <a href="how-it-works" class="btn btn-lg btn-lime">How it works &rarr;</a>
@@ -1647,10 +1647,10 @@
     // only the purchases you share count, and rates vary across the deals in
     // a category — so this reports a range, from the category's lowest published
     // rate to its average, rather than one confident-looking number. Referrals get
-    // the same treatment: what one pays is set per campaign now (the API's
-    // referralRewardReferrer, floor 50p), so a category holding a £1 deal and a £4
-    // one genuinely spans that rather than collapsing to one figure. Only the
-    // referrer's side counts — the referee's share is theirs, not yours.
+    // the same treatment: the referrer's share is set per campaign (the API's
+    // referralPctReferrer, 5% by default) and is a % of the friend's first
+    // purchase, which we take to be about what you spend. Only the referrer's
+    // side counts — the referee's share is theirs, not yours.
     function buildCalculator(deals) {
       var cats = {};
       deals.forEach(function (d) {
@@ -1658,7 +1658,7 @@
         if (!c || !d.rate) return;
         var e = cats[c] || (cats[c] = { rates: [], refs: [] });
         e.rates.push(d.rate);
-        if (d.referralsEnabled && d.referralRewardReferrer) e.refs.push(d.referralRewardReferrer);
+        if (d.referralsEnabled && d.referralPctReferrer) e.refs.push(d.referralPctReferrer);
       });
       var names = Object.keys(cats).sort();
       if (!names.length) throw new Error('no categories');
@@ -1696,8 +1696,8 @@
         var n = +refs.value;
         var s = stats(active);
         var eligible = v * 12 * postRate;          // £ a year actually claimed on
-        var bonusLo = n * 12 * s.ref.lo;           // £ a year, from n referrals a month
-        var bonusHi = n * 12 * s.ref.hi;
+        var bonusLo = n * 12 * v * s.ref.lo / 100; // £ a year, from n referrals a month
+        var bonusHi = n * 12 * v * s.ref.hi / 100;
         var lo = Math.round(eligible * s.rate.lo / 100 + bonusLo);
         var hi = Math.round(eligible * s.rate.hi / 100 + bonusHi);
         spendLabel.textContent = '£' + v;

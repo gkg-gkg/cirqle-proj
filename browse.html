@@ -512,10 +512,9 @@
       el._stores = c.stores || [];   // [{name, postcode, lat, lng}] — see "Location" below
       // Chips: claims · referral bonus (only on deals the brand has actually
       // opted into — referralsEnabled, not shown at all otherwise). The
-      // amount is per campaign now (referralRewardReferrer — a merchant sets
-      // their own, floor of 50p), not the site-wide £1 it used to be
-      // everywhere, so it's read straight off this deal rather than a shared
-      // constant. End date lives in a badge over the image instead of a chip.
+      // referrer's share is per campaign (referralPctReferrer, 5% by default),
+      // so it's read straight off this deal rather than a shared constant.
+      // End date lives in a badge over the image instead of a chip.
       const expiryTxt = shortExpiry(c.expiry);
       // Badge over the image now, not a chip in the meta row — see the CSS
       // note on .ending-badge for why.
@@ -523,7 +522,7 @@
       // Cashback and the friend bonus sit side by side at equal weight. Deals
       // with no bonus keep the slot, so every tile in a row has the same shape.
       const friendVal = c.referralsEnabled
-        ? '£' + Number(c.referralRewardReferrer || 1).toFixed(2).replace(/\.00$/, '') : '–';
+        ? Number(c.referralPctReferrer).toFixed(1).replace(/\.0$/, '') + '%' : '–';
       el.innerHTML = `
         <div class="card-image">
           ${thumb}

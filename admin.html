@@ -494,7 +494,7 @@
     <!-- REFERRAL BONUSES -->
     <div class="card pad" id="secReferrals" style="margin-top:22px">
       <h2>Referral bonuses (<span id="refCount">0</span>)</h2>
-      <p class="muted" style="margin-top:-8px">A member who posts about a deal earns <strong>£1</strong> when someone buys through their post, and that buyer earns <strong>50p</strong>. Both are paid by the brand, from its referral wallet, once the buyer's claim clears. Cancelling undoes both sides and returns the money to the brand - a bonus already withdrawn can't be taken back.</p>
+      <p class="muted" style="margin-top:-8px">A member who posts about a deal earns <strong>5%</strong> of a friend&rsquo;s first purchase with that brand, and the friend earns <strong>15%</strong> (the brand can change both). Both are paid by the brand, from its referral wallet, once the buyer's claim clears. Cancelling undoes both sides and returns the money to the brand - a bonus already withdrawn can't be taken back.</p>
       <div class="rfilter">
         <button class="btn mini" data-reff="available">Paid</button>
         <button class="btn mini" data-reff="waiting">Waiting</button>
@@ -948,10 +948,19 @@
             ? `<div class="rcheck ${note[0]}"><span class="score">tag</span> ${esc(note[1])}</div>`
             : '';
           let actions = '';
+          // Cashback is a share of the receipt total, so a post claim can't be
+          // approved until there is one. The reader fills it in when it can;
+          // otherwise (or if it misread) the admin types it here.
+          const needsTotal = r.claimKind === 'post' && r.basketTotal == null;
+          const total = r.claimKind !== 'post' ? ''
+            : `<div class="rcheck ${needsTotal ? 'warn' : ''}"><span class="score">total</span> ${
+                needsTotal ? 'Not read yet - set it before approving' : '£' + Number(r.basketTotal).toFixed(2) + ' on the receipt'}</div>`;
+          if (r.status === 'pending' || r.status === 'verified')
+            actions += `<button class="btn mini" data-total="${r.id}">${needsTotal ? 'Set total' : 'Edit total'}</button>`;
           if (r.status === 'pending')
-            actions = `<button class="btn mini" data-verify="${r.id}">Verify</button><button class="btn mini btn-pink" data-reject="${r.id}">Reject</button>`;
+            actions += `<button class="btn mini" data-verify="${r.id}">Verify</button><button class="btn mini btn-pink" data-reject="${r.id}">Reject</button>`;
           else if (r.status === 'verified')
-            actions = `<button class="btn mini btn-pink" data-reject="${r.id}">Reject</button>`;
+            actions += `<button class="btn mini btn-pink" data-reject="${r.id}">Reject</button>`;
           // A check fails for ordinary reasons (a transient AWS error, a format
           // Textract won't read), so offer a retry rather than a dead end.
           if (r.checkStatus === 'error')
@@ -966,12 +975,14 @@
             <div class="clist-main">
               <div class="clist-title">${esc(r.brand) || '-'} · £${Number(r.amount).toFixed(2)} <span class="rbadge ${esc(r.status)}">${esc(r.status)}</span></div>
               <div class="clist-sub">${esc(r.userName)} · ${esc(r.userEmail)}</div>
+              ${total}
               ${tag}
               ${check}
             </div>
             <div class="clist-actions">${actions}</div>`;
           const v = row.querySelector('[data-verify]'); if (v) v.addEventListener('click', () => setReceipt(r.id, 'verify'));
           const j = row.querySelector('[data-reject]'); if (j) j.addEventListener('click', () => setReceipt(r.id, 'reject'));
+          const t = row.querySelector('[data-total]'); if (t) t.addEventListener('click', () => setTotal(r));
           const rc = row.querySelector('[data-recheck]');
           if (rc) rc.addEventListener('click', async () => {
             rc.disabled = true; rc.textContent = 'Re-checking…';
@@ -1017,6 +1028,21 @@
       } catch (e) {
         box.hidden = true;
       }
+    }
+    async function setTotal(r) {
+      const raw = window.prompt(`Receipt total in £ for claim #${r.id} (${r.brand || 'no brand'}):`,
+                                r.basketTotal != null ? Number(r.basketTotal).toFixed(2) : '');
+      if (raw === null) return;
+      const total = parseFloat(String(raw).replace(/[£,\s]/g, ''));
+      if (!(total > 0)) { window.alert('Enter a total above £0.'); return; }
+      const res = await fetch(`${API}/receipts/${r.id}/total`, {
+        method: 'POST', headers: { 'X-Admin-Key': keyInput.value, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ total }) });
+      if (!res.ok) {
+        const b = await res.json().catch(() => ({}));
+        window.alert(b.detail || `Could not save the total (${res.status}).`);
+      }
+      loadReceipts();
     }
     async function setReceipt(id, action) {
       const res = await fetch(`${API}/receipts/${id}/${action}`, { method: 'POST', headers: { 'X-Admin-Key': keyInput.value } });
@@ -2080,7 +2106,7 @@
     }
 
     // ── Referral bonuses ──
-    // One row per side, so a referral shows as two lines: the £1 and the 50p.
+    // One row per side, so a referral shows as two lines: referrer and friend.
     let refFilter = '';
     async function loadReferrals() {
       const list = $('refList');

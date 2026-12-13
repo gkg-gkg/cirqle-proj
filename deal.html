@@ -181,7 +181,7 @@
         </div>
 
         <button class="btn btn-lg btn-lime shop-big-btn" id="shopBtn" onclick="handleShop()">Shop &amp; earn</button>
-        <p class="action-note">Opens the brand&rsquo;s site in a new tab. Shop as normal, then share to unlock your cashback.</p>
+        <p class="action-note" id="actionNote">Opens the brand&rsquo;s site in a new tab. Shop as normal, then share to unlock your cashback.</p>
       </div>
     </div>
 
@@ -288,16 +288,23 @@
       document.getElementById('expiry').innerHTML = `<i class="ico ico-clock"></i>` + esc(
         /ongoing/i.test(c.expiry) ? 'Ongoing' : /members/i.test(c.expiry) ? c.expiry : `Ends ${c.expiry}`);
 
+      // The brand has paid out its plan's monthly cashback limit: say so before
+      // anyone shops, rather than at the receipt upload.
+      if (c.paused) {
+        document.getElementById('actionNote').textContent =
+          `${c.brand} has reached its cashback limit for this month. New receipts open again on the 1st.`;
+      }
+
       // The two ways to earn, at equal weight.
       document.getElementById('rateVal').textContent = c.rate + '%';
       document.getElementById('earnDesc').innerHTML = c.earn && c.spendDesc
         ? `<b>${esc(c.earn)}</b> ${esc(c.spendDesc)}, when you share it on Instagram`
         : 'When you buy and share it on Instagram';
-      const money = v => '£' + Number(v).toFixed(2).replace(/\.00$/, '');
+      const pct = v => Number(v).toFixed(1).replace(/\.0$/, '') + '%';
       if (c.referralsEnabled) {
-        document.getElementById('friendVal').textContent = money(c.referralRewardReferrer || 1);
+        document.getElementById('friendVal').textContent = pct(c.referralPctReferrer);
         document.getElementById('friendDesc').innerHTML =
-          `When a friend buys after you tell them. <b>They get ${money(c.referralRewardReferee || 0.5)}</b> too`;
+          `Of what a friend spends after you tell them. <b>They get ${pct(c.referralPctReferee)}</b> too`;
       } else {
         document.getElementById('friendWay').classList.add('off');
         document.getElementById('friendVal').textContent = '–';

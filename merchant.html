@@ -718,7 +718,7 @@
     <div class="pane hidden" id="paneReferrals">
       <div class="pane-head">
         <div class="panel-title">Referrals</div>
-        <div class="panel-sub">Members whose posts led other members to buy and upload a receipt. Where a deal has referral bonuses switched on, each of these pays £1 to the poster and 50p to the buyer from your referral wallet - see the Referrals column on your campaigns table.</div>
+        <div class="panel-sub">Members whose posts led other members to buy and upload a receipt. Where a deal has referral bonuses switched on, each of these pays the poster and the buyer a share of the buyer's first purchase from your referral wallet - see the Referrals column on your campaigns table.</div>
       </div>
 
       <div class="stats-row headline">
@@ -842,12 +842,12 @@
       <!-- No plan yet: choose one (this is where the card is first collected) -->
       <div class="card pad plan-picker hidden" id="planPicker">
         <div class="panel-title" id="planPickerTitle">Choose your membership</div>
-        <div class="panel-sub" id="planPickerSub">Every plan includes a monthly allowance of fee-free cashback credit. You'll enter your card securely on Stripe.</div>
+        <div class="panel-sub" id="planPickerSub">Each plan sets how much you can pay out in rewards each month. You'll enter your card securely on Stripe.</div>
         <div class="plans-grid" id="mPlansGrid"><p class="muted">Loading plans…</p></div>
         <p class="muted" id="mPlansNote" style="margin-top:14px"></p>
       </div>
 
-      <!-- On a plan: current tier, allowance used, card management -->
+      <!-- On a plan: current tier, this month's rewards against the cap, card management -->
       <div class="card pad plan-summary hidden" id="planSummary">
         <div class="plan-sum-top">
           <div>
@@ -863,7 +863,7 @@
         </div>
         <div class="allow-wrap">
           <div class="allow-head">
-            <span>Fee-free credit this month</span>
+            <span>Rewards paid this month</span>
             <span id="allowText">£0 of £0 used</span>
           </div>
           <div class="allow-bar"><span id="allowFill"></span></div>
@@ -894,13 +894,13 @@
           <div class="stat-label">Referral wallet</div>
           <div class="balance-num">£<span id="bRefBalance">0.00</span></div>
           <button type="button" class="btn btn-lime" id="addReferralBtn" onclick="openTopup('referral')">Add referral credit</button>
-          <div class="balance-note">Funds the referral bonus paid when a member refers someone to one of your deals - £1 to them, 50p to the person they referred. Kept separate from your cashback balance: if this runs out, no bonuses are paid.</div>
+          <div class="balance-note">Funds the referral bonuses paid when a member refers a friend to one of your deals - a share of the friend's first purchase to each of them, plus Cirqle's fee. Kept separate from your cashback balance: if this runs out, no bonuses are paid.</div>
           <div class="alert-bar wallet-low" id="refWalletLow" hidden></div>
         </div>
         <div class="bill-tiles">
           <div class="card stat-card"><div class="stat-label">Topped up</div><div class="stat-val">£<span id="bRefTopped">0.00</span></div></div>
-          <div class="card card-lime stat-card"><div class="stat-label">Bonuses paid</div><div class="stat-val">£<span id="bRefPaid">0.00</span></div></div>
-          <div class="card stat-card"><div class="stat-label">Referrals left</div><div class="stat-val"><span id="bRefLeft">0</span></div></div>
+          <div class="card card-lime stat-card"><div class="stat-label">Paid out, with fees</div><div class="stat-val">£<span id="bRefPaid">0.00</span></div></div>
+          <div class="card stat-card" title="Estimated for a £40 purchase at 15% + 5%, plus Cirqle's fee"><div class="stat-label">Referrals left (est.)</div><div class="stat-val"><span id="bRefLeft">0</span></div></div>
         </div>
       </div>
 
@@ -955,13 +955,13 @@
       <div class="modal-sub" id="rewardSub">Set what each side gets paid when a referral leads to an approved receipt.</div>
       <div id="rewardFieldsWrap">
         <div class="field">
-          <label for="rewardReferrer" id="rewardReferrerLabel">Referrer reward (£)</label>
-          <input id="rewardReferrer" type="number" min="0.5" step="0.5" placeholder="1.00" />
+          <label for="rewardReferrer" id="rewardReferrerLabel">Customer who told them (%)</label>
+          <input id="rewardReferrer" type="number" min="0" step="0.5" placeholder="5" />
           <div class="topup-chips" id="rewardReferrerChips"></div>
         </div>
         <div class="field" id="rewardRefereeField">
-          <label for="rewardReferee">Referee reward (£)</label>
-          <input id="rewardReferee" type="number" min="0.5" step="0.5" placeholder="1.00" />
+          <label for="rewardReferee">Friend who bought (%)</label>
+          <input id="rewardReferee" type="number" min="0" max="50" step="0.5" placeholder="15" />
           <div class="topup-chips" id="rewardRefereeChips"></div>
         </div>
       </div>
@@ -1040,9 +1040,20 @@
           </div>
           <div class="field">
             <label for="cRate">Cashback rate (%) *</label>
-            <input id="cRate" type="number" step="0.1" min="0" required placeholder="10" />
+            <input id="cRate" type="number" step="0.1" min="1" max="100" required value="20" />
           </div>
         </div>
+        <div class="row2">
+          <div class="field">
+            <label for="cRefFriend">Referral bonus to the friend (%)</label>
+            <input id="cRefFriend" type="number" step="0.5" min="0" max="50" value="15" />
+          </div>
+          <div class="field">
+            <label for="cRefReferrer">Referral bonus to the referrer (%)</label>
+            <input id="cRefReferrer" type="number" step="0.5" min="0" max="50" value="5" />
+          </div>
+        </div>
+        <p class="muted" style="margin:-4px 0 12px">Both are a share of the friend&rsquo;s first purchase with you. Set both to 0 for no referral bonuses. Cirqle adds 12.5% on top of every reward paid.</p>
         <div class="row2">
           <div class="field">
             <label for="cEarn">Example earn</label>
@@ -1502,11 +1513,11 @@
            <td class="num">
              <button type="button" class="ref-toggle${d.referralsEnabled ? ' on' : ''}"
                      data-deal="${d.campaignId}" data-on="${d.referralsEnabled ? '1' : '0'}"
-                     data-referrer="${d.referralRewardReferrer}" data-referee="${d.referralRewardReferee}"
-                     title="${d.referralsEnabled ? `Referral bonuses are on - £${fmtMoney(d.referralRewardReferrer)} to the referrer, £${fmtMoney(d.referralRewardReferee)} to the referee` : 'Referral bonuses are off for this deal'}">
+                     data-referrer="${d.referralPctReferrer}" data-referee="${d.referralPctReferee}"
+                     title="${d.referralsEnabled ? `Referral bonuses are on - ${fmtPct(d.referralPctReferee)} of the friend's first purchase to the friend, ${fmtPct(d.referralPctReferrer)} to the customer who told them` : 'Referral bonuses are off for this deal'}">
                ${d.referralsEnabled ? 'On' : 'Off'}
              </button>
-             ${d.referralsEnabled ? `<div class="ref-paid">£${fmtMoney(d.referralRewardReferrer)} / £${fmtMoney(d.referralRewardReferee)} each</div>` : ''}
+             ${d.referralsEnabled ? `<div class="ref-paid">${fmtPct(d.referralPctReferee)} friend / ${fmtPct(d.referralPctReferrer)} referrer</div>` : ''}
              ${d.referralsPaid > 0 ? `<div class="ref-paid">£${fmtMoney(d.referralsPaid)} paid</div>` : ''}
            </td>
            <td class="num">
@@ -1526,15 +1537,17 @@
 
     // Referral bonuses and repeat visits are off per deal until the brand
     // switches them on. A shared modal confirms BOTH directions — turning on
-    // asks for the £ amount(s); turning off just confirms the change, since
+    // asks for the amount(s); turning off just confirms the change, since
     // the backend keeps whatever amounts were last set for next time.
-    const REWARD_PRESETS = [0.5, 1, 2, 3, 5, 10, 15, 20, 25];
-    function chipsHtml(inputId) {
-      return REWARD_PRESETS.map(v =>
-        `<div class="topup-chip" onclick="document.getElementById('${inputId}').value=${v}">£${v}</div>`).join('');
+    // Referral bonuses are a % of the friend's first purchase; a repeat visit
+    // is a flat £.
+    const PCT_PRESETS = [2.5, 5, 10, 15, 20, 25];
+    const VISIT_PRESETS = [0.5, 1, 2, 3, 5, 10];
+    function fmtPct(v) { return Number(v).toFixed(1).replace(/\.0$/, '') + '%'; }
+    function chipsHtml(inputId, presets, pct) {
+      return presets.map(v =>
+        `<div class="topup-chip" onclick="document.getElementById('${inputId}').value=${v}">${pct ? v + '%' : '£' + v}</div>`).join('');
     }
-    document.getElementById('rewardReferrerChips').innerHTML = chipsHtml('rewardReferrer');
-    document.getElementById('rewardRefereeChips').innerHTML = chipsHtml('rewardReferee');
 
     // Which deal/toggle/direction the open reward modal applies to.
     let rewardCtx = null;   // { btn, mode: 'referrals' | 'visits', turningOn: bool }
@@ -1546,12 +1559,15 @@
         document.getElementById('rewardTitle').textContent =
           turningOn ? 'Turn on referral bonuses' : 'Turn off referral bonuses?';
         document.getElementById('rewardSub').textContent = turningOn
-          ? 'Set what each side gets paid when a referral leads to an approved receipt. Minimum 50p each.'
+          ? "Each side gets a share of the friend's first purchase with you, paid once their receipt is approved. Cirqle's 12.5% fee is added on top."
           : "Shoppers won't earn new referral bonuses on this deal. The amounts you've set are kept for next time.";
-        document.getElementById('rewardReferrerLabel').textContent = 'Referrer reward (£)';
-        referrerInput.min = '0.5';
-        referrerInput.value = (Number(btn.dataset.referrer) || 1).toFixed(2);
-        document.getElementById('rewardReferee').value = (Number(btn.dataset.referee) || 1).toFixed(2);
+        document.getElementById('rewardReferrerLabel').textContent = 'Customer who told them (%)';
+        referrerInput.min = '0';
+        referrerInput.max = '50';
+        referrerInput.value = btn.dataset.referrer ?? 5;
+        document.getElementById('rewardReferee').value = btn.dataset.referee ?? 15;
+        document.getElementById('rewardReferrerChips').innerHTML = chipsHtml('rewardReferrer', PCT_PRESETS, true);
+        document.getElementById('rewardRefereeChips').innerHTML = chipsHtml('rewardReferee', PCT_PRESETS, true);
         document.getElementById('rewardRefereeField').classList.remove('hidden');
       } else {
         document.getElementById('rewardTitle').textContent =
@@ -1561,7 +1577,9 @@
           : "Shoppers won't be able to log new repeat visits on this deal. The amount you've set is kept for next time.";
         document.getElementById('rewardReferrerLabel').textContent = 'Visit reward (£)';
         referrerInput.min = '0';
+        referrerInput.removeAttribute('max');
         referrerInput.value = (Number(btn.dataset.earn) || 0).toFixed(2);
+        document.getElementById('rewardReferrerChips').innerHTML = chipsHtml('rewardReferrer', VISIT_PRESETS, false);
         document.getElementById('rewardRefereeField').classList.add('hidden');
       }
       document.getElementById('rewardFieldsWrap').classList.toggle('hidden', !turningOn);
@@ -1587,19 +1605,18 @@
       let referrer, referee = null;
       if (turningOn) {
         referrer = Number(document.getElementById('rewardReferrer').value);
-        const minReferrer = mode === 'referrals' ? 0.5 : 0;
-        if (!(referrer >= minReferrer)) {
-          err.textContent = mode === 'referrals' ? 'Enter an amount of at least 50p.' : 'Enter an amount of £0 or more.';
-          return;
-        }
         if (mode === 'referrals') {
           referee = Number(document.getElementById('rewardReferee').value);
-          if (!(referee >= 0.5)) { err.textContent = 'Enter an amount of at least 50p.'; return; }
+          const ok = v => v >= 0 && v <= 50;
+          if (!ok(referrer) || !ok(referee)) { err.textContent = 'Enter a share between 0% and 50%.'; return; }
+        } else if (!(referrer >= 0)) {
+          err.textContent = 'Enter an amount of £0 or more.';
+          return;
         }
       } else {
         // Turning off: no fields to read — send back what was already set.
-        referrer = mode === 'referrals' ? (Number(btn.dataset.referrer) || 1) : (Number(btn.dataset.earn) || 0);
-        referee = mode === 'referrals' ? (Number(btn.dataset.referee) || 1) : null;
+        referrer = mode === 'referrals' ? Number(btn.dataset.referrer) : (Number(btn.dataset.earn) || 0);
+        referee = mode === 'referrals' ? Number(btn.dataset.referee) : null;
       }
 
       const rewardBtn = document.getElementById('rewardBtn');
@@ -1609,7 +1626,7 @@
           ? `${API}/merchant/deals/${btn.dataset.deal}/referrals`
           : `${API}/merchant/deals/${btn.dataset.deal}/visits`;
         const body = mode === 'referrals'
-          ? { enabled: turningOn, referrerReward: referrer, refereeReward: referee }
+          ? { enabled: turningOn, referrerPct: referrer, refereePct: referee }
           : { enabled: turningOn, earn: referrer };
         const res = await fetch(url, {
           method: 'PATCH',
@@ -1625,7 +1642,7 @@
         const deal = await res.json();
         cirqleToast(mode === 'referrals'
           ? (deal.referralsEnabled
-              ? `Referral bonuses on - £${deal.referralRewardReferrer.toFixed(2)} / £${deal.referralRewardReferee.toFixed(2)}`
+              ? `Referral bonuses on - ${fmtPct(deal.referralPctReferee)} to the friend, ${fmtPct(deal.referralPctReferrer)} to the referrer`
               : 'Referral bonuses off for this deal')
           : (deal.visitsEnabled
               ? `Repeat visits on - £${deal.visitEarn.toFixed(2)} each`
@@ -1751,6 +1768,8 @@
         cardDesc:  document.getElementById('cDesc').value.trim(),
         category:  document.getElementById('cCategory').value,
         rate:      parseFloat(document.getElementById('cRate').value) || 0,
+        referralPctReferee:  parseFloat(document.getElementById('cRefFriend').value) || 0,
+        referralPctReferrer: parseFloat(document.getElementById('cRefReferrer').value) || 0,
         earn:      document.getElementById('cEarn').value.trim(),
         spendDesc: document.getElementById('cSpend').value.trim(),
         expiry:    document.getElementById('cExpiry').value.trim(),
@@ -2487,15 +2506,23 @@
         const portalBtn = document.getElementById('planPortalBtn');
         portalBtn.textContent = freeFounding ? 'Add a card' : 'Manage card & invoices';
         portalBtn.onclick = freeFounding ? () => subscribe(sub.tier, portalBtn) : openPortal;
-        const pct = sub.allowance ? Math.min(100, sub.allowanceUsed / sub.allowance * 100) : 0;
+        // The plan's cap on rewards (cashback + referral bonuses) this month.
+        // Scale has none, so the bar just reports what's been paid.
+        const pct = sub.cap ? Math.min(100, sub.capUsed / sub.cap * 100) : 0;
         const fill = document.getElementById('allowFill');
         fill.style.width = pct + '%';
         fill.classList.toggle('over', pct >= 100);
-        document.getElementById('allowText').textContent =
-          `${gbp(sub.allowanceUsed)} of ${gbp(sub.allowance)} used`;
-        document.getElementById('allowNote').textContent = sub.allowanceLeft > 0
-          ? `${gbp(sub.allowanceLeft)} of fee-free credit left this month.`
-          : 'Allowance used - further top-ups this month add a 10% platform fee.';
+        document.getElementById('allowText').textContent = sub.cap
+          ? `${gbp(sub.capUsed)} of ${gbp(sub.cap)}`
+          : `${gbp(sub.capUsed)} · no limit`;
+        const feeNote = sub.feeRate
+          ? `Cirqle adds ${Math.round(sub.feeRate * 1000) / 10}% on top of each reward.`
+          : 'No Cirqle fee during your founding year.';
+        document.getElementById('allowNote').textContent = sub.paused
+          ? `Limit reached - your deals are paused for new receipts until the 1st. Upgrade to reopen them now. ${feeNote}`
+          : sub.cap
+            ? `${gbp(Math.max(0, sub.cap - sub.capUsed))} left before your deals pause until the 1st. ${feeNote}`
+            : feeNote;
         if (!choosingPlan) return;
       }
 
@@ -2510,8 +2537,8 @@
       document.getElementById('planPickerTitle').textContent =
         sub.founding ? 'Choose your free founding plan' : 'Choose your membership';
       document.getElementById('planPickerSub').textContent = sub.founding
-        ? `As a founding brand, your membership is free until ${until} - no card needed. Top-ups that fund your cashback are paid as normal.`
-        : "Every plan includes a monthly allowance of fee-free cashback credit. You'll enter your card securely on Stripe.";
+        ? `As a founding brand, your membership and Cirqle's fee are free until ${until} - no card needed. Top-ups that fund your rewards are paid as normal.`
+        : "Each plan sets how much you can pay out in rewards each month. You'll enter your card securely on Stripe.";
       document.getElementById('mPlansGrid').innerHTML = plans.map(p => `
         <div class="mplan${p.id === sub.tier ? ' current' : ''}">
           ${sub.founding ? `<div class="mplan-trial">Free until ${until}</div>`
@@ -2519,14 +2546,15 @@
           <div class="mplan-name">${p.name}</div>
           <div class="mplan-price">${sub.founding ? `£0<s>${gbp(p.fee)}</s>` : gbp(p.fee)}</div>
           <div class="mplan-per">${sub.founding ? `then ${gbp(p.fee)} per month` : freeMonth ? 'per month after the free trial' : 'per month'}</div>
-          <div class="mplan-allow">Includes <strong>${gbp(p.allowance)}</strong> of fee-free cashback credit each month.</div>
+          <div class="mplan-allow">${p.cap ? `Up to <strong>${gbp(p.cap)}</strong> of rewards paid each month.` : '<strong>No limit</strong> on rewards paid each month.'}</div>
           <button type="button" class="btn btn-lime" data-sub="${p.id}"${p.id === sub.tier ? ' disabled' : ''}>${
             p.id === sub.tier ? 'Your plan' : sub.founding ? `Choose ${p.name} - free` : freeMonth ? 'Start free trial' : 'Choose ' + p.name}</button>
         </div>`).join('');
+      const feePct = Math.round((plans[0]?.feeRate || 0) * 1000) / 10;
       document.getElementById('mPlansNote').textContent = sub.founding
-        ? `Switch plan any time during your free year. Before ${until}, add a card to keep your plan - you won't be charged until then. Top up beyond your allowance and a ${Math.round((plans[0]?.feeRate || 0.1) * 100)}% platform fee is added.`
+        ? `Switch plan any time during your free year. Before ${until}, add a card to keep your plan - you won't be charged until then. After that, Cirqle adds ${feePct}% on top of each reward paid.`
         : (freeMonth ? `Your first ${trialDays} days are free - we take your card now and the first payment comes after that. ` : '') +
-          `Top up beyond your allowance and a ${Math.round((plans[0]?.feeRate || 0.1) * 100)}% platform fee is added. Cancel any time.`;
+          `Cirqle adds ${feePct}% on top of each reward paid. Reach your limit and your deals pause until the 1st. Cancel any time.`;
       document.querySelectorAll('[data-sub]').forEach(b =>
         b.addEventListener('click', () => sub.founding && !sub.trialing
           ? chooseFoundingPlan(b.dataset.sub, b) : subscribe(b.dataset.sub, b)));
@@ -2617,8 +2645,10 @@
       document.getElementById('bRefBalance').textContent = fmtMoney(ref.balance);
       document.getElementById('bRefTopped').textContent = fmtMoney(ref.toppedUp);
       document.getElementById('bRefPaid').textContent = fmtMoney(ref.spent);
-      // A referral costs £1.50 — £1 to the referrer, 50p to the person referred.
-      const referralsLeft = Math.floor(ref.balance / 1.5);
+      // An estimate: what a referral costs depends on the friend's purchase.
+      // On a £40 one at the default 15% + 5%, it's £8 plus Cirqle's fee.
+      const feeRate = b.subscription?.feeRate || 0;
+      const referralsLeft = Math.max(0, Math.floor(ref.balance / (8 * (1 + feeRate))));
       document.getElementById('bRefLeft').textContent = referralsLeft;
       // Say so before it runs out. An empty wallet stops paying bonuses
       // silently, and the merchant would otherwise only find out by looking.
@@ -2661,7 +2691,7 @@
       document.getElementById('topupTitle').textContent =
         referral ? 'Add referral credit' : 'Add credit';
       document.getElementById('topupSub').textContent = referral
-        ? "Top up your referral wallet - it funds the £1 bonus paid each time a member refers someone to your deals. You'll pay by card on our secure Stripe checkout."
+        ? "Top up your referral wallet - it funds the bonuses paid each time a member refers a friend to your deals. You'll pay by card on our secure Stripe checkout."
         : "Top up your prepaid balance. You'll be taken to our secure Stripe checkout to pay by card.";
       document.getElementById('topupErr').textContent = '';
       document.getElementById('topupAmount').value = '';
@@ -2670,8 +2700,8 @@
     }
 
     // Ask the server what a given top-up actually costs. Debounced so typing
-    // "250" doesn't fire three requests, and the server is the authority on the
-    // fee — the browser never computes money.
+    // "250" doesn't fire three requests, and the server is the authority on
+    // what's charged — the browser never computes money.
     let quoteTimer;
     async function refreshQuote() {
       const box = document.getElementById('quoteBox');
@@ -2683,9 +2713,7 @@
         const q = await res.json();
         box.innerHTML = `
           <div class="quote-row"><span>Credit added to your ${topupWallet === 'referral' ? 'referral wallet' : 'balance'}</span><span>${gbp(q.credit.toFixed(2))}</span></div>
-          ${q.fee > 0
-            ? `<div class="quote-row"><span>Platform fee (${Math.round(q.feeRate * 100)}% past your allowance)</span><span>${gbp(q.fee.toFixed(2))}</span></div>`
-            : `<div class="quote-row"><span>Within your fee-free allowance</span><span>No fee</span></div>`}
+          <div class="quote-row"><span>Cirqle's fee is added to each reward as it's paid, not here</span><span>No fee</span></div>
           <div class="quote-row total"><span>Your card is charged</span><span>${gbp(q.total.toFixed(2))}</span></div>`;
         box.classList.add('on');
       } catch (_) { box.classList.remove('on'); }
