@@ -196,6 +196,11 @@
     .half-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; margin-top: 22px; }
     .half-grid > .card { min-width: 0; }
     @media (max-width: 900px) { .half-grid { grid-template-columns: 1fr; } }
+    /* Page groups: Merchants, Members, Everything else. */
+    .group-head { margin-top: 44px; padding-top: 20px; border-top: 2px solid var(--line); }
+    .group-head h2 { font-size: 1.5rem; margin: 0; }
+    .group-head p { margin: 4px 0 0; }
+    .an-part[hidden] { display: none; }
     table.atable { width: 100%; border-collapse: collapse; font-size: .84rem; }
     table.atable th { text-align: left; font-size: .65rem; text-transform: uppercase; letter-spacing: .7px;
       color: var(--ink-soft); font-weight: 800; padding: 0 10px 9px; border-bottom: var(--bw) solid var(--line); white-space: nowrap; }
@@ -376,110 +381,11 @@
         <div id="fraudList" class="fraud-list"></div>
       </div>
 
-      <!-- per-company activity -->
-      <div class="card pad" style="margin-top:16px">
-        <div class="card-head">
-          <div>
-            <h2>Company activity (<span id="coCount">0</span> onboard)</h2>
-            <p class="muted" style="margin:3px 0 0">Every brand with a merchant login and what it has done. Click a column to sort.
-              <strong>Active</strong> = something happened in the last 7 days, <strong>quiet</strong> = in the last 30, <strong>dormant</strong> = longer ago.</p>
-          </div>
-        </div>
-        <div class="table-tools">
-          <input id="coSearch" type="search" placeholder="Search company or email…" />
-          <button class="btn mini" type="button" id="coCsv">Export CSV</button>
-          <span class="muted" id="coNote" style="margin:0"></span>
-        </div>
-        <div class="table-scroll vscroll">
-          <table class="atable" id="coTable">
-            <thead>
-              <tr>
-                <th data-sort="name">Company</th>
-                <th data-sort="status">Status</th>
-                <th class="num" data-sort="deals">Deals</th>
-                <th class="num" data-sort="views">Views</th>
-                <th class="num" data-sort="clicks">Clicks</th>
-                <th class="num" data-sort="claims">Claims</th>
-                <th class="num" data-sort="conversion">Conv.</th>
-                <th class="num" data-sort="cashbackGiven">Cashback</th>
-                <th class="num" data-sort="pendingCashback">Pending</th>
-                <th class="num" data-sort="balance">Balance</th>
-                <th class="num" data-sort="shortfall">Shortfall</th>
-                <th data-sort="lastActiveAt">Last active</th>
-                <th>30-day activity</th>
-              </tr>
-            </thead>
-            <tbody id="coBody"></tbody>
-          </table>
-        </div>
-      </div>
 
-      <!-- member ledgers -->
-      <div class="card pad" style="margin-top:16px">
-        <div class="card-head">
-          <div>
-            <h2>Members (<span id="memCount">0</span>)</h2>
-            <p class="muted" style="margin:3px 0 0">Top earners first. <strong>Wallet</strong> is cleared cashback they can still
-              withdraw - that's money you owe. <strong>Pending</strong> is still clearing or awaiting your approval.</p>
-          </div>
-        </div>
-        <div class="table-tools">
-          <input id="memSearch" type="search" placeholder="Search member or email…" />
-          <span class="muted" id="memNote" style="margin:0"></span>
-        </div>
-        <div class="table-scroll vscroll">
-          <table class="atable" id="memTable">
-            <thead>
-              <tr>
-                <th data-msort="name">Member</th>
-                <th class="num" data-msort="posts">Posts</th>
-                <th class="num" data-msort="claims">Claims</th>
-                <th class="num" data-msort="brandsUsed">Brands</th>
-                <th class="num" data-msort="earned">Earned</th>
-                <th class="num" data-msort="wallet">Wallet owed</th>
-                <th class="num" data-msort="paidOut">Withdrawn</th>
-                <th class="num" data-msort="pending">Pending</th>
-                <th class="num" data-msort="expired">Expired</th>
-                <th class="num" data-msort="rejected">Rej.</th>
-                <th data-msort="lastClaimAt">Last claim</th>
-              </tr>
-            </thead>
-            <tbody id="memBody"></tbody>
-          </table>
-        </div>
-      </div>
-
-    </div>
-
-    <!-- MEMBER SIGN-UPS -->
-    <div class="card pad" id="secMembers" style="margin-top:22px">
-      <h2>Member sign-ups (<span id="ucount">0</span>)</h2>
-      <p class="muted" style="margin-top:-8px">New accounts go live as soon as the member confirms their email. Unverified ones haven't clicked the link yet - approve one to let them in without it. Block stops an account signing in without deleting it; delete removes it for good, along with its posts and claims.</p>
-      <div class="rfilter">
-        <button class="btn mini" data-uf="">All</button>
-        <button class="btn mini" data-uf="approved">Approved</button>
-        <button class="btn mini" data-uf="unverified">Unverified</button>
-        <button class="btn mini" data-uf="rejected">Blocked</button>
-      </div>
-      <div id="ulist" class="vscroll"><p class="muted">Enter the admin key to load sign-ups.</p></div>
-      <div id="umsg" style="margin-top:10px; font-size:.85rem; font-weight:600; min-height:1.2em"></div>
-    </div>
-
-    <!-- PARTNERSHIP APPLICATIONS -->
-    <div class="card pad" id="secApps" style="margin-top:22px">
-      <h2>Merchant applications (<span id="pcount">0</span>)</h2>
-      <p class="muted" style="margin-top:-8px">Submitted by brands via the partner form. Approving one publishes it as a live deal in the catalog above.</p>
-      <div class="rfilter">
-        <button class="btn mini" data-pf="pending">Pending</button>
-        <button class="btn mini" data-pf="approved">Approved</button>
-        <button class="btn mini" data-pf="">All</button>
-      </div>
-      <div id="plist" class="vscroll"><p class="muted">Enter the admin key to load applications.</p></div>
-      <div id="pmsg" style="margin-top:10px; font-size:.85rem; font-weight:600; min-height:1.2em"></div>
     </div>
 
     <!-- ═══════════ CATEGORIES + TOP DEALS (shown with analytics) ═══════════ -->
-    <div class="an-grid" id="anBody2" hidden>
+    <div class="an-grid an-part" hidden>
       <!-- category mix -->
       <div class="card pad">
         <h2>Categories</h2>
@@ -503,6 +409,153 @@
           </table>
         </div>
       </div>
+    </div>
+
+    <div class="group-head">
+      <h2>Merchants</h2>
+      <p class="muted">Brands on Cirqle, then brands asking to join.</p>
+    </div>
+
+    <!-- per-company activity -->
+    <div class="card pad an-part" style="margin-top:16px" hidden>
+      <div class="card-head">
+        <div>
+          <h2>Company activity (<span id="coCount">0</span> onboard)</h2>
+          <p class="muted" style="margin:3px 0 0">Every brand with a merchant login and what it has done. Click a column to sort.
+            <strong>Active</strong> = something happened in the last 7 days, <strong>quiet</strong> = in the last 30, <strong>dormant</strong> = longer ago.</p>
+        </div>
+      </div>
+      <div class="table-tools">
+        <input id="coSearch" type="search" placeholder="Search company or email…" />
+        <button class="btn mini" type="button" id="coCsv">Export CSV</button>
+        <span class="muted" id="coNote" style="margin:0"></span>
+      </div>
+      <div class="table-scroll vscroll">
+        <table class="atable" id="coTable">
+          <thead>
+            <tr>
+              <th data-sort="name">Company</th>
+              <th data-sort="status">Status</th>
+              <th class="num" data-sort="deals">Deals</th>
+              <th class="num" data-sort="views">Views</th>
+              <th class="num" data-sort="clicks">Clicks</th>
+              <th class="num" data-sort="claims">Claims</th>
+              <th class="num" data-sort="conversion">Conv.</th>
+              <th class="num" data-sort="cashbackGiven">Cashback</th>
+              <th class="num" data-sort="pendingCashback">Pending</th>
+              <th class="num" data-sort="balance">Balance</th>
+              <th class="num" data-sort="shortfall">Shortfall</th>
+              <th data-sort="lastActiveAt">Last active</th>
+              <th>30-day activity</th>
+            </tr>
+          </thead>
+          <tbody id="coBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- PARTNERSHIP APPLICATIONS -->
+    <div class="card pad" id="secApps" style="margin-top:22px">
+      <h2>Merchant applications (<span id="pcount">0</span>)</h2>
+      <p class="muted" style="margin-top:-8px">Submitted by brands via the partner form. Approving one publishes it as a live deal in the catalog above.</p>
+      <div class="rfilter">
+        <button class="btn mini" data-pf="pending">Pending</button>
+        <button class="btn mini" data-pf="approved">Approved</button>
+        <button class="btn mini" data-pf="">All</button>
+      </div>
+      <div id="plist" class="vscroll"><p class="muted">Enter the admin key to load applications.</p></div>
+      <div id="pmsg" style="margin-top:10px; font-size:.85rem; font-weight:600; min-height:1.2em"></div>
+    </div>
+
+    <!-- MERCHANT WAITLIST (join-brands.html: standalone page, not linked from the site) -->
+    <div class="card pad" id="secMerchantWaitlist" style="margin-top:22px">
+      <h2>Merchant waitlist (<span id="mwlCount">0</span>)</h2>
+      <p class="muted" style="margin-top:-8px">Brand sign-ups from <a href="join-brands" target="_blank" rel="noopener">cirqle.co.uk/join-brands</a>, newest first. That page isn't linked from the site, so brands only reach it from the link or QR code.</p>
+      <div class="table-tools">
+        <input id="mwlSearch" type="search" placeholder="Search brand, name or email…" />
+        <button class="btn mini" type="button" id="mwlCsv">Export CSV</button>
+      </div>
+      <div class="table-scroll">
+        <table class="atable">
+          <thead><tr><th>Brand</th><th>Name</th><th>Email</th><th>Joined</th><th></th></tr></thead>
+          <tbody id="mwlBody"><tr><td colspan="5" class="muted">Enter the admin key to load the merchant waitlist.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="group-head">
+      <h2>Members</h2>
+      <p class="muted">Members and what they have earned, then new sign-ups and the waitlist.</p>
+    </div>
+
+    <!-- member ledgers -->
+    <div class="card pad an-part" style="margin-top:16px" hidden>
+      <div class="card-head">
+        <div>
+          <h2>Members (<span id="memCount">0</span>)</h2>
+          <p class="muted" style="margin:3px 0 0">Top earners first. <strong>Wallet</strong> is cleared cashback they can still
+            withdraw - that's money you owe. <strong>Pending</strong> is still clearing or awaiting your approval.</p>
+        </div>
+      </div>
+      <div class="table-tools">
+        <input id="memSearch" type="search" placeholder="Search member or email…" />
+        <span class="muted" id="memNote" style="margin:0"></span>
+      </div>
+      <div class="table-scroll vscroll">
+        <table class="atable" id="memTable">
+          <thead>
+            <tr>
+              <th data-msort="name">Member</th>
+              <th class="num" data-msort="posts">Posts</th>
+              <th class="num" data-msort="claims">Claims</th>
+              <th class="num" data-msort="brandsUsed">Brands</th>
+              <th class="num" data-msort="earned">Earned</th>
+              <th class="num" data-msort="wallet">Wallet owed</th>
+              <th class="num" data-msort="paidOut">Withdrawn</th>
+              <th class="num" data-msort="pending">Pending</th>
+              <th class="num" data-msort="expired">Expired</th>
+              <th class="num" data-msort="rejected">Rej.</th>
+              <th data-msort="lastClaimAt">Last claim</th>
+            </tr>
+          </thead>
+          <tbody id="memBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- MEMBER SIGN-UPS -->
+    <div class="card pad" id="secMembers" style="margin-top:22px">
+      <h2>Member sign-ups (<span id="ucount">0</span>)</h2>
+      <p class="muted" style="margin-top:-8px">New accounts go live as soon as the member confirms their email. Unverified ones haven't clicked the link yet - approve one to let them in without it. Block stops an account signing in without deleting it; delete removes it for good, along with its posts and claims.</p>
+      <div class="rfilter">
+        <button class="btn mini" data-uf="">All</button>
+        <button class="btn mini" data-uf="approved">Approved</button>
+        <button class="btn mini" data-uf="unverified">Unverified</button>
+        <button class="btn mini" data-uf="rejected">Blocked</button>
+      </div>
+      <div id="ulist" class="vscroll"><p class="muted">Enter the admin key to load sign-ups.</p></div>
+      <div id="umsg" style="margin-top:10px; font-size:.85rem; font-weight:600; min-height:1.2em"></div>
+    </div>
+
+    <!-- WAITLIST (join.html — standalone page, not linked from the site) -->
+    <div class="card pad" id="secWaitlist" style="margin-top:22px">
+      <h2>Waitlist (<span id="wlCount">0</span>)</h2>
+      <p class="muted" style="margin-top:-8px">Early-access sign-ups from <a href="join" target="_blank" rel="noopener">cirqle.co.uk/join</a>, newest first. That page isn't linked from the site, so people only reach it from the link or QR code.</p>
+      <div class="table-tools">
+        <input id="wlSearch" type="search" placeholder="Search name or email…" />
+        <button class="btn mini" type="button" id="wlCsv">Export CSV</button>
+      </div>
+      <div class="table-scroll">
+        <table class="atable">
+          <thead><tr><th>First name</th><th>Email</th><th>Joined</th></tr></thead>
+          <tbody id="wlBody"><tr><td colspan="3" class="muted">Enter the admin key to load the waitlist.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="group-head">
+      <h2>Everything else</h2>
+      <p class="muted">Deals, money and the review queues.</p>
     </div>
 
     <div class="half-grid">
@@ -557,38 +610,6 @@
       </div>
       <div id="rcal" class="cal" hidden></div>
       <div id="rlist"><p class="muted">Enter the admin key to load receipts.</p></div>
-    </div>
-
-    <!-- WAITLIST (join.html — standalone page, not linked from the site) -->
-    <div class="card pad" id="secWaitlist" style="margin-top:22px">
-      <h2>Waitlist (<span id="wlCount">0</span>)</h2>
-      <p class="muted" style="margin-top:-8px">Early-access sign-ups from <a href="join" target="_blank" rel="noopener">cirqle.co.uk/join</a>, newest first. That page isn't linked from the site, so people only reach it from the link or QR code.</p>
-      <div class="table-tools">
-        <input id="wlSearch" type="search" placeholder="Search name or email…" />
-        <button class="btn mini" type="button" id="wlCsv">Export CSV</button>
-      </div>
-      <div class="table-scroll">
-        <table class="atable">
-          <thead><tr><th>First name</th><th>Email</th><th>Joined</th></tr></thead>
-          <tbody id="wlBody"><tr><td colspan="3" class="muted">Enter the admin key to load the waitlist.</td></tr></tbody>
-        </table>
-      </div>
-    </div>
-
-    <!-- MERCHANT WAITLIST (join-brands.html: standalone page, not linked from the site) -->
-    <div class="card pad" id="secMerchantWaitlist" style="margin-top:22px">
-      <h2>Merchant waitlist (<span id="mwlCount">0</span>)</h2>
-      <p class="muted" style="margin-top:-8px">Brand sign-ups from <a href="join-brands" target="_blank" rel="noopener">cirqle.co.uk/join-brands</a>, newest first. That page isn't linked from the site, so brands only reach it from the link or QR code.</p>
-      <div class="table-tools">
-        <input id="mwlSearch" type="search" placeholder="Search brand, name or email…" />
-        <button class="btn mini" type="button" id="mwlCsv">Export CSV</button>
-      </div>
-      <div class="table-scroll">
-        <table class="atable">
-          <thead><tr><th>Brand</th><th>Name</th><th>Email</th><th>Joined</th><th></th></tr></thead>
-          <tbody id="mwlBody"><tr><td colspan="5" class="muted">Enter the admin key to load the merchant waitlist.</td></tr></tbody>
-        </table>
-      </div>
     </div>
 
     <!-- CAMPAIGN SUBMISSIONS -->
@@ -1489,9 +1510,9 @@
     let anDays = 30;                           // selected window: 7 | 30 | 90
 
     async function loadAnalytics() {
-      const msg = $('anMsg'), main = $('anBody'), cats = $('anBody2');
-      // The categories/top-deals grid sits further down the page but loads with analytics.
-      const body = { set hidden(v) { main.hidden = v; cats.hidden = v; } };
+      const msg = $('anMsg');
+      // Analytics-fed cards are spread through the page groups; they all show together.
+      const body = { set hidden(v) { [$('anBody'), ...document.querySelectorAll('.an-part')].forEach(el => { el.hidden = v; }); } };
       if (!keyInput.value) {
         body.hidden = true;
         msg.hidden = false;
