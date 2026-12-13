@@ -32,10 +32,10 @@ def _merchant(session: Session) -> Merchant:
     return m
 
 
-def _campaign(session: Session, m: Merchant, *, visits=False, visit_earn=0.0,
+def _campaign(session: Session, m: Merchant, *, visits=False, visit_pct=10.0,
               earn="£10.00") -> Campaign:
     c = Campaign(brand="Shop", card_title="Deal", merchant_id=m.id, earn=earn,
-                 visits_enabled=visits, visit_earn=visit_earn)
+                 visits_enabled=visits, visit_pct=visit_pct)
     session.add(c)
     session.commit()
     session.refresh(c)
@@ -80,7 +80,7 @@ def test_two_visits_are_two_claims(session, client):
     (user, post_id) would treat the second as a replacement for the first and
     the member's repeat custom would vanish."""
     m = _merchant(session)
-    c = _campaign(session, m, visits=True, visit_earn=2.0)
+    c = _campaign(session, m, visits=True, visit_pct=5.0)
     u = _member(session)
 
     assert _upload(client, u, c, seed="first").status_code == 201
@@ -92,8 +92,10 @@ def test_two_visits_are_two_claims(session, client):
 
 
 def test_a_visit_claim_pays_the_visit_rate(session, client):
+    """A share of the visit's receipt, at the visit % — not the deal's rate."""
+    from app import rewards
     m = _merchant(session)
-    c = _campaign(session, m, visits=True, visit_earn=2.5, earn="£10.00")
+    c = _campaign(session, m, visits=True, visit_pct=5.0, earn="£10.00")
     u = _member(session)
 
     res = _upload(client, u, c, seed="v")
@@ -101,13 +103,16 @@ def test_a_visit_claim_pays_the_visit_rate(session, client):
     assert res.status_code == 201
     (row,) = session.exec(select(Receipt).where(Receipt.user_id == u.id)).all()
     assert row.claim_kind == "visit"
-    assert row.amount == 2.5           # not the £10 posted rate
+    assert row.amount == 0.0           # priced once the total is read
+    row.basket_total = 40.0
+    assert rewards.price_claim(row, session) is True
+    assert row.amount == 2.0           # 5% of £40, not the deal's 20%
 
 
 def test_a_post_claim_waits_to_be_priced_from_its_total(session, client):
     """Not the deal's display £10 — a share of the receipt, once it's read."""
     m = _merchant(session)
-    c = _campaign(session, m, visits=True, visit_earn=2.5, earn="£10.00")
+    c = _campaign(session, m, visits=True, visit_pct=5.0, earn="£10.00")
     u = _member(session)
 
     _upload(client, u, c, post_id="ig-1", seed="p")
@@ -163,22 +168,22 @@ def test_merchant_can_turn_visits_on(session, client):
     c = _campaign(session, m, earn="£10.00")
 
     res = client.patch(f"/merchant/deals/{c.id}/visits",
-                       json={"enabled": True, "earn": 3.0},
+                       json={"enabled": True, "pct": 8.0},
                        headers={"Authorization": f"Bearer {create_merchant_token(m)}"})
 
     assert res.status_code == 200
     assert res.json()["visitsEnabled"] is True
-    assert res.json()["visitEarn"] == 3.0
+    assert res.json()["visitPct"] == 8.0
 
 
 def test_a_visit_cannot_pay_more_than_the_deal(session, client):
-    """A fat-finger guard: if a repeat visit paid more than a posted claim,
-    posting would be the worse option."""
+    """If a repeat visit paid a bigger share than a posted claim, posting would
+    be the worse option."""
     m = _merchant(session)
-    c = _campaign(session, m, earn="£5.00")
+    c = _campaign(session, m, earn="£5.00")     # rate defaults to 20%
 
     res = client.patch(f"/merchant/deals/{c.id}/visits",
-                       json={"enabled": True, "earn": 50.0},
+                       json={"enabled": True, "pct": 25.0},
                        headers={"Authorization": f"Bearer {create_merchant_token(m)}"})
 
     assert res.status_code == 422
@@ -194,7 +199,7 @@ def test_visits_toggle_is_scoped_to_the_owner(session, client):
     c = _campaign(session, theirs)
 
     res = client.patch(f"/merchant/deals/{c.id}/visits",
-                       json={"enabled": True, "earn": 1.0},
+                       json={"enabled": True, "pct": 5.0},
                        headers={"Authorization": f"Bearer {create_merchant_token(mine)}"})
 
     assert res.status_code == 404
@@ -207,7 +212,7 @@ def test_a_visit_cannot_name_a_referrer(session, client):
     Letting a repeat trip name one would pay a bonus for a customer the
     merchant already had."""
     m = _merchant(session)
-    c = _campaign(session, m, visits=True, visit_earn=1.0)
+    c = _campaign(session, m, visits=True, visit_pct=5.0)
     alice, bob = _member(session, 1), _member(session, 2)
     _upload(client, alice, c, post_id="ig-a", seed="alice")
 
@@ -221,7 +226,7 @@ def test_a_visit_claim_does_not_make_someone_a_valid_referrer(session, client):
     """A visit proves they shopped here, not that they posted anything anyone
     could have been referred by."""
     m = _merchant(session)
-    c = _campaign(session, m, visits=True, visit_earn=1.0)
+    c = _campaign(session, m, visits=True, visit_pct=5.0)
     alice, bob = _member(session, 1), _member(session, 2)
     _upload(client, alice, c, seed="alice-visit")        # visit only, no post
 
@@ -236,7 +241,7 @@ def test_a_visit_claim_does_not_make_someone_a_valid_referrer(session, client):
 def test_the_same_image_cannot_back_two_visits(session, client):
     """Without a post to anchor to, the image hash is doing more of the work."""
     m = _merchant(session)
-    c = _campaign(session, m, visits=True, visit_earn=1.0)
+    c = _campaign(session, m, visits=True, visit_pct=5.0)
     u = _member(session)
 
     assert _upload(client, u, c, seed="same").status_code == 201
@@ -253,7 +258,7 @@ def test_visit_claims_make_a_customer_sticky(session):
     from app.customers import build_customers
 
     m = _merchant(session)
-    c = _campaign(session, m, visits=True, visit_earn=1.0)
+    c = _campaign(session, m, visits=True, visit_pct=5.0)
     u = _member(session)
     today = date.today()
     session.add(Receipt(user_id=u.id, post_id="ig-1", claim_kind="post",

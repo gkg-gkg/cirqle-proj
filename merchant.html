@@ -1523,11 +1523,11 @@
            <td class="num">
              <button type="button" class="ref-toggle${d.visitsEnabled ? ' on' : ''}"
                      data-deal="${d.campaignId}" data-on="${d.visitsEnabled ? '1' : '0'}"
-                     data-earn="${d.visitEarn}"
-                     title="${d.visitsEnabled ? `Shoppers can log a repeat visit without posting - £${fmtMoney(d.visitEarn)} each` : 'Shoppers must post to earn on this deal'}">
+                     data-earn="${d.visitPct}"
+                     title="${d.visitsEnabled ? `Shoppers can log a repeat visit without posting - ${fmtPct(d.visitPct)} of their receipt` : 'Shoppers must post to earn on this deal'}">
                ${d.visitsEnabled ? 'On' : 'Off'}
              </button>
-             ${d.visitsEnabled ? `<div class="ref-paid">£${fmtMoney(d.visitEarn)} · ${fmtInt(d.visitClaims)} logged</div>` : ''}
+             ${d.visitsEnabled ? `<div class="ref-paid">${fmtPct(d.visitPct)} · ${fmtInt(d.visitClaims)} logged</div>` : ''}
            </td>
          </tr>`).join('');
       body.querySelectorAll('.ref-toggle').forEach(b =>
@@ -1540,9 +1540,9 @@
     // asks for the amount(s); turning off just confirms the change, since
     // the backend keeps whatever amounts were last set for next time.
     // Referral bonuses are a % of the friend's first purchase; a repeat visit
-    // is a flat £.
+    // a % of that visit's receipt.
     const PCT_PRESETS = [2.5, 5, 10, 15, 20, 25];
-    const VISIT_PRESETS = [0.5, 1, 2, 3, 5, 10];
+    const VISIT_PRESETS = [5, 7.5, 10, 12.5, 15];
     function fmtPct(v) { return Number(v).toFixed(1).replace(/\.0$/, '') + '%'; }
     function chipsHtml(inputId, presets, pct) {
       return presets.map(v =>
@@ -1573,13 +1573,13 @@
         document.getElementById('rewardTitle').textContent =
           turningOn ? 'Turn on repeat visits' : 'Turn off repeat visits?';
         document.getElementById('rewardSub').textContent = turningOn
-          ? 'Shoppers can log a repeat visit without posting again. Set what one logged visit is worth.'
-          : "Shoppers won't be able to log new repeat visits on this deal. The amount you've set is kept for next time.";
-        document.getElementById('rewardReferrerLabel').textContent = 'Visit reward (£)';
+          ? "Shoppers can log a repeat visit without posting again. Set the share of their receipt it pays back - up to this deal's cashback rate."
+          : "Shoppers won't be able to log new repeat visits on this deal. The percentage you've set is kept for next time.";
+        document.getElementById('rewardReferrerLabel').textContent = 'Visit reward (% of the receipt)';
         referrerInput.min = '0';
-        referrerInput.removeAttribute('max');
-        referrerInput.value = (Number(btn.dataset.earn) || 0).toFixed(2);
-        document.getElementById('rewardReferrerChips').innerHTML = chipsHtml('rewardReferrer', VISIT_PRESETS, false);
+        referrerInput.max = '100';
+        referrerInput.value = btn.dataset.earn ?? 10;
+        document.getElementById('rewardReferrerChips').innerHTML = chipsHtml('rewardReferrer', VISIT_PRESETS, true);
         document.getElementById('rewardRefereeField').classList.add('hidden');
       }
       document.getElementById('rewardFieldsWrap').classList.toggle('hidden', !turningOn);
@@ -1610,12 +1610,12 @@
           const ok = v => v >= 0 && v <= 50;
           if (!ok(referrer) || !ok(referee)) { err.textContent = 'Enter a share between 0% and 50%.'; return; }
         } else if (!(referrer >= 0)) {
-          err.textContent = 'Enter an amount of £0 or more.';
+          err.textContent = 'Enter a share of 0% or more.';
           return;
         }
       } else {
         // Turning off: no fields to read — send back what was already set.
-        referrer = mode === 'referrals' ? Number(btn.dataset.referrer) : (Number(btn.dataset.earn) || 0);
+        referrer = mode === 'referrals' ? Number(btn.dataset.referrer) : Number(btn.dataset.earn);
         referee = mode === 'referrals' ? Number(btn.dataset.referee) : null;
       }
 
@@ -1627,7 +1627,7 @@
           : `${API}/merchant/deals/${btn.dataset.deal}/visits`;
         const body = mode === 'referrals'
           ? { enabled: turningOn, referrerPct: referrer, refereePct: referee }
-          : { enabled: turningOn, earn: referrer };
+          : { enabled: turningOn, pct: referrer };
         const res = await fetch(url, {
           method: 'PATCH',
           headers: { ...authHeader(), 'Content-Type': 'application/json' },
@@ -1645,7 +1645,7 @@
               ? `Referral bonuses on - ${fmtPct(deal.referralPctReferee)} to the friend, ${fmtPct(deal.referralPctReferrer)} to the referrer`
               : 'Referral bonuses off for this deal')
           : (deal.visitsEnabled
-              ? `Repeat visits on - £${deal.visitEarn.toFixed(2)} each`
+              ? `Repeat visits on - ${fmtPct(deal.visitPct)} of the receipt`
               : 'Repeat visits off for this deal'));
         closeRewardModal();
         loadStats();   // re-render so the tooltip and £/£ line pick up the new amounts

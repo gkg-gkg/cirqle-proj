@@ -211,7 +211,7 @@ def test_a_handle_stored_with_an_at_sign_still_matches(session, client):
 def test_a_visit_claim_has_no_post_so_nothing_to_check(session, client):
     nandos = _merchant(session)
     deal = _campaign(session, nandos)
-    deal.visits_enabled, deal.visit_earn = True, 2.0
+    deal.visits_enabled, deal.visit_pct = True, 5.0
     session.add(deal)
     session.commit()
     user = _member(session)

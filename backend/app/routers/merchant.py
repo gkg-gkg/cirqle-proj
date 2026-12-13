@@ -60,10 +60,6 @@ from ..payments import (BILLING_ENABLED, FOUNDING_DAYS, PLATFORM_FEE_RATE, TIERS
 from ..rewards import fee_rate, founding_active, month_rewards
 from .auth import SENT_MESSAGE
 from .campaigns import require_admin
-# The deal's cashback is stored as printed text ("£13.00"); this is the parser
-# that turns it back into a number, and validating a visit rate against the
-# posted one needs the same reading of it.
-from .receipts import _earn_to_amount
 from ..cashback import APPROVED_STATUSES
 
 router = APIRouter(prefix="/merchant", tags=["merchant"])
@@ -428,20 +424,18 @@ def set_deal_visits(campaign_id: int, data: DealVisitsIn,
     campaign = session.get(Campaign, campaign_id)
     if campaign is None or campaign.merchant_id != merchant.id:
         raise HTTPException(status_code=404, detail="No such deal.")
-    if data.earn < 0:
-        raise HTTPException(status_code=422,
-                            detail="A visit can't be worth less than nothing.")
-    # Guarding against a fat finger, not a business rule: a repeat visit paying
-    # more than the deal's illustrative posted amount would make posting the
-    # worse option.
-    posted = _earn_to_amount(campaign.earn)
-    if posted and data.earn > posted:
-        raise HTTPException(
-            status_code=422,
-            detail=f"A visit can't pay more than the deal itself (£{posted:.2f}).")
-
+    if data.enabled:
+        if data.pct < 0:
+            raise HTTPException(status_code=422,
+                                detail="A visit can't be worth less than nothing.")
+        # A repeat visit paying more than posting would make posting the worse
+        # option.
+        if data.pct > campaign.rate:
+            raise HTTPException(
+                status_code=422,
+                detail=f"A visit can't pay more than the deal's cashback ({campaign.rate:g}%).")
+        campaign.visit_pct = round(data.pct, 2)
     campaign.visits_enabled = bool(data.enabled)
-    campaign.visit_earn = round(data.earn, 2)
     session.add(campaign)
     session.commit()
     session.refresh(campaign)
@@ -852,7 +846,7 @@ def _compute_stats(merchant: Merchant, session: Session) -> MerchantStats:
             revenue=round(sum(s for s in (_spend(r) for r in c_receipts)
                               if s is not None), 2),
             visitsEnabled=c.visits_enabled,
-            visitEarn=c.visit_earn,
+            visitPct=c.visit_pct,
             visitClaims=sum(1 for r in c_receipts if r.claim_kind == "visit"),
         ))
 

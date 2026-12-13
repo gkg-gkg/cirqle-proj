@@ -948,12 +948,11 @@
             ? `<div class="rcheck ${note[0]}"><span class="score">tag</span> ${esc(note[1])}</div>`
             : '';
           let actions = '';
-          // Cashback is a share of the receipt total, so a post claim can't be
+          // Cashback is a share of the receipt total, so a claim can't be
           // approved until there is one. The reader fills it in when it can;
           // otherwise (or if it misread) the admin types it here.
-          const needsTotal = r.claimKind === 'post' && r.basketTotal == null;
-          const total = r.claimKind !== 'post' ? ''
-            : `<div class="rcheck ${needsTotal ? 'warn' : ''}"><span class="score">total</span> ${
+          const needsTotal = r.basketTotal == null;
+          const total = `<div class="rcheck ${needsTotal ? 'warn' : ''}"><span class="score">total</span> ${
                 needsTotal ? 'Not read yet - set it before approving' : '£' + Number(r.basketTotal).toFixed(2) + ' on the receipt'}</div>`;
           if (r.status === 'pending' || r.status === 'verified')
             actions += `<button class="btn mini" data-total="${r.id}">${needsTotal ? 'Set total' : 'Edit total'}</button>`;

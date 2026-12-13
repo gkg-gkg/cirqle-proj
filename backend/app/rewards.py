@@ -68,18 +68,17 @@ def readable_total(receipt: Receipt) -> Optional[float]:
 def price_claim(receipt: Receipt, session: Session) -> bool:
     """Set this claim's cashback and fee. False if it can't be priced yet.
 
-    A post claim is its total × the deal's rate. A visit claim keeps the flat
-    visit_earn set at upload. A claim with no deal (very old rows) is left as
-    it is.
+    A post claim is its total × the deal's rate; a repeat-visit claim its total
+    × the deal's visit_pct. A claim with no deal (very old rows) is left as it is.
     """
     campaign = session.get(Campaign, receipt.campaign_id) if receipt.campaign_id else None
     if campaign is None:
         return True
-    if receipt.claim_kind == "post":
-        total = readable_total(receipt)
-        if total is None:
-            return False
-        receipt.amount = share_of(total, campaign.rate)
+    total = readable_total(receipt)
+    if total is None:
+        return False
+    pct = campaign.visit_pct if receipt.claim_kind == "visit" else campaign.rate
+    receipt.amount = share_of(total, pct)
     merchant = session.get(Merchant, campaign.merchant_id) if campaign.merchant_id else None
     receipt.platform_fee = fee_on(merchant, receipt.amount)
     return True

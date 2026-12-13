@@ -165,12 +165,14 @@ class Campaign(SQLModel, table=True):
     # it again. Off by default for the same reason as referrals above — funding
     # a wallet must never enrol a deal the brand didn't choose.
     #
-    # `visit_earn` is what one of those is worth, in £. It is deliberately its
-    # own figure rather than a fraction of `earn`: cashback here is a flat
-    # amount the merchant sets per campaign, and a repeat visit is worth
-    # something different to them than a first one with a post attached.
+    # `visit_pct` is what one of those pays, as a % of the visit's receipt
+    # total — its own figure rather than `rate`, because a repeat visit is worth
+    # something different to the merchant than a first one with a post
+    # attached. Capped at `rate` (routers/merchant.py:set_deal_visits).
+    # `visit_earn` is the flat £ it used to pay — SUPERSEDED 2026-12, unread.
     visits_enabled: bool = False
     visit_earn: float = 0
+    visit_pct: float = 10.0
     # SUPERSEDED 2026-12 and no longer read: the flat £ each side used to be
     # paid. Kept so dropping the columns is a separate, deliberate migration.
     referral_reward_referrer: float = 1.0
@@ -299,7 +301,7 @@ class Receipt(SQLModel, table=True):
     brand: str = ""                                  # snapshot of the deal's brand
     # Cashback £. A post claim is priced from basket_total × the deal's rate
     # (app/rewards.py) — provisionally once the receipt is read, and for real
-    # at approval. A visit claim is the deal's flat visit_earn.
+    # at approval. A visit claim the same way, at the deal's visit_pct.
     amount: float = 0
     # Cirqle's fee on this cashback (payments.PLATFORM_FEE_RATE), charged to
     # the merchant's wallet on top of `amount`. Fixed at approval; 0 for a
@@ -896,10 +898,9 @@ class AdminReceiptOut(BaseModel):
     status: str
     uploadedAt: datetime
     imageUrl: Optional[str] = None   # presigned GET, expires shortly
-    # The £ total cashback is priced from; None = not read yet, so a post claim
+    # The £ total cashback is priced from; None = not read yet, so the claim
     # can't be approved until the admin types it in.
     basketTotal: Optional[float] = None
-    claimKind: str = "post"
     # Automated check, for the reviewer to read alongside the image.
     checkStatus: str = ""            # "" not run | ok | error
     checkScore: int = 0
@@ -1167,7 +1168,7 @@ class DealStat(BaseModel):
     referralsPaid: float = 0         # £ of bonuses it has paid out
     revenue: float = 0               # £ shoppers spent on this deal (read off receipts)
     visitsEnabled: bool = False      # can shoppers log a repeat visit without posting?
-    visitEarn: float = 0             # £ one logged visit pays
+    visitPct: float = 10.0           # % of the receipt one logged visit pays
     visitClaims: int = 0             # how many have been logged
 
 
@@ -1188,12 +1189,12 @@ class DealReferralsIn(BaseModel):
 class DealVisitsIn(BaseModel):
     """Merchant opening a deal to repeat visits, and saying what one is worth.
 
-    `earn` is £ per logged visit. Zero is allowed and means "count the visit,
-    pay nothing" — a merchant may want the retention data without the outlay,
-    though in practice nobody uploads for nothing.
+    `pct` is the % of the visit's receipt total paid back. Zero is allowed and
+    means "count the visit, pay nothing" — a merchant may want the retention
+    data without the outlay, though in practice nobody uploads for nothing.
     """
     enabled: bool
-    earn: float = 0
+    pct: float = 10.0
 
 
 class AdminReferralOut(BaseModel):

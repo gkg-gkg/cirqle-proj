@@ -242,14 +242,12 @@ def create_receipt(
             detail="This receipt image has already been submitted with another "
                    "claim. Please upload the receipt for this purchase.")
 
-    # Snapshot the deal's brand so the claim is self-contained. A post claim's
-    # cashback is a share of its total, unknown until the receipt is read, so
-    # it starts at £0 and is priced then (app/rewards.py). A visit is worth
-    # the flat amount the merchant set for one.
+    # Snapshot the deal's brand so the claim is self-contained. Cashback — for
+    # a post or a repeat visit — is a share of the total, unknown until the
+    # receipt is read, so it starts at £0 and is priced then (app/rewards.py).
     brand, amount = "", 0.0
     if campaign is not None:
         brand = campaign.brand
-        amount = campaign.visit_earn if kind == "visit" else 0.0
 
     # Cashback is NOT confirmed on upload. The claim stays 'pending' and clears
     # automatically 3 days after the post date (see app/cashback.py); admin can
@@ -330,7 +328,7 @@ def admin_list_receipts(
             tagMatch=r.tag_match,
             id=r.id, userEmail=u.email, userName=f"{u.first_name} {u.last_name}",
             postId=r.post_id, brand=r.brand, amount=r.amount, status=st,
-            basketTotal=rewards.readable_total(r), claimKind=r.claim_kind,
+            basketTotal=rewards.readable_total(r),
             uploadedAt=r.uploaded_at, imageUrl=receipt_view_url(r.image_key),
             checkStatus=r.check_status, checkScore=r.check_score,
             checkSummary=summary, checkReasons=reasons,
