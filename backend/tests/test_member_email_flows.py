@@ -57,25 +57,59 @@ def test_unverified_account_cannot_sign_in(client, sent):
     assert "confirm your email" in res.json()["detail"].lower()
 
 
-def test_verifying_moves_the_account_into_the_approval_queue(client, session, sent):
+def test_verifying_activates_the_account_and_signs_in(client, session, sent):
     client.post("/auth/signup", json=SIGNUP)
     res = client.post("/auth/verify-email", json={"token": link_token(sent)})
     assert res.status_code == 200
+    body = res.json()
+    assert body["user"]["email"] == SIGNUP["email"]
 
     session.expire_all()
     user = session.exec(select(User)).first()
     assert user.email_verified_at is not None
-    assert user.status == "pending"      # now the admin's problem, not before
+    assert user.status == "approved"     # no admin step any more
+
+    # The token handed back is a working session.
+    me = client.get("/auth/me", headers={"Authorization": f"Bearer {body['token']}"})
+    assert me.status_code == 200
 
 
-def test_verified_but_unapproved_still_cannot_sign_in(client, sent):
-    """Both gates must hold, not just the first."""
+def test_verified_account_can_sign_in_with_its_password(client, sent):
     client.post("/auth/signup", json=SIGNUP)
     client.post("/auth/verify-email", json={"token": link_token(sent)})
     res = client.post("/auth/signin", json={"email": SIGNUP["email"],
                                             "password": SIGNUP["password"]})
+    assert res.status_code == 200
+    assert res.json()["token"]
+
+
+def test_verifying_a_blocked_account_gives_no_session(client, session, sent):
+    """An admin-rejected account must stay blocked, and must not be signed in,
+    when someone clicks a stale verification link."""
+    client.post("/auth/signup", json=SIGNUP)
+    token = link_token(sent)
+    user = session.exec(select(User)).first()
+    user.status = "rejected"
+    session.add(user)
+    session.commit()
+
+    res = client.post("/auth/verify-email", json={"token": token})
     assert res.status_code == 403
-    assert "approval" in res.json()["detail"].lower()
+    assert "token" not in res.json()
+    session.expire_all()
+    assert session.exec(select(User)).first().status == "rejected"
+
+
+def test_reset_link_activates_an_unverified_account(client, session, sent):
+    """Reaching the inbox through a reset link proves the address too."""
+    client.post("/auth/signup", json=SIGNUP)
+    client.post("/auth/forgot-password", json={"email": SIGNUP["email"]})
+    res = client.post("/auth/reset-password", json={"token": link_token(sent),
+                                                    "newPassword": "brandnewpass9"})
+    assert res.status_code == 200
+    res = client.post("/auth/signin", json={"email": SIGNUP["email"],
+                                            "password": "brandnewpass9"})
+    assert res.status_code == 200
 
 
 def test_verification_link_cannot_be_reused(client, sent):

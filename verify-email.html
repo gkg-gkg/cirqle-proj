@@ -69,7 +69,7 @@
         <div class="state-icon">✓</div>
         <div class="card-title" id="okTitle">Email confirmed</div>
         <div class="card-sub" id="okMsg"></div>
-        <a href="signin" class="btn btn-lime btn-submit" style="display:block;text-align:center;text-decoration:none">Go to sign in →</a>
+        <a href="signin" id="okBtn" class="btn btn-lime btn-submit" style="display:block;text-align:center;text-decoration:none">Go to sign in →</a>
       </div>
 
       <!-- ── Bad or expired link: offer a fresh one ── -->
@@ -131,6 +131,21 @@
             isChange ? 'Email address updated' : 'Email confirmed';
           document.getElementById('okMsg').textContent =
             body.message || 'All done.';
+          // Confirming the signup email signs them in: store the session the
+          // other pages read (same shape as signin.html) and head to the dashboard.
+          if (body.token && body.user) {
+            localStorage.setItem('cirqle_session', JSON.stringify({
+              firstName: body.user.firstName,
+              lastName: body.user.lastName,
+              email: body.user.email,
+              instagramHandle: body.user.instagramHandle,
+              token: body.token,
+            }));
+            const btn = document.getElementById('okBtn');
+            btn.href = 'dashboard';
+            btn.textContent = 'Go to your dashboard →';
+            setTimeout(() => { window.location.href = 'dashboard'; }, 1800);
+          }
           show('okPanel');
           return;
         }

@@ -9,7 +9,7 @@ from ..db import get_session
 from ..handles import normalize_handle
 from ..models import (AuthOut, EmailIn, MessageOut, PasswordChangeIn,
                       ProfileUpdateIn, ResetPasswordIn, SigninIn, SignupIn,
-                      SignupOut, TokenIn, TokenOut, User, UserOut)
+                      SignupOut, TokenIn, TokenOut, User, UserOut, VerifyOut)
 from ..ratelimit import rate_limit
 from ..security import (approval_error, create_token, get_current_user,
                         hash_password, verify_password)
@@ -20,7 +20,7 @@ SENT_MESSAGE = ("If that email address has a Cirqle account, we've sent a link "
                 "to it. Check your inbox.")
 HANDLE_TAKEN = "That username is already taken. Try another one."
 VERIFY_MESSAGE = ("Check your inbox - we've sent a link to confirm your email "
-                  "address. Once confirmed, we'll review your account.")
+                  "address. Click it and you're in.")
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -64,9 +64,8 @@ def signup(data: SignupIn, session: Session = Depends(get_session)):
     session.commit()
     session.refresh(user)
 
-    # Two gates now stand in front of this account: confirm the address, then an
-    # admin approves. It stays out of the admin's queue until the first is done,
-    # so nobody reviews a mistyped or fake address.
+    # One gate stands in front of this account: confirming the address. The
+    # link in this email both verifies it and signs them in.
     raw = tokens.issue(session, "verify_email", "user", user.id)
     mailer.send_verification(user.email, user.first_name, raw)
 
@@ -180,11 +179,12 @@ def change_password(
 
 # ── Email verification ───────────────────────────────────────────────────────
 
-@router.post("/verify-email", response_model=MessageOut,
+@router.post("/verify-email", response_model=VerifyOut,
              dependencies=[rate_limit("verify", limit=20, window=3600)])
 def verify_email(data: TokenIn, session: Session = Depends(get_session)):
-    """Redeem the link from the signup email. This is the first of the two
-    gates: it moves the account into the admin's approval queue."""
+    """Redeem the link from the signup email: it activates the account and signs
+    the browser straight in. The link is single-use and came from their inbox,
+    which is the same proof a password reset relies on."""
     token = tokens.redeem(session, data.token, "verify_email")
     if token is None or token.subject_type != "user":
         raise HTTPException(
@@ -196,17 +196,18 @@ def verify_email(data: TokenIn, session: Session = Depends(get_session)):
 
     if user.email_verified_at is None:
         user.email_verified_at = datetime.utcnow()
-        # Only advance an account still waiting on its email. An account the
-        # admin already approved or rejected must not be dragged back to
-        # 'pending' by someone clicking an old link.
+        # Only advance an account still waiting on its email. One the admin
+        # rejected must stay rejected when someone clicks an old link.
         if user.status == "unverified":
-            user.status = "pending"
+            user.status = "approved"
         session.add(user)
         session.commit()
 
-    return MessageOut(message=(
-        "Email confirmed. Your account is now with our team for approval - "
-        "we'll email you the moment it's live."))
+    # A rejected account gets no session, same as at sign-in.
+    if user.status != "approved":
+        raise approval_error(user.status)
+    return VerifyOut(message="Email confirmed. Welcome to Cirqle!",
+                     token=create_token(user), user=_user_out(user))
 
 
 @router.post("/resend-verification", response_model=MessageOut,
@@ -260,7 +261,7 @@ def reset_password(data: ResetPasswordIn, session: Session = Depends(get_session
     if user.email_verified_at is None:
         user.email_verified_at = datetime.utcnow()
         if user.status == "unverified":
-            user.status = "pending"
+            user.status = "approved"
     session.add(user)
     session.commit()
 

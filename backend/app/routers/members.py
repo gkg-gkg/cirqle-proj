@@ -1,9 +1,9 @@
-"""Admin member administration: the sign-up approval queue + account deletion.
+"""Admin member administration: blocking and deleting accounts.
 
-New sign-ups land as `pending` (see `User.status`) and can't sign in until an
-admin approves them here. The admin can also reject an account (it stays on
-file, blocked) or delete it outright, which removes the person's posts and
-cashback claims with it.
+New sign-ups activate themselves by confirming their email (see `User.status`).
+The admin can reject (block) an account here - it stays on file but can't sign
+in - approve it again, or delete it outright, which removes the person's posts
+and cashback claims with it.
 
 Admin-gated (reuses the campaigns X-Admin-Key).
 """
@@ -57,7 +57,7 @@ def _member_out(user: User, session: Session) -> AdminMemberOut:
 
 
 @router.get("", response_model=list[AdminMemberOut])
-def list_members(status: str = Query(default="", description="pending / approved / rejected"),
+def list_members(status: str = Query(default="", description="unverified / approved / rejected"),
                  session: Session = Depends(get_session)):
     """Member accounts, newest first. Optionally filtered to one status."""
     users = session.exec(select(User).order_by(User.id.desc())).all()

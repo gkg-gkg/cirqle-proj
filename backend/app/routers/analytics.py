@@ -139,7 +139,6 @@ def analytics(days: int = Query(default=_DEFAULT_DAYS,
     )
     queue = AdminQueue(
         pendingReceipts=sum(1 for r in receipts if status_of[r.id] == "pending"),
-        pendingMembers=sum(1 for u in users if u.status == "pending"),
         pendingApplications=sum(1 for a in apps if a.status == "pending"),
         pendingSubmissions=sum(1 for s in subs if s.status == "pending"),
         unreadMessages=sum(1 for m in messages

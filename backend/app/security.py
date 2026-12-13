@@ -26,23 +26,17 @@ TOKEN_EXPIRE_DAYS = 7
 # Reads the "Authorization: Bearer <token>" header off incoming requests.
 bearer_scheme = HTTPBearer(auto_error=True)
 
-# Approval gate: a member account is only usable once an admin approves it.
-# Shown to an account that can't sign in yet.
-PENDING_MESSAGE = ("Your account is awaiting approval. We'll let you know once "
-                   "it's live.")
+# A member account is only usable once its email address is confirmed, and
+# stops working if the admin blocks it.
 REJECTED_MESSAGE = "This account hasn't been approved for Cirqle."
-# Shown before the email address has been confirmed — the gate that now comes
-# before admin approval.
+# Shown before the email address has been confirmed.
 UNVERIFIED_MESSAGE = ("Please confirm your email address first - check your "
                       "inbox for the link we sent you.")
 
 
 def approval_error(status: str) -> HTTPException:
     """403 explaining why an account that isn't usable yet is being turned away."""
-    detail = {
-        "unverified": UNVERIFIED_MESSAGE,
-        "pending": PENDING_MESSAGE,
-    }.get(status, REJECTED_MESSAGE)
+    detail = UNVERIFIED_MESSAGE if status == "unverified" else REJECTED_MESSAGE
     return HTTPException(status_code=403, detail=detail)
 
 
@@ -110,8 +104,8 @@ def get_current_user(
     # token minted before it — including one a thief is holding — dies here.
     if payload.get("pwd") != password_stamp(user):
         raise invalid
-    # A token minted before approval (or before the account was rejected /
-    # revoked) stops working here, not just at sign-in.
+    # A token minted before the account was blocked stops working here, not
+    # just at sign-in.
     if user.status != "approved":
         raise approval_error(user.status)
     return user

@@ -92,7 +92,7 @@
     .alert-line { margin-top: 14px; padding: 12px 15px; border: var(--bw) solid var(--ink); border-radius: var(--r-chip); background: #FBE0E0; font-size: .86rem; font-weight: 700; }
     .rfilter { display: flex; gap: 8px; margin-bottom: 14px; }
     .rbadge { display: inline-block; padding: 2px 9px; border-radius: 7px; font-size: .68rem; font-weight: 800; text-transform: uppercase; letter-spacing: .5px; }
-    .rbadge.pending { background: #FFF1D6; color: #8a5a00; }
+    .rbadge.pending, .rbadge.unverified { background: #FFF1D6; color: #8a5a00; }
     .rbadge.confirmed { background: #DDF5E3; color: #1c7c3a; }
     .rbadge.paid { background: #E9E9F5; color: #4a4a7a; }
     .rbadge.rejected { background: #FBE0E0; color: #a62222; }
@@ -508,12 +508,12 @@
     <!-- MEMBER SIGN-UPS -->
     <div class="card pad" id="secMembers" style="margin-top:22px">
       <h2>Member sign-ups (<span id="ucount">0</span>)</h2>
-      <p class="muted" style="margin-top:-8px">Cirqle is approval-only: a new account can't sign in until you approve it here. Reject blocks an account without deleting it; delete removes it for good, along with its posts and claims.</p>
+      <p class="muted" style="margin-top:-8px">New accounts go live as soon as the member confirms their email. Unverified ones haven't clicked the link yet - approve one to let them in without it. Block stops an account signing in without deleting it; delete removes it for good, along with its posts and claims.</p>
       <div class="rfilter">
-        <button class="btn mini" data-uf="pending">Pending</button>
-        <button class="btn mini" data-uf="approved">Approved</button>
-        <button class="btn mini" data-uf="rejected">Rejected</button>
         <button class="btn mini" data-uf="">All</button>
+        <button class="btn mini" data-uf="approved">Approved</button>
+        <button class="btn mini" data-uf="unverified">Unverified</button>
+        <button class="btn mini" data-uf="rejected">Blocked</button>
       </div>
       <div id="ulist"><p class="muted">Enter the admin key to load sign-ups.</p></div>
       <div id="umsg" style="margin-top:10px; font-size:.85rem; font-weight:600; min-height:1.2em"></div>
@@ -1555,7 +1555,6 @@
     function renderQueue(d) {
       const q = d.queue;
       const tiles = [
-        ['Sign-ups to approve', q.pendingMembers, 'secMembers'],
         ['Receipts to review', q.pendingReceipts, 'secReceipts'],
         ['Expiring in 24h', q.expiringSoon, 'secReceipts'],
         ['Fraud signals', (d.fraud || []).filter(f => f.severity === 'high').length, 'fraudList'],
@@ -1968,8 +1967,8 @@
         </tr>`).join('');
     }
 
-    // ── Member sign-ups: the approval gate (approve / reject / delete) ──
-    let currentUFilter = 'pending';
+    // ── Member sign-ups: approve / block / delete ──
+    let currentUFilter = '';
 
     function setUMsg(text, ok) {
       const m = $('umsg');
@@ -1996,12 +1995,12 @@
           const name = `${u.firstName} ${u.lastName}`.trim() || u.email;
           const row = document.createElement('div');
           row.className = 'clist-item';
-          const actions = (u.status === 'pending'
+          const actions = (u.status === 'unverified'
               ? `<button class="btn mini btn-lime" data-uapprove>Approve</button>
-                 <button class="btn mini btn-pink" data-ureject>Reject</button>`
+                 <button class="btn mini btn-pink" data-ureject>Block</button>`
               : u.status === 'approved'
                 ? `<button class="btn mini btn-pink" data-ureject>Block</button>`
-                : `<button class="btn mini btn-lime" data-uapprove>Approve</button>`);
+                : `<button class="btn mini btn-lime" data-uapprove>Unblock</button>`);
           row.innerHTML = `
             <div class="clist-thumb"><i class="ico ico-user"></i></div>
             <div class="clist-main">

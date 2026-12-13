@@ -13,9 +13,9 @@ from sqlmodel import SQLModel, Field
 
 
 class User(SQLModel, table=True):
-    """A member account. New sign-ups land as `pending` and cannot sign in until
-    the admin approves them on admin.html (accounts that existed before this gate
-    were grandfathered to `approved` by the migration)."""
+    """A member account. New sign-ups land as `unverified` and cannot sign in
+    until they click the link we email them, which makes them `approved`. The
+    admin can still block one (`rejected`) on admin.html."""
     id: Optional[int] = Field(default=None, primary_key=True)
     first_name: str
     last_name: str
@@ -29,10 +29,9 @@ class User(SQLModel, table=True):
     # instead. The name still has to be unique (friends type it into a referral
     # claim), but it must never be matched to real Instagram posts.
     has_instagram: bool = True
-    status: str = "unverified"                       # unverified -> pending -> approved / rejected
-    # Null until they click the link we email at signup. An account only joins
-    # the admin's approval queue once this is set, so the admin never reviews
-    # a fake or mistyped address.
+    status: str = "unverified"                       # unverified -> approved / rejected
+    # Null until they click the link we email at signup, which is also what
+    # activates the account, so nobody signs in with a fake or mistyped address.
     email_verified_at: Optional[datetime] = None
     pending_email: str = ""                          # a requested new address, not yet confirmed
     # Bumped on every password change or reset. Login tokens carry this value,
@@ -739,10 +738,17 @@ class AuthOut(BaseModel):
     user: UserOut
 
 
+class VerifyOut(BaseModel):
+    """Confirming the signup email signs the browser straight in."""
+    message: str
+    token: str
+    user: UserOut
+
+
 class SignupOut(BaseModel):
-    """Signup response. No token: the account is pending admin approval, so
-    there is nothing to log the browser into yet."""
-    status: str          # "pending"
+    """Signup response. No token: the email address isn't confirmed yet, so
+    there is nothing to log the browser into."""
+    status: str          # "unverified"
     message: str
     user: UserOut
 
@@ -1847,7 +1853,6 @@ class AdminBulkVerifyOut(BaseModel):
 class AdminQueue(BaseModel):
     """What is waiting on the admin right now."""
     pendingReceipts: int
-    pendingMembers: int
     pendingApplications: int
     pendingSubmissions: int
     unreadMessages: int

@@ -197,16 +197,14 @@
         Already have an account? <a href="signin">Sign in</a>
       </div>
 
-      <!-- Shown instead of the form once the account exists. Two gates now:
-           confirm the email address, then our team approves. -->
+      <!-- Shown instead of the form once the account exists. The link in the
+           email confirms the address and signs them in. -->
       <div id="pendingPanel" style="display:none">
         <div class="pending-badge"><i class="ico ico-mail"></i> Check your inbox</div>
         <div class="card-title" style="margin-top:14px">Thanks, <span id="pendingName">there</span>!</div>
         <p class="card-sub" style="margin-bottom:18px">
           We've sent a confirmation link to <strong id="pendingEmail"></strong>.
-          Click it to confirm your address - then our team reviews your account
-          (Cirqle is invite-only while we're getting started) and we'll email you
-          the moment it's live.
+          Click it to confirm your address and you'll be signed straight in.
         </p>
         <p class="card-sub" style="margin-bottom:18px;font-size:.8rem">
           Nothing arrived? Check your spam folder, or
@@ -364,8 +362,8 @@
         return;
       }
 
-      // No session is stored: the address isn't confirmed and an admin hasn't
-      // approved the account, so there's no token to sign in with yet.
+      // No session is stored: the address isn't confirmed yet, so there's no
+      // token to sign in with. The email link signs them in.
       document.getElementById('pendingName').textContent = data.user.firstName;
       document.getElementById('pendingEmail').textContent = data.user.email;
 

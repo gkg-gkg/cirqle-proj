@@ -254,10 +254,10 @@
         }
         if (res.status === 403) {
           // Correct password, but a gate is in the way: either the email isn't
-          // confirmed yet, or an admin hasn't approved the account.
+          // confirmed yet, or an admin has blocked the account.
           btn.disabled = false;
           document.getElementById('submitText').textContent = 'Sign in →';
-          let msg = "Your account is awaiting approval. We'll let you know once it's live.";
+          let msg = "Please confirm your email address first - check your inbox for the link we sent you.";
           try { const e = await res.json(); if (e && e.detail) msg = e.detail; } catch (_) {}
           document.getElementById('errorMsg').textContent = msg;
           banner.classList.add('visible');
