@@ -159,10 +159,10 @@ def pence(v):
     return f'{round(v * 100)}p' if v < 1 else money2(v)
 
 
-# The rewards every demo shows (mirror backend/app/rewards.py defaults and
-# payments.PLATFORM_FEE_RATE): 20% cashback, referral bonuses of the friend's
-# purchase at 5% to the referrer and 15% to the friend, and Cirqle's 12.5% fee.
-CASHBACK, REFERRER, REFEREE, FEE = 0.20, 0.05, 0.15, 0.125
+# The rewards every demo shows (mirror backend/app/rewards.py defaults): 20%
+# cashback, and referral bonuses of the friend's purchase at 5% to the referrer
+# and 15% to the friend. The demos never mention Cirqle's fee (Garv, 2026-12-13).
+CASHBACK, REFERRER, REFEREE = 0.20, 0.05, 0.15
 
 
 def slugify(name):
@@ -183,9 +183,9 @@ def render(master, b, k, story):
     spend = b['spend']
     # Maya's cashback, plus both sides of the referral on her friend's purchase.
     gave = round(spend * (CASHBACK + REFERRER + REFEREE), 2)
-    # A month: 34 sales with cashback, 11 of them referred — plus the fee.
+    # A month: 34 sales with cashback, 11 of them referred.
     sales = round(spend * 34, 2)
-    cost = round((spend * 34 * CASHBACK + 11 * spend * (REFERRER + REFEREE)) * (1 + FEE), 2)
+    cost = round(spend * 34 * CASHBACK + 11 * spend * (REFERRER + REFEREE), 2)
     handle = b['handle']
     tag_sticker = e(handle) if handle else '📍 ' + name
 
@@ -230,13 +230,14 @@ def render(master, b, k, story):
         ('From your referral budget: 75p to Maya, £2.25 to her friend.',
          f'From your referral budget: {pence(spend * REFERRER)} to Maya, '
          f'{pence(spend * REFEREE)} to her friend.', 1),
-        # Before the generic £15 swaps below — '£151.88' starts with '£15'.
-        ('£151.88', money2(cost), None),
+        # Before the generic £15 swaps below — '£135.00' would otherwise be safe,
+        # but any cost starting '£15' wouldn't be.
+        ('£135.00', money2(cost), None),
         ('£15.00', money2(spend), None),
         ('£15', money(spend), None),
         ('£510', money(sales), None),
         ('data-to="510"', f'data-to="{sales:g}"', None),
-        ('data-to="151.88"', f'data-to="{cost:g}"', None),
+        ('data-to="135"', f'data-to="{cost:g}"', None),
         ('{ sales: 15,', f'{{ sales: {spend:g},', None),
         ('{ sales: 30,', f'{{ sales: {spend * 2:g},', None),
         ('gave: 6 }', f'gave: {gave:g} }}', None),
