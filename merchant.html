@@ -397,12 +397,16 @@
     .mplan-trial { align-self: start; margin-bottom: 8px; padding: 3px 9px; border: var(--bw) solid var(--ink); border-radius: var(--r-chip); background: var(--lime); font-size: .66rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
     .plan-summary { margin-bottom: 16px; }
     /* Founding brands: the plan tile turns gold, with the real price struck through. */
-    .plan-summary.founding { border-color: #D4A72C; background: linear-gradient(135deg, #FFF9E6, #FCEBB6); }
-    .founding-ribbon { display: inline-block; margin-bottom: 8px; padding: 3px 10px; border-radius: var(--r-chip); background: #B8860B; color: #fff; font-size: .68rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+    /* Metallic gold: light and dark bands like polished metal, no glow. */
+    .plan-summary.founding { border: 2px solid #A67C00;
+      background: linear-gradient(135deg, #FDF1C4 0%, #F3D27A 22%, #FFF4D2 42%, #E2B53E 62%, #F8E39C 80%, #D9A82E 100%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.7), inset 0 -1px 0 rgba(120,85,0,.25); }
+    .founding-ribbon { display: inline-block; margin-bottom: 8px; padding: 4px 11px; border-radius: var(--r-chip); color: #fff;
+      background: linear-gradient(180deg, #C9971C, #8A6300); font-size: .68rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
     .plan-sum-price { font-family: var(--font-display); font-weight: 800; font-size: 1.6rem; letter-spacing: -0.02em; margin-top: 6px; color: #5C4300; }
-    .plan-sum-price s { font-size: 1.05rem; color: #8A6D1F; font-weight: 700; margin-right: 6px; }
-    .plan-sum-price span { font-size: .8rem; font-weight: 700; color: #8A6D1F; }
-    .plan-summary.founding .muted { color: #6B5413; }
+    .plan-sum-price s { font-size: 1.05rem; color: #7A5A0E; font-weight: 700; margin-right: 6px; }
+    .plan-sum-price span { font-size: .8rem; font-weight: 700; color: #7A5A0E; }
+    .plan-summary.founding .muted, .plan-summary.founding .allow-head, .plan-summary.founding .stat-label { color: #4F3A00; }
     .plan-sum-top { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; align-items: flex-start; }
     .plan-sum-name { font-family: var(--font-display); font-weight: 800; font-size: 1.35rem; display: flex; align-items: center; gap: 10px; margin-top: 4px; }
     .plan-sum-actions { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -858,7 +862,7 @@
       <div class="card pad plan-summary hidden" id="planSummary">
         <div class="plan-sum-top">
           <div>
-            <div class="founding-ribbon hidden" id="foundingRibbon">Founding brand · 12 months free</div>
+            <div class="founding-ribbon hidden" id="foundingRibbon">Founding brand · Top plan, 12 months free</div>
             <div class="stat-label">Your plan</div>
             <div class="plan-sum-name"><span id="planName">-</span>
               <span class="rbadge" id="planStatus"></span></div>
@@ -2504,11 +2508,11 @@
         badge.className = 'rbadge ' + (sub.trialing || sub.founding ? 'active' : sub.status);
         const when = sub.renewsAt && fmtLongDay(sub.renewsAt);
         document.getElementById('planRenews').textContent = freeFounding
-          ? `Unlimited rewards, free until ${fmtLongDay(sub.foundingUntil)}. Before then, add a card and choose your plan for after that - nothing is charged until ${fmtLongDay(sub.foundingUntil)}.`
+          ? `Our highest plan, with unlimited rewards, free until ${fmtLongDay(sub.foundingUntil)}. Before then, add a card and choose your plan for after that - nothing is charged until ${fmtLongDay(sub.foundingUntil)}.`
           : !when
           ? `${gbp(sub.fee)}/month`
           : sub.founding
-            ? `Unlimited rewards, free until ${fmtLongDay(sub.foundingUntil)} · then ${sub.laterPlanName}, first payment of ${gbp(sub.laterFee)} on ${when}`
+            ? `Our highest plan, with unlimited rewards, free until ${fmtLongDay(sub.foundingUntil)} · then ${sub.laterPlanName}, first payment of ${gbp(sub.laterFee)} on ${when}`
           : sub.trialing
             // Nothing has been charged yet, so "renews" would be wrong twice
             // over — it is the first payment, not a repeat one.
