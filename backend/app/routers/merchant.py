@@ -57,7 +57,7 @@ from ..payments import (BILLING_ENABLED, FOUNDING_DAYS, PLATFORM_FEE_RATE, TIERS
                         create_portal_session, create_subscription_session,
                         create_topup_session, ensure_customer,
                         payments_configured, quote_topup, refund_topup)
-from ..rewards import fee_rate, founding_active, month_rewards
+from ..rewards import effective_tier, fee_rate, founding_active, month_rewards
 from .auth import SENT_MESSAGE
 from .campaigns import require_admin
 from ..cashback import APPROVED_STATUSES
@@ -471,7 +471,7 @@ def _has_membership(merchant: Merchant) -> bool:
 def _subscription_out(merchant: Merchant, session: Session) -> SubscriptionOut:
     """The merchant's plan state, including how much of this month's rewards
     cap is used."""
-    tier = TIERS.get(merchant.tier or "")
+    tier = TIERS.get(effective_tier(merchant))   # founding = Scale for the year
     founding = _founding_active(merchant)
     if (merchant.founding_until is not None and not founding
             and not merchant.stripe_subscription_id):
@@ -485,8 +485,9 @@ def _subscription_out(merchant: Merchant, session: Session) -> SubscriptionOut:
                                foundingUntil=merchant.founding_until if founding else None)
     used = month_rewards(merchant.id, session)
     cap = tier["cap"]
+    later = TIERS.get(merchant.tier or "") if founding and merchant.stripe_subscription_id else None
     return SubscriptionOut(
-        tier=merchant.tier,
+        tier=effective_tier(merchant),
         planName=tier["name"],
         status="active" if _has_membership(merchant) else merchant.subscription_status,
         fee=tier["fee"],
@@ -500,6 +501,8 @@ def _subscription_out(merchant: Merchant, session: Session) -> SubscriptionOut:
         trialAvailable=_trial_available(merchant),
         founding=founding,
         foundingUntil=merchant.founding_until if founding else None,
+        laterPlanName=later["name"] if later else "",
+        laterFee=later["fee"] if later else 0,
     )
 
 
@@ -652,29 +655,6 @@ def subscribe(data: SubscribeIn, request: Request,
     return CheckoutSessionOut(url=url)
 
 
-@router.post("/billing/founding-plan", response_model=SubscriptionOut)
-def choose_founding_plan(data: SubscribeIn,
-                         merchant: Merchant = Depends(get_current_merchant),
-                         session: Session = Depends(get_session)):
-    """A founding brand picks (or switches) their plan — free, no card, no
-    Stripe. They get its cap until founding_until; after that they
-    subscribe like anyone else."""
-    if data.tier not in TIERS:
-        raise HTTPException(status_code=422, detail="Unknown plan.")
-    if not _founding_active(merchant):
-        raise HTTPException(status_code=403, detail="Only founding brands can choose a free plan.")
-    if merchant.stripe_subscription_id:
-        # Their card is already on a Stripe plan; switching goes through Stripe
-        # so the plan they're charged for later is the one they're on now.
-        raise HTTPException(status_code=409,
-                            detail="Your card is set up - change plan from Manage billing.")
-    merchant.tier = data.tier
-    session.add(merchant)
-    session.commit()
-    session.refresh(merchant)
-    return _subscription_out(merchant, session)
-
-
 @router.post("/billing/portal", response_model=CheckoutSessionOut)
 def billing_portal(request: Request,
                    merchant: Merchant = Depends(get_current_merchant),
@@ -696,7 +676,7 @@ def billing_portal(request: Request,
 def _validate_topup(merchant: Merchant, amount: float) -> float:
     """Shared guard for the quote and the checkout, so a hand-crafted request
     can't skip the plan gate that the UI enforces."""
-    if not _has_membership(merchant) or merchant.tier not in TIERS:
+    if not _has_membership(merchant) or effective_tier(merchant) not in TIERS:
         raise HTTPException(
             status_code=409,
             detail="Choose a membership plan before adding credit.")

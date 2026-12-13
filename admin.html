@@ -190,6 +190,12 @@
 
     /* Data tables (companies, categories, top deals) */
     .table-scroll { overflow-x: auto; }
+    /* Long lists scroll inside their card instead of stretching the page. */
+    .vscroll { max-height: 460px; overflow-y: auto; }
+    .vscroll thead th { position: sticky; top: 0; z-index: 1; background: var(--paper); }
+    .half-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; margin-top: 22px; }
+    .half-grid > .card { min-width: 0; }
+    @media (max-width: 900px) { .half-grid { grid-template-columns: 1fr; } }
     table.atable { width: 100%; border-collapse: collapse; font-size: .84rem; }
     table.atable th { text-align: left; font-size: .65rem; text-transform: uppercase; letter-spacing: .7px;
       color: var(--ink-soft); font-weight: 800; padding: 0 10px 9px; border-bottom: var(--bw) solid var(--line); white-space: nowrap; }
@@ -384,7 +390,7 @@
           <button class="btn mini" type="button" id="coCsv">Export CSV</button>
           <span class="muted" id="coNote" style="margin:0"></span>
         </div>
-        <div class="table-scroll">
+        <div class="table-scroll vscroll">
           <table class="atable" id="coTable">
             <thead>
               <tr>
@@ -421,7 +427,7 @@
           <input id="memSearch" type="search" placeholder="Search member or email…" />
           <span class="muted" id="memNote" style="margin:0"></span>
         </div>
-        <div class="table-scroll">
+        <div class="table-scroll vscroll">
           <table class="atable" id="memTable">
             <thead>
               <tr>
@@ -443,35 +449,65 @@
         </div>
       </div>
 
-      <div class="an-grid">
-        <!-- category mix -->
-        <div class="card pad">
-          <h2>Categories</h2>
-          <p class="muted" style="margin-top:-8px">Where the catalog - and the claims - actually sit.</p>
-          <div class="table-scroll">
-            <table class="atable">
-              <thead><tr><th>Category</th><th class="num">Deals</th><th class="num">Views</th><th class="num">Claims</th><th class="num">Cashback</th><th style="width:90px">Share</th></tr></thead>
-              <tbody id="catBody"></tbody>
-            </table>
-          </div>
-        </div>
+    </div>
 
-        <!-- best deals -->
-        <div class="card pad">
-          <h2>Top deals</h2>
-          <p class="muted" style="margin-top:-8px">The busiest deals by claims, then views.</p>
-          <div class="table-scroll">
-            <table class="atable">
-              <thead><tr><th>Deal</th><th class="num">Views</th><th class="num">Claims</th><th class="num">Cashback</th></tr></thead>
-              <tbody id="topBody"></tbody>
-            </table>
-          </div>
+    <!-- MEMBER SIGN-UPS -->
+    <div class="card pad" id="secMembers" style="margin-top:22px">
+      <h2>Member sign-ups (<span id="ucount">0</span>)</h2>
+      <p class="muted" style="margin-top:-8px">New accounts go live as soon as the member confirms their email. Unverified ones haven't clicked the link yet - approve one to let them in without it. Block stops an account signing in without deleting it; delete removes it for good, along with its posts and claims.</p>
+      <div class="rfilter">
+        <button class="btn mini" data-uf="">All</button>
+        <button class="btn mini" data-uf="approved">Approved</button>
+        <button class="btn mini" data-uf="unverified">Unverified</button>
+        <button class="btn mini" data-uf="rejected">Blocked</button>
+      </div>
+      <div id="ulist" class="vscroll"><p class="muted">Enter the admin key to load sign-ups.</p></div>
+      <div id="umsg" style="margin-top:10px; font-size:.85rem; font-weight:600; min-height:1.2em"></div>
+    </div>
+
+    <!-- PARTNERSHIP APPLICATIONS -->
+    <div class="card pad" id="secApps" style="margin-top:22px">
+      <h2>Merchant applications (<span id="pcount">0</span>)</h2>
+      <p class="muted" style="margin-top:-8px">Submitted by brands via the partner form. Approving one publishes it as a live deal in the catalog above.</p>
+      <div class="rfilter">
+        <button class="btn mini" data-pf="pending">Pending</button>
+        <button class="btn mini" data-pf="approved">Approved</button>
+        <button class="btn mini" data-pf="">All</button>
+      </div>
+      <div id="plist" class="vscroll"><p class="muted">Enter the admin key to load applications.</p></div>
+      <div id="pmsg" style="margin-top:10px; font-size:.85rem; font-weight:600; min-height:1.2em"></div>
+    </div>
+
+    <!-- ═══════════ CATEGORIES + TOP DEALS (shown with analytics) ═══════════ -->
+    <div class="an-grid" id="anBody2" hidden>
+      <!-- category mix -->
+      <div class="card pad">
+        <h2>Categories</h2>
+        <p class="muted" style="margin-top:-8px">Where the catalog - and the claims - actually sit.</p>
+        <div class="table-scroll">
+          <table class="atable">
+            <thead><tr><th>Category</th><th class="num">Deals</th><th class="num">Views</th><th class="num">Claims</th><th class="num">Cashback</th><th style="width:90px">Share</th></tr></thead>
+            <tbody id="catBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- best deals -->
+      <div class="card pad">
+        <h2>Top deals</h2>
+        <p class="muted" style="margin-top:-8px">The busiest deals by claims, then views.</p>
+        <div class="table-scroll">
+          <table class="atable">
+            <thead><tr><th>Deal</th><th class="num">Views</th><th class="num">Claims</th><th class="num">Cashback</th></tr></thead>
+            <tbody id="topBody"></tbody>
+          </table>
         </div>
       </div>
     </div>
 
+    <div class="half-grid">
     <!-- ═══════════ CAMPAIGN CATALOG ═══════════ -->
-    <div class="card pad" style="margin-top:22px">
+    <div class="card pad">
       <div class="card-head">
         <div>
           <h2>Campaign catalog (<span id="count">0</span>)</h2>
@@ -479,16 +515,17 @@
         </div>
         <button class="btn btn-ink mini" type="button" id="newBtn">+ New campaign</button>
       </div>
-      <div id="list"><p class="muted">Loading…</p></div>
+      <div id="list" class="vscroll"><p class="muted">Loading…</p></div>
     </div>
 
     <!-- MEMBER WITHDRAWALS -->
-    <div class="card pad" id="secPayouts" style="margin-top:22px">
+    <div class="card pad" id="secPayouts">
       <h2>Member withdrawals (<span id="poCount">0</span>)</h2>
       <p class="muted" style="margin-top:-8px">Cashback members have sent to their bank. Withdrawals are paid out of your Stripe balance, which merchant top-ups fund - so keep an eye on the cover below.</p>
       <div class="queue-grid" id="poTiles"></div>
       <div id="poAlert" class="alert-line hidden"></div>
-      <div id="poList" style="margin-top:14px"><p class="muted">Enter the admin key to load withdrawals.</p></div>
+      <div id="poList" class="vscroll" style="margin-top:14px"><p class="muted">Enter the admin key to load withdrawals.</p></div>
+    </div>
     </div>
 
     <!-- REFERRAL BONUSES -->
@@ -503,20 +540,6 @@
       </div>
       <div id="refList"><p class="muted">Enter the admin key to load referrals.</p></div>
       <div id="refMsg" style="margin-top:10px; font-size:.85rem; font-weight:600; min-height:1.2em"></div>
-    </div>
-
-    <!-- MEMBER SIGN-UPS -->
-    <div class="card pad" id="secMembers" style="margin-top:22px">
-      <h2>Member sign-ups (<span id="ucount">0</span>)</h2>
-      <p class="muted" style="margin-top:-8px">New accounts go live as soon as the member confirms their email. Unverified ones haven't clicked the link yet - approve one to let them in without it. Block stops an account signing in without deleting it; delete removes it for good, along with its posts and claims.</p>
-      <div class="rfilter">
-        <button class="btn mini" data-uf="">All</button>
-        <button class="btn mini" data-uf="approved">Approved</button>
-        <button class="btn mini" data-uf="unverified">Unverified</button>
-        <button class="btn mini" data-uf="rejected">Blocked</button>
-      </div>
-      <div id="ulist"><p class="muted">Enter the admin key to load sign-ups.</p></div>
-      <div id="umsg" style="margin-top:10px; font-size:.85rem; font-weight:600; min-height:1.2em"></div>
     </div>
 
     <!-- RECEIPTS REVIEW -->
@@ -534,19 +557,6 @@
       </div>
       <div id="rcal" class="cal" hidden></div>
       <div id="rlist"><p class="muted">Enter the admin key to load receipts.</p></div>
-    </div>
-
-    <!-- PARTNERSHIP APPLICATIONS -->
-    <div class="card pad" id="secApps" style="margin-top:22px">
-      <h2>Merchant applications (<span id="pcount">0</span>)</h2>
-      <p class="muted" style="margin-top:-8px">Submitted by brands via the partner form. Approving one publishes it as a live deal in the catalog above.</p>
-      <div class="rfilter">
-        <button class="btn mini" data-pf="pending">Pending</button>
-        <button class="btn mini" data-pf="approved">Approved</button>
-        <button class="btn mini" data-pf="">All</button>
-      </div>
-      <div id="plist"><p class="muted">Enter the admin key to load applications.</p></div>
-      <div id="pmsg" style="margin-top:10px; font-size:.85rem; font-weight:600; min-height:1.2em"></div>
     </div>
 
     <!-- WAITLIST (join.html — standalone page, not linked from the site) -->
@@ -575,8 +585,8 @@
       </div>
       <div class="table-scroll">
         <table class="atable">
-          <thead><tr><th>Brand</th><th>Name</th><th>Email</th><th>Joined</th></tr></thead>
-          <tbody id="mwlBody"><tr><td colspan="4" class="muted">Enter the admin key to load the merchant waitlist.</td></tr></tbody>
+          <thead><tr><th>Brand</th><th>Name</th><th>Email</th><th>Joined</th><th></th></tr></thead>
+          <tbody id="mwlBody"><tr><td colspan="5" class="muted">Enter the admin key to load the merchant waitlist.</td></tr></tbody>
         </table>
       </div>
     </div>
@@ -1479,7 +1489,9 @@
     let anDays = 30;                           // selected window: 7 | 30 | 90
 
     async function loadAnalytics() {
-      const msg = $('anMsg'), body = $('anBody');
+      const msg = $('anMsg'), main = $('anBody'), cats = $('anBody2');
+      // The categories/top-deals grid sits further down the page but loads with analytics.
+      const body = { set hidden(v) { main.hidden = v; cats.hidden = v; } };
       if (!keyInput.value) {
         body.hidden = true;
         msg.hidden = false;
@@ -2221,9 +2233,22 @@
       const rows = visibleMerchantWaitlist();
       $('mwlBody').innerHTML = rows.length
         ? rows.map(w => `<tr><td>${esc(w.brandName)}</td><td>${esc(w.name)}</td><td>${esc(w.email)}</td>
-            <td>${fmtDate(w.createdAt)}</td></tr>`).join('')
-        : `<tr><td colspan="4" class="muted">${merchantWaitlist.length ? 'No matches.' : 'No brands have joined yet.'}</td></tr>`;
+            <td>${fmtDate(w.createdAt)}</td><td><button class="btn mini" data-mwl-invite="${w.id}">Send invite</button></td></tr>`).join('')
+        : `<tr><td colspan="5" class="muted">${merchantWaitlist.length ? 'No matches.' : 'No brands have joined yet.'}</td></tr>`;
     }
+    // Emails the brand a link to the application on contact.html, pre-filled
+    // with their waitlist details. Not recorded anywhere: pressing it again resends.
+    $('mwlBody').addEventListener('click', async e => {
+      const btn = e.target.closest('[data-mwl-invite]');
+      if (!btn) return;
+      const w = merchantWaitlist.find(x => x.id === Number(btn.dataset.mwlInvite));
+      if (!w || !confirm(`Email ${w.email} an invite to apply for ${w.brandName}? The link opens the application with their details filled in.`)) return;
+      btn.disabled = true;
+      const res = await fetch(`${API}/merchant-waitlist/${w.id}/invite`, { method: 'POST', headers: { 'X-Admin-Key': keyInput.value } }).catch(() => null);
+      if (res && res.ok) { btn.textContent = 'Sent'; return; }
+      btn.disabled = false;
+      alert(res && res.status === 401 ? 'Invalid admin key.' : 'The invite email failed to send. Check the server logs and try again.');
+    });
     async function loadMerchantWaitlist() {
       try {
         const res = await fetch(`${API}/merchant-waitlist`, { headers: { 'X-Admin-Key': keyInput.value } });
@@ -2232,7 +2257,7 @@
         $('mwlCount').textContent = merchantWaitlist.length;
         renderMerchantWaitlist();
       } catch (_) {
-        $('mwlBody').innerHTML = '<tr><td colspan="4" class="muted">Could not load the merchant waitlist.</td></tr>';
+        $('mwlBody').innerHTML = '<tr><td colspan="5" class="muted">Could not load the merchant waitlist.</td></tr>';
       }
     }
     $('mwlSearch').addEventListener('input', renderMerchantWaitlist);

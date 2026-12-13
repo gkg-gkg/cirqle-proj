@@ -71,3 +71,30 @@ def test_confirmation_email_escapes_name_and_brand_in_html(client, sent):
     html = sent[0]["html"]
     assert "<b>Jo</b>" not in html and "&lt;b&gt;Jo&lt;/b&gt;" in html
     assert "<i>Co</i>" not in html and "&lt;i&gt;Co&lt;/i&gt;" in html
+
+
+def test_invite_is_admin_only(client):
+    client.post("/merchant-waitlist", json=BODY)
+    assert client.post("/merchant-waitlist/1/invite").status_code == 401
+
+
+def test_invite_unknown_signup_is_404(client):
+    assert client.post("/merchant-waitlist/999/invite", headers=ADMIN).status_code == 404
+
+
+def test_invite_emails_a_prefilled_application_link(client, sent):
+    client.post("/merchant-waitlist", json=BODY)
+    wid = client.get("/merchant-waitlist", headers=ADMIN).json()[0]["id"]
+    assert client.post(f"/merchant-waitlist/{wid}/invite", headers=ADMIN).status_code == 204
+    invite = sent[-1]
+    assert invite["to"] == "jane@example.com"
+    assert invite["subject"] == "You're invited to bring Northside Coffee to Cirqle"
+    assert invite["text"].startswith("Hi Jane,")
+    assert "/contact?brand=Northside+Coffee&name=Jane&email=jane%40example.com" in invite["text"]
+
+
+def test_invite_reports_a_failed_send(client, monkeypatch):
+    client.post("/merchant-waitlist", json=BODY)
+    import app.mailer as mailer
+    monkeypatch.setattr(mailer, "send_email", lambda *a, **k: False)
+    assert client.post("/merchant-waitlist/1/invite", headers=ADMIN).status_code == 502

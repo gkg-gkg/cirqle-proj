@@ -396,6 +396,13 @@
        stretching the full card width like the flex column's other children. */
     .mplan-trial { align-self: start; margin-bottom: 8px; padding: 3px 9px; border: var(--bw) solid var(--ink); border-radius: var(--r-chip); background: var(--lime); font-size: .66rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
     .plan-summary { margin-bottom: 16px; }
+    /* Founding brands: the plan tile turns gold, with the real price struck through. */
+    .plan-summary.founding { border-color: #D4A72C; background: linear-gradient(135deg, #FFF9E6, #FCEBB6); }
+    .founding-ribbon { display: inline-block; margin-bottom: 8px; padding: 3px 10px; border-radius: var(--r-chip); background: #B8860B; color: #fff; font-size: .68rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+    .plan-sum-price { font-family: var(--font-display); font-weight: 800; font-size: 1.6rem; letter-spacing: -0.02em; margin-top: 6px; color: #5C4300; }
+    .plan-sum-price s { font-size: 1.05rem; color: #8A6D1F; font-weight: 700; margin-right: 6px; }
+    .plan-sum-price span { font-size: .8rem; font-weight: 700; color: #8A6D1F; }
+    .plan-summary.founding .muted { color: #6B5413; }
     .plan-sum-top { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; align-items: flex-start; }
     .plan-sum-name { font-family: var(--font-display); font-weight: 800; font-size: 1.35rem; display: flex; align-items: center; gap: 10px; margin-top: 4px; }
     .plan-sum-actions { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -851,13 +858,15 @@
       <div class="card pad plan-summary hidden" id="planSummary">
         <div class="plan-sum-top">
           <div>
+            <div class="founding-ribbon hidden" id="foundingRibbon">Founding brand · 12 months free</div>
             <div class="stat-label">Your plan</div>
             <div class="plan-sum-name"><span id="planName">-</span>
               <span class="rbadge" id="planStatus"></span></div>
+            <div class="plan-sum-price hidden" id="planPrice"></div>
             <div class="muted" id="planRenews" style="margin-top:4px"></div>
           </div>
           <div class="plan-sum-actions">
-            <button type="button" class="btn mini" onclick="openPlanChange()">Change plan</button>
+            <button type="button" class="btn mini" id="planChangeBtn" onclick="openPlanChange()">Change plan</button>
             <button type="button" class="btn mini btn-ink" id="planPortalBtn" onclick="openPortal()">Manage card &amp; invoices</button>
           </div>
         </div>
@@ -2444,12 +2453,10 @@
       const past = sub.status === 'past_due';
       document.getElementById('planPromptTitle').textContent = past
         ? 'Your last payment failed'
-        : sub.founding ? 'Choose your free founding plan' : 'Choose your membership to go live';
+        : 'Choose your membership to go live';
       document.getElementById('planPromptSub').textContent = past
         ? 'Update your card to keep adding credit and submitting deals.'
-        : sub.founding
-          ? `As a founding brand your membership is free until ${fmtLongDay(sub.foundingUntil)}. No card needed - just pick a plan.`
-          : "You'll need an active plan before you can add credit or submit new deals.";
+        : "You'll need an active plan before you can add credit or submit new deals.";
     }
 
     let lastSub = null;
@@ -2462,8 +2469,8 @@
       const summary = document.getElementById('planSummary');
       const alert = document.getElementById('billingAlert');
       const onPlan = sub.tier && sub.status === 'active';
-      // Founding brand on a free plan, no card added yet: plan changes are
-      // ours, not Stripe's, so "Change plan" reopens the picker.
+      // Founding brand, no card added yet: on Scale for free, nothing to change.
+      // "Add a card" opens the picker to choose the plan for after the year.
       const freeFounding = sub.founding && !sub.trialing;
 
       picker.classList.toggle('hidden', onPlan && !choosingPlan);
@@ -2482,6 +2489,12 @@
 
       if (onPlan) {
         document.getElementById('planName').textContent = sub.planName;
+        summary.classList.toggle('founding', !!sub.founding);
+        document.getElementById('foundingRibbon').classList.toggle('hidden', !sub.founding);
+        const price = document.getElementById('planPrice');
+        price.classList.toggle('hidden', !sub.founding);
+        price.innerHTML = sub.founding ? `<s>${gbp(sub.fee)}</s>£0 <span>/month</span>` : '';
+        document.getElementById('planChangeBtn').classList.toggle('hidden', freeFounding);
         const badge = document.getElementById('planStatus');
         // sub.status reports a trialing plan as "active" on purpose — it is
         // the answer to "can they trade", and they can. The badge and the
@@ -2491,11 +2504,11 @@
         badge.className = 'rbadge ' + (sub.trialing || sub.founding ? 'active' : sub.status);
         const when = sub.renewsAt && fmtLongDay(sub.renewsAt);
         document.getElementById('planRenews').textContent = freeFounding
-          ? `Founding brand · free until ${fmtLongDay(sub.foundingUntil)}, then ${gbp(sub.fee)}/month. Add a card any time before then to keep your plan - nothing is charged until ${fmtLongDay(sub.foundingUntil)}.`
+          ? `Unlimited rewards, free until ${fmtLongDay(sub.foundingUntil)}. Before then, add a card and choose your plan for after that - nothing is charged until ${fmtLongDay(sub.foundingUntil)}.`
           : !when
           ? `${gbp(sub.fee)}/month`
           : sub.founding
-            ? `Founding brand · free until ${fmtLongDay(sub.foundingUntil)} · first payment of ${gbp(sub.fee)} on ${when}`
+            ? `Unlimited rewards, free until ${fmtLongDay(sub.foundingUntil)} · then ${sub.laterPlanName}, first payment of ${gbp(sub.laterFee)} on ${when}`
           : sub.trialing
             // Nothing has been charged yet, so "renews" would be wrong twice
             // over — it is the first payment, not a repeat one.
@@ -2505,7 +2518,7 @@
         // portal, which has nothing to show them.
         const portalBtn = document.getElementById('planPortalBtn');
         portalBtn.textContent = freeFounding ? 'Add a card' : 'Manage card & invoices';
-        portalBtn.onclick = freeFounding ? () => subscribe(sub.tier, portalBtn) : openPortal;
+        portalBtn.onclick = freeFounding ? () => { choosingPlan = !choosingPlan; renderPlan(lastSub); } : openPortal;
         // The plan's cap on rewards (cashback + referral bonuses) this month.
         // Scale has none, so the bar just reports what's been paid.
         const pct = sub.cap ? Math.min(100, sub.capUsed / sub.cap * 100) : 0;
@@ -2534,53 +2547,36 @@
       const trialDays = plans[0]?.trialDays || 0;
       const freeMonth = trialDays > 0 && sub.trialAvailable;
       const until = sub.founding && fmtLongDay(sub.foundingUntil);
+      // During the free year they're on Scale whatever they pick here: this
+      // chooses what their card is charged for from `until`.
+      const current = sub.founding ? '' : sub.tier;
       document.getElementById('planPickerTitle').textContent =
-        sub.founding ? 'Choose your free founding plan' : 'Choose your membership';
+        sub.founding ? `Choose your plan for after ${until}` : 'Choose your membership';
       document.getElementById('planPickerSub').textContent = sub.founding
-        ? `As a founding brand, your membership and Cirqle's fee are free until ${until} - no card needed. Top-ups that fund your rewards are paid as normal.`
+        ? `You're on Scale for free until ${until}. Pick the plan to move to after that and add your card on Stripe - you won't be charged until ${until}.`
         : "Each plan sets how much you can pay out in rewards each month. You'll enter your card securely on Stripe.";
       document.getElementById('mPlansGrid').innerHTML = plans.map(p => `
-        <div class="mplan${p.id === sub.tier ? ' current' : ''}">
-          ${sub.founding ? `<div class="mplan-trial">Free until ${until}</div>`
+        <div class="mplan${p.id === current ? ' current' : ''}">
+          ${sub.founding ? `<div class="mplan-trial">From ${until}</div>`
             : freeMonth ? `<div class="mplan-trial">${trialDays} days free</div>` : ''}
           <div class="mplan-name">${p.name}</div>
-          <div class="mplan-price">${sub.founding ? `£0<s>${gbp(p.fee)}</s>` : gbp(p.fee)}</div>
-          <div class="mplan-per">${sub.founding ? `then ${gbp(p.fee)} per month` : freeMonth ? 'per month after the free trial' : 'per month'}</div>
+          <div class="mplan-price">${gbp(p.fee)}</div>
+          <div class="mplan-per">${freeMonth ? 'per month after the free trial' : 'per month'}</div>
           <div class="mplan-allow">${p.cap ? `Up to <strong>${gbp(p.cap)}</strong> of rewards paid each month.` : '<strong>No limit</strong> on rewards paid each month.'}</div>
-          <button type="button" class="btn btn-lime" data-sub="${p.id}"${p.id === sub.tier ? ' disabled' : ''}>${
-            p.id === sub.tier ? 'Your plan' : sub.founding ? `Choose ${p.name} - free` : freeMonth ? 'Start free trial' : 'Choose ' + p.name}</button>
+          <button type="button" class="btn btn-lime" data-sub="${p.id}"${p.id === current ? ' disabled' : ''}>${
+            p.id === current ? 'Your plan' : freeMonth ? 'Start free trial' : 'Choose ' + p.name}</button>
         </div>`).join('');
       const feePct = Math.round((plans[0]?.feeRate || 0) * 1000) / 10;
       document.getElementById('mPlansNote').textContent = sub.founding
-        ? `Switch plan any time during your free year. Before ${until}, add a card to keep your plan - you won't be charged until then. After that, Cirqle adds ${feePct}% on top of each reward paid.`
+        ? `Nothing is charged until ${until}. After that, Cirqle adds ${feePct}% on top of each reward paid. Cancel any time.`
         : (freeMonth ? `Your first ${trialDays} days are free - we take your card now and the first payment comes after that. ` : '') +
           `Cirqle adds ${feePct}% on top of each reward paid. Reach your limit and your deals pause until the 1st. Cancel any time.`;
       document.querySelectorAll('[data-sub]').forEach(b =>
-        b.addEventListener('click', () => sub.founding && !sub.trialing
-          ? chooseFoundingPlan(b.dataset.sub, b) : subscribe(b.dataset.sub, b)));
+        b.addEventListener('click', () => subscribe(b.dataset.sub, b)));
     }
 
-    // "Change plan" during a founding brand's free year: reopen the picker.
+    // Reopens the picker over the plan summary (founding brands' "Add a card").
     let choosingPlan = false;
-
-    async function chooseFoundingPlan(tier, btn) {
-      const label = btn.textContent;
-      btn.disabled = true; btn.textContent = 'Saving…';
-      try {
-        const res = await fetch(`${API}/merchant/billing/founding-plan`, {
-          method: 'POST', headers: { ...authHeader(), 'Content-Type': 'application/json' },
-          body: JSON.stringify({ tier }),
-        });
-        if (res.status === 401) { signOut(); return; }
-        const body = await res.json().catch(() => ({}));
-        if (!res.ok) { cirqleToast(body.detail || 'Could not choose that plan'); btn.disabled = false; btn.textContent = label; return; }
-        choosingPlan = false;
-        cirqleToast(`You're on ${body.planName} - free until ${fmtLongDay(body.foundingUntil)}`);
-        loadBilling();
-      } catch (_) {
-        cirqleToast('Could not reach the server'); btn.disabled = false; btn.textContent = label;
-      }
-    }
 
     async function subscribe(tier, btn) {
       // Remember the label rather than hardcoding one to restore: it reads
@@ -2605,14 +2601,7 @@
     }
 
     function openPlanChange() {
-      // Founding brands without a card switch freely here — there's no Stripe
-      // subscription to change yet.
-      if (lastSub && lastSub.founding && !lastSub.trialing) {
-        choosingPlan = !choosingPlan;
-        renderPlan(lastSub);
-        return;
-      }
-      // Otherwise changing plan is a Stripe-side action, so send them to the
+      // Changing plan is a Stripe-side action, so send them to the
       // portal where upgrades, downgrades and proration are handled properly.
       openPortal();
     }

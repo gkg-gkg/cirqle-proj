@@ -49,3 +49,17 @@ def list_merchant_waitlist(session: Session = Depends(get_session)):
     return [MerchantWaitlistOut(id=w.id, brandName=w.brand_name, name=w.name,
                                 email=w.email, createdAt=w.created_at)
             for w in rows]
+
+
+@router.post("/{signup_id}/invite", status_code=204,
+             dependencies=[Depends(require_admin)])
+def invite_from_merchant_waitlist(signup_id: int, session: Session = Depends(get_session)):
+    """Admin: email this brand an invite to apply, with a link that opens the
+    application on contact.html pre-filled from their waitlist details. Sent
+    inline (not in the background) so the admin page can say if it failed."""
+    w = session.get(MerchantWaitlistSignup, signup_id)
+    if w is None:
+        raise HTTPException(status_code=404, detail="Waitlist sign-up not found.")
+    if not mailer.send_merchant_waitlist_invite(w.email, w.name, w.brand_name):
+        raise HTTPException(status_code=502, detail="The invite email failed to send.")
+    return Response(status_code=204)

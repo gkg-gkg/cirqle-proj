@@ -106,14 +106,12 @@ def test_others_still_need_a_plan(client, session, make):
     assert r.status_code == 409 and "membership plan" in r.json()["detail"]
 
 
-def test_founding_brand_picks_a_free_plan_and_gets_its_cap(client, session):
+def test_founding_brand_is_on_scale_for_free(client, session):
     m = _founding(session)
-    r = client.post("/merchant/billing/founding-plan", headers=_auth(m), json={"tier": "growth"})
-    assert r.status_code == 200, r.text
-    sub = r.json()
-    assert sub["tier"] == "growth" and sub["status"] == "active" and sub["canTopUp"] is True
+    sub = client.get("/merchant/billing", headers=_auth(m)).json()["subscription"]
+    assert sub["tier"] == "scale" and sub["status"] == "active" and sub["canTopUp"] is True
     assert sub["founding"] is True and sub["foundingUntil"]
-    assert sub["fee"] == 69 and sub["cap"] == 1200
+    assert sub["fee"] == 99 and sub["cap"] is None and sub["paused"] is False
     assert sub["feeRate"] == 0     # no Cirqle fee on rewards during the free year
 
     # Top-ups are not free: the quote is for real money, with no fee on top.
@@ -121,15 +119,10 @@ def test_founding_brand_picks_a_free_plan_and_gets_its_cap(client, session):
     assert q["total"] == 100 and q["fee"] == 0
 
 
-def test_founding_brand_must_pick_a_plan_before_topping_up(client, session):
-    r = client.get("/merchant/billing/quote?amount=100", headers=_auth(_founding(session)))
-    assert r.status_code == 409
-
-
-def test_only_founding_brands_get_a_free_plan(client, session):
-    for m in (_merchant(session), _lapsed(session, email="old@brand.com")):
-        r = client.post("/merchant/billing/founding-plan", headers=_auth(m), json={"tier": "starter"})
-        assert r.status_code == 403
+def test_founding_overrides_a_lower_tier_cap(session):
+    from app.rewards import monthly_cap
+    assert monthly_cap(_founding(session, tier="starter")) is None
+    assert monthly_cap(_lapsed(session, email="old@brand.com", tier="starter")) == 300
 
 
 def test_lapsed_founding_brand_is_back_to_choosing_a_plan(client, session):
@@ -177,3 +170,11 @@ def test_trial_end_reaches_stripe_as_a_timestamp(monkeypatch):
     payments.create_subscription_session(_M(), "growth", "cus_x", "", trial_end=end)
     data = captured["subscription_data"]
     assert data["trial_end"] == 1828353600 and "trial_period_days" not in data
+
+
+def test_founding_brand_with_a_card_sees_scale_now_and_their_plan_later(client, session):
+    m = _founding(session, tier="starter", stripe_subscription_id="sub_x",
+                  subscription_status="active", trialing=True)
+    sub = client.get("/merchant/billing", headers=_auth(m)).json()["subscription"]
+    assert sub["planName"] == "Scale" and sub["cap"] is None
+    assert sub["laterPlanName"] == "Starter" and sub["laterFee"] == 29

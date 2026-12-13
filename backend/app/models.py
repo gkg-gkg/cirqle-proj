@@ -1605,10 +1605,13 @@ class SubscriptionOut(BaseModel):
     # and can stop offering a free month to someone who has had one.
     trialing: bool = False
     trialAvailable: bool = False
-    # Founding brand: membership free until foundingUntil, no card needed.
-    # `status` is "active" for them once they've picked a plan.
+    # Founding brand: on Scale for free until foundingUntil, no card needed.
     founding: bool = False
     foundingUntil: Optional[datetime] = None
+    # A founding brand who added a card: the plan it's charged for from
+    # foundingUntil ("" = no card yet).
+    laterPlanName: str = ""
+    laterFee: float = 0
 
 
 class TopUpQuote(BaseModel):

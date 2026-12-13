@@ -108,9 +108,18 @@ def month_rewards(merchant_id: int, session: Session, now: Optional[datetime] = 
     return round(cashback + bonuses, 2)
 
 
+# Founding brands get the top tier, with its unlimited cap, for their free year.
+FOUNDING_TIER = "scale"
+
+
+def effective_tier(merchant: Merchant) -> str:
+    """The tier this brand is treated as on right now."""
+    return FOUNDING_TIER if founding_active(merchant) else (merchant.tier or "")
+
+
 def monthly_cap(merchant: Merchant) -> Optional[float]:
     """This brand's cap, or None for no cap (Scale, or no plan at all)."""
-    tier = TIERS.get(merchant.tier or "")
+    tier = TIERS.get(effective_tier(merchant))
     return tier["cap"] if tier else None
 
 
