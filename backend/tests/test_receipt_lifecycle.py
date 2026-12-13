@@ -39,14 +39,15 @@ def _seed(session, handle="creator"):
     session.commit()
 
     receipt = Receipt(user_id=user.id, post_id="post2", campaign_id=campaign.id,
-                      brand="Acme", amount=13.0, image_key="k")
+                      brand="Acme", amount=0.0, image_key="k", basket_total=65.0)
     session.add(receipt)
     session.commit()
     session.refresh(receipt)
     return user, campaign, receipt
 
 
-def test_verify_receipt_preserves_flat_payout(client, session):
+def test_verify_receipt_prices_cashback_from_the_total(client, session):
+    """£65 receipt at the default 20% -> £13 cashback, plus Cirqle's 12.5% fee."""
     user, campaign, receipt = _seed(session)
 
     resp = client.post(f"/receipts/{receipt.id}/verify", headers={"X-Admin-Key": "dev-admin-key"})
@@ -58,6 +59,7 @@ def test_verify_receipt_preserves_flat_payout(client, session):
     session.refresh(receipt)
     assert receipt.status == "verified"
     assert receipt.amount == 13.0
+    assert receipt.platform_fee == 1.62     # 12.5% of £13, rounded
     # Shadow scoring is disabled right now (see routers/receipts.py) — nothing
     # should be stamped via the live endpoint until it's re-enabled.
     assert receipt.aqs_score_at_approval is None

@@ -142,7 +142,7 @@ def _credit_topup(cs: dict, meta: dict, session: Session) -> None:
         session.add(MerchantTransaction(
             merchant_id=merchant_id, kind="platform_fee", amount=fee,
             wallet=wallet,
-            description="Platform fee on credit beyond your monthly allowance",
+            description="Platform fee on a top-up",
             stripe_ref=f"{ref}:fee",
         ))
     session.commit()

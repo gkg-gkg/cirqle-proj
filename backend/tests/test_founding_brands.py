@@ -106,16 +106,17 @@ def test_others_still_need_a_plan(client, session, make):
     assert r.status_code == 409 and "membership plan" in r.json()["detail"]
 
 
-def test_founding_brand_picks_a_free_plan_and_gets_its_allowance(client, session):
+def test_founding_brand_picks_a_free_plan_and_gets_its_cap(client, session):
     m = _founding(session)
     r = client.post("/merchant/billing/founding-plan", headers=_auth(m), json={"tier": "growth"})
     assert r.status_code == 200, r.text
     sub = r.json()
     assert sub["tier"] == "growth" and sub["status"] == "active" and sub["canTopUp"] is True
     assert sub["founding"] is True and sub["foundingUntil"]
-    assert sub["fee"] == 149 and sub["allowance"] == 500
+    assert sub["fee"] == 69 and sub["cap"] == 1200
+    assert sub["feeRate"] == 0     # no Cirqle fee on rewards during the free year
 
-    # Top-ups are not free: the quote is for real money, inside the allowance.
+    # Top-ups are not free: the quote is for real money, with no fee on top.
     q = client.get("/merchant/billing/quote?amount=100", headers=_auth(m)).json()
     assert q["total"] == 100 and q["fee"] == 0
 

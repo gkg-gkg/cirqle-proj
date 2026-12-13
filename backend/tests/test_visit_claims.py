@@ -104,7 +104,8 @@ def test_a_visit_claim_pays_the_visit_rate(session, client):
     assert row.amount == 2.5           # not the £10 posted rate
 
 
-def test_a_post_claim_still_pays_the_posted_rate(session, client):
+def test_a_post_claim_waits_to_be_priced_from_its_total(session, client):
+    """Not the deal's display £10 — a share of the receipt, once it's read."""
     m = _merchant(session)
     c = _campaign(session, m, visits=True, visit_earn=2.5, earn="£10.00")
     u = _member(session)
@@ -113,7 +114,7 @@ def test_a_post_claim_still_pays_the_posted_rate(session, client):
 
     (row,) = session.exec(select(Receipt).where(Receipt.user_id == u.id)).all()
     assert row.claim_kind == "post"
-    assert row.amount == 10.0
+    assert row.amount == 0.0
 
 
 def test_re_uploading_for_the_same_post_still_replaces(session, client):

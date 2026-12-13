@@ -25,7 +25,7 @@ def _seed(session, handle="creator"):
     session.commit()
 
     receipt = Receipt(user_id=user.id, post_id="postA", campaign_id=campaign.id,
-                      brand="Acme", amount=13.0, image_key="k")
+                      brand="Acme", amount=13.0, image_key="k", basket_total=65.0)
     session.add(receipt)
     session.commit()
     session.refresh(receipt)
@@ -81,7 +81,7 @@ def test_bulk_verify_stamps_decision_and_fires_cashback_per_receipt(client, sess
                         timestamp=(datetime.utcnow() - timedelta(days=1)).isoformat() + "Z"))
     session.commit()
     r2 = Receipt(user_id=user2.id, post_id="postB", campaign_id=campaign.id,
-                brand="Acme", amount=13.0, image_key="k2")
+                brand="Acme", amount=13.0, image_key="k2", basket_total=65.0)
     session.add(r2)
     session.commit()
     session.refresh(r2)

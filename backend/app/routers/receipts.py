@@ -1,8 +1,8 @@
 """Receipt / cashback-claim endpoints (Phase 4 + 5).
 
 A receipt is a private photo proving a purchase for a deal. It doubles as a
-cashback claim: it carries the deal's brand + £ amount (snapshotted at upload)
-and a status (pending -> confirmed -> paid / rejected). The dashboard's money is
+cashback claim: it carries the deal's brand + £ amount (a share of the receipt
+total, priced by app/rewards.py) and a status (pending -> confirmed -> paid / rejected). The dashboard's money is
 derived from these rows (see routers/account.py).
 
 Reads/writes of a user's own receipts are auth'd; verify/reject and the review
@@ -17,7 +17,7 @@ from fastapi import (APIRouter, BackgroundTasks, Depends, File, Form,
                      HTTPException, UploadFile)
 from sqlmodel import Session, func, select
 
-from .. import brandtags, referrals
+from .. import brandtags, referrals, rewards
 from ..activity import log_activity
 from ..aqs import ALGORITHM_VERSION, compute_aqs, compute_payout
 from ..cashback import (APPROVED_STATUSES, admin_status, clears_at,
@@ -26,8 +26,8 @@ from ..db import get_session
 from ..handles import normalize_handle
 from ..models import (AdminBulkVerifyIn, AdminBulkVerifyOut, AdminCheckBucket,
                       AdminCheckCalibration, AdminReceiptOut, AdminReferralOut,
-                      AdminVerificationReceiptOut, Campaign, Mention, Receipt,
-                      ReceiptOut, ReferralReward, User)
+                      AdminVerificationReceiptOut, Campaign, Mention, Merchant,
+                      Receipt, ReceiptOut, ReceiptTotalIn, ReferralReward, User)
 from ..ratelimit import rate_limit
 from ..receipt_verification import (AUTO_APPROVAL_ENABLED,
                                     VERIFICATION_AUTO_APPROVE_THRESHOLD,
@@ -167,6 +167,15 @@ def create_receipt(
                 detail=("This deal doesn't accept repeat visits yet - share a "
                         "post to claim it."))
 
+    # The brand has paid out its plan's monthly rewards cap: its deals take no
+    # new receipts until the 1st. Checked before anything is stored.
+    if campaign is not None and campaign.merchant_id and rewards.cap_reached(
+            session.get(Merchant, campaign.merchant_id), session):
+        raise HTTPException(
+            status_code=422,
+            detail=f"{campaign.brand or 'This brand'} has reached its cashback limit "
+                   f"for this month. Their deals reopen on the 1st.")
+
     # Does the post actually tag the brand whose deal this claims? Tagging
     # @cirqle.co.uk is what got the post scraped; it says nothing about which
     # brand the post is about. Without this, the member's pick in the deal
@@ -233,14 +242,14 @@ def create_receipt(
             detail="This receipt image has already been submitted with another "
                    "claim. Please upload the receipt for this purchase.")
 
-    # Snapshot the deal's brand + cashback amount so the claim is self-contained.
-    # A visit is worth what the merchant set for one, which is its own figure
-    # rather than a share of the posted rate.
+    # Snapshot the deal's brand so the claim is self-contained. A post claim's
+    # cashback is a share of its total, unknown until the receipt is read, so
+    # it starts at £0 and is priced then (app/rewards.py). A visit is worth
+    # the flat amount the merchant set for one.
     brand, amount = "", 0.0
     if campaign is not None:
         brand = campaign.brand
-        amount = (campaign.visit_earn if kind == "visit"
-                  else _earn_to_amount(campaign.earn))
+        amount = campaign.visit_earn if kind == "visit" else 0.0
 
     # Cashback is NOT confirmed on upload. The claim stays 'pending' and clears
     # automatically 3 days after the post date (see app/cashback.py); admin can
@@ -321,6 +330,7 @@ def admin_list_receipts(
             tagMatch=r.tag_match,
             id=r.id, userEmail=u.email, userName=f"{u.first_name} {u.last_name}",
             postId=r.post_id, brand=r.brand, amount=r.amount, status=st,
+            basketTotal=rewards.readable_total(r), claimKind=r.claim_kind,
             uploadedAt=r.uploaded_at, imageUrl=receipt_view_url(r.image_key),
             checkStatus=r.check_status, checkScore=r.check_score,
             checkSummary=summary, checkReasons=reasons,
@@ -609,6 +619,10 @@ def verify_receipt(receipt_id: int, session: Session = Depends(get_session)):
     # _apply_shadow_scoring(r, session) — disabled while the cashback algorithm
     # is being redesigned; see its docstring below. Left in place, not deleted,
     # so it's a one-line change to re-enable once the new plan lands.
+    if not rewards.price_claim(r, session):
+        raise HTTPException(status_code=422,
+                            detail="Enter the receipt total before approving - cashback "
+                                   "is a share of it.")
     r.status = "verified"
     r.verification_status = "admin_approved"
     r.decision_source = "admin"
@@ -649,6 +663,9 @@ def bulk_verify_receipts(data: AdminBulkVerifyIn,
             errors.append(f"#{receipt_id}: 3-day window has passed")
             continue
         # _apply_shadow_scoring(r, session) — disabled, see verify_receipt above.
+        if not rewards.price_claim(r, session):
+            errors.append(f"#{receipt_id}: enter the receipt total first")
+            continue
         r.status = "verified"
         r.verification_status = "admin_approved"
         r.decision_source = "admin"
@@ -665,6 +682,34 @@ def bulk_verify_receipts(data: AdminBulkVerifyIn,
             trigger_cashback_calculation(r.id)
 
     return AdminBulkVerifyOut(approved=len(approved), failed=len(errors), errors=errors[:20])
+
+
+@router.post("/{receipt_id}/total", response_model=ReceiptOut,
+             dependencies=[Depends(require_admin)])
+def set_receipt_total(receipt_id: int, data: ReceiptTotalIn,
+                      session: Session = Depends(get_session)):
+    """Admin: type in (or correct) a receipt's total in pounds, when the
+    automatic reading missed it or got it wrong. Re-prices the cashback.
+
+    Not allowed once the claim is paid or rejected — by then the money has
+    moved, or there is none to price.
+    """
+    r = session.get(Receipt, receipt_id)
+    if r is None:
+        raise HTTPException(status_code=404, detail="Receipt not found.")
+    if r.status not in ("pending", "verified"):
+        raise HTTPException(status_code=409, detail=f"This claim is already {r.status}.")
+    if data.total <= 0 or data.total > 100000:
+        raise HTTPException(status_code=422, detail="Enter a total above £0.")
+    r.basket_total = round(data.total, 2)
+    r.basket_currency = "GBP"
+    rewards.price_claim(r, session)
+    session.add(r)
+    session.commit()
+    session.refresh(r)
+    log_activity(session, "Set receipt total",
+                 f"#{r.id} {r.brand or ''} £{r.basket_total:.2f} → £{r.amount:.2f} cashback")
+    return _receipt_out(r, admin_status(r, _post_ts_of(r, session)))
 
 
 @router.post("/{receipt_id}/reject", response_model=ReceiptOut,

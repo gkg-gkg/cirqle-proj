@@ -90,7 +90,7 @@ def test_reverifying_an_already_verified_performance_receipt_does_not_double_cha
     session.add(mention)
 
     receipt = Receipt(user_id=user.id, post_id="postX", campaign_id=campaign_id,
-                      brand="Acme", amount=13.0, image_key="k")
+                      brand="Acme", amount=13.0, image_key="k", basket_total=65.0)
     session.add(receipt)
     session.commit()
     session.refresh(receipt)

@@ -1,4 +1,8 @@
-"""Referral bonuses: £1 to the referrer, 50p to the person they referred.
+"""Referral bonuses: a share of the FRIEND's purchase — 15% to the friend who
+bought, 5% to the member who referred them — plus Cirqle's 12.5% fee on each.
+
+Every claim here is a £40 receipt, so by default the friend gets £6.00 and the
+referrer £2.00, and the pair costs the brand £9.00 (£8 + 75p + 25p in fees).
 
 Both hang off the REFERRED claim and are paid the moment it clears. Most of
 these tests are about a bonus NOT being paid — the checks exist to stop one
@@ -64,11 +68,12 @@ def make_user(session, handle, verified=True, payout_fp=None, identity_fp=None):
 
 
 def make_claim(session, user, campaign, status="verified", days_ago=30,
-               referred_by=None, post_id=None):
+               referred_by=None, post_id=None, basket_total=40.0):
     """A cashback claim. Old enough by default that the 3-day hold has cleared,
     so a 'verified' claim reads as confirmed."""
     r = Receipt(user_id=user.id, post_id=post_id or f"post-{user.id}-{campaign.id}",
                 campaign_id=campaign.id, brand=campaign.brand, amount=10.0,
+                basket_total=basket_total,
                 image_key=f"receipts/{user.id}-{campaign.id}.jpg", status=status,
                 uploaded_at=datetime.utcnow() - timedelta(days=days_ago),
                 referred_by_user_id=referred_by.id if referred_by else None)
@@ -121,8 +126,9 @@ def test_a_genuine_referral_pays_both_sides(session, pair, merchant):
 
     a = rewards_for(session, referrer)[0]
     b = rewards_for(session, referee)[0]
-    assert (a.kind, a.amount) == ("referrer", 1.0)
-    assert (b.kind, b.amount) == ("referee", 0.5)
+    # The friend gets the bigger share, the referrer the smaller — not swapped.
+    assert (a.kind, a.amount, a.platform_fee) == ("referrer", 2.0, 0.25)
+    assert (b.kind, b.amount, b.platform_fee) == ("referee", 6.0, 0.75)
     assert a.receipt_id == b.receipt_id == claim.id
     assert a.merchant_id == b.merchant_id == merchant.id
 
@@ -133,10 +139,36 @@ def test_both_bonuses_come_out_of_the_referral_wallet(session, pair, merchant):
 
     referrals.settle_for_user(referrer, session)
 
-    assert referrals.referral_balance(merchant.id, session) == 13.5
+    assert referrals.referral_balance(merchant.id, session) == 6.0   # 15 - 9
 
 
-def test_the_referee_can_settle_their_own_fifty_pence(session, pair):
+def test_a_founding_brand_pays_no_fee_on_bonuses(session, pair, merchant):
+    referrer, _referee, _claim = pair
+    merchant.founding_until = datetime.utcnow() + timedelta(days=100)
+    session.add(merchant)
+    session.commit()
+
+    referrals.settle_for_user(referrer, session)
+
+    assert {r.platform_fee for r in all_rewards(session)} == {0.0}
+    assert referrals.referral_balance(merchant.id, session) == 7.0   # 15 - 8
+
+
+def test_no_bonus_while_the_friends_total_is_unreadable(session, campaign, merchant):
+    referrer = make_user(session, "alice")
+    referee = make_user(session, "bob")
+    make_claim(session, referrer, campaign, days_ago=40)
+    claim = make_claim(session, referee, campaign, days_ago=20, referred_by=referrer,
+                       basket_total=None)
+    fund_referral_wallet(session, merchant)
+
+    referrals.settle_for_user(referrer, session)
+
+    assert all_rewards(session) == []
+    assert referrals.check(claim, session)[1] == "We couldn't read the total on the receipt."
+
+
+def test_the_referee_can_settle_their_own_bonus(session, pair):
     """Either side looking at their dashboard banks the pair."""
     _referrer, referee, _claim = pair
 
@@ -170,7 +202,7 @@ def test_an_empty_referral_wallet_blocks_both_bonuses(session, campaign, merchan
 
 def test_a_wallet_holding_one_pound_funds_no_referral_at_all(
         session, campaign, merchant):
-    """A referral costs £1.50 and is all-or-nothing — never half of one."""
+    """A referral costs £9 here and is all-or-nothing — never half of one."""
     referrer = make_user(session, "alice")
     referee = make_user(session, "bob")
     make_claim(session, referrer, campaign, days_ago=40)
@@ -206,7 +238,7 @@ def test_the_wallet_funds_only_as_many_referrals_as_it_holds(
     for i in range(3):
         friend = make_user(session, f"friend{i}")
         make_claim(session, friend, campaign, days_ago=20, referred_by=referrer)
-    fund_referral_wallet(session, merchant, 3.0)     # two referrals' worth
+    fund_referral_wallet(session, merchant, 18.0)    # two referrals' worth
 
     referrals.settle_for_user(referrer, session)
 
@@ -251,42 +283,42 @@ def test_a_merchant_can_set_custom_referral_rewards_when_turning_on(
 
     res = client.patch(
         f"/merchant/deals/{deal.id}/referrals",
-        json={"enabled": True, "referrerReward": 10.0, "refereeReward": 3.0},
+        json={"enabled": True, "referrerPct": 10.0, "refereePct": 20.0},
         headers={"Authorization": f"Bearer {create_merchant_token(merchant)}"})
 
     assert res.status_code == 200
     body = res.json()
-    assert body["referralRewardReferrer"] == 10.0
-    assert body["referralRewardReferee"] == 3.0
+    assert body["referralPctReferrer"] == 10.0
+    assert body["referralPctReferee"] == 20.0
     session.refresh(deal)
-    assert deal.referral_reward_referrer == 10.0
-    assert deal.referral_reward_referee == 3.0
+    assert deal.referral_pct_referrer == 10.0
+    assert deal.referral_pct_referee == 20.0
 
 
-def test_a_merchant_cannot_set_a_referral_reward_below_fifty_pence(
+def test_a_merchant_cannot_set_a_referral_share_out_of_range(
         client, session, merchant):
     deal = make_campaign(session, merchant, referrals_on=False)
 
     res = client.patch(
         f"/merchant/deals/{deal.id}/referrals",
-        json={"enabled": True, "referrerReward": 0.49, "refereeReward": 1.0},
+        json={"enabled": True, "referrerPct": 5.0, "refereePct": 60.0},
         headers={"Authorization": f"Bearer {create_merchant_token(merchant)}"})
 
     assert res.status_code == 422
     session.refresh(deal)
-    # Refused entirely — not silently clamped to 50p, and referrals_enabled
-    # never flips on the back of a rejected amount.
+    # Refused entirely — not silently clamped, and referrals_enabled never
+    # flips on the back of a rejected amount.
     assert deal.referrals_enabled is False
-    assert deal.referral_reward_referrer == 1.0
+    assert deal.referral_pct_referee == 15.0
 
 
 def test_turning_referrals_off_keeps_the_configured_amounts(
         client, session, merchant):
     """Switching off shouldn't reset what was configured — re-enabling later
-    should remember it rather than fall back to the £1/50p starting point."""
+    should remember it rather than fall back to the 5%/15% starting point."""
     deal = make_campaign(session, merchant, referrals_on=True)
-    deal.referral_reward_referrer = 8.0
-    deal.referral_reward_referee = 4.0
+    deal.referral_pct_referrer = 8.0
+    deal.referral_pct_referee = 12.0
     session.add(deal)
     session.commit()
 
@@ -298,8 +330,8 @@ def test_turning_referrals_off_keeps_the_configured_amounts(
     assert res.status_code == 200
     assert res.json()["referralsEnabled"] is False
     session.refresh(deal)
-    assert deal.referral_reward_referrer == 8.0
-    assert deal.referral_reward_referee == 4.0
+    assert deal.referral_pct_referrer == 8.0
+    assert deal.referral_pct_referee == 12.0
 
 
 def test_a_merchant_cannot_switch_referrals_on_someone_elses_deal(
@@ -393,6 +425,43 @@ def test_no_bonus_if_the_referee_had_already_claimed_this_deal(
     referrals.settle_for_user(referrer, session)
 
     assert all_rewards(session) == []
+
+
+def test_no_bonus_if_the_referee_had_already_bought_from_the_brand_on_another_deal(
+        session, campaign, merchant):
+    """First purchase with the BRAND, not just with this one deal."""
+    other_deal = make_campaign(session, merchant, brand="Nike")
+    referrer = make_user(session, "alice")
+    referee = make_user(session, "bob")
+    make_claim(session, referrer, campaign, days_ago=60)
+    make_claim(session, referee, other_deal, days_ago=40)
+    claim = make_claim(session, referee, campaign, days_ago=20, referred_by=referrer)
+    fund_referral_wallet(session, merchant)
+
+    referrals.settle_for_user(referrer, session)
+
+    assert all_rewards(session) == []
+    assert "already bought from this brand" in referrals.check(claim, session)[1]
+
+
+def test_buying_from_a_different_brand_first_still_counts_as_a_first_purchase(
+        session, campaign, merchant):
+    other = Merchant(business_name="Adidas", email="adidas@example.com",
+                     password_hash=hash_password("correcthorse7"), status="active")
+    session.add(other)
+    session.commit()
+    session.refresh(other)
+    adidas = make_campaign(session, other, brand="Adidas")
+    referrer = make_user(session, "alice")
+    referee = make_user(session, "bob")
+    make_claim(session, referrer, campaign, days_ago=60)
+    make_claim(session, referee, adidas, days_ago=40)
+    make_claim(session, referee, campaign, days_ago=20, referred_by=referrer)
+    fund_referral_wallet(session, merchant)
+
+    referrals.settle_for_user(referrer, session)
+
+    assert len(all_rewards(session)) == 2
 
 
 # ── Two accounts, one person ─────────────────────────────────────────────────
@@ -502,7 +571,7 @@ def test_cancelling_returns_the_full_cost_to_the_merchants_wallet(
         session, pair, merchant):
     referrer, _referee, claim = pair
     referrals.settle_for_user(referrer, session)
-    assert referrals.referral_balance(merchant.id, session) == 13.5
+    assert referrals.referral_balance(merchant.id, session) == 6.0
 
     referrals.cancel_for_receipt(claim, session, "The claim was rejected.")
     session.commit()
@@ -514,12 +583,12 @@ def test_cancelling_returns_the_full_cost_to_the_merchants_wallet(
 
 def test_a_campaign_with_custom_rewards_pays_those_amounts_not_the_defaults(
         session, merchant):
-    """A merchant sets £5 / £2 instead of the site-wide £1 / 50p default —
-    settle_receipt has to read the campaign's own figures, not the constants."""
+    """A merchant sets 10% / 20% instead of the 5% / 15% default —
+    settle_receipt has to read the campaign's own figures."""
     expensive = Campaign(
         brand="Nike", card_title="Nike deal", earn="£10.00", merchant_id=merchant.id,
         referrals_enabled=True,
-        referral_reward_referrer=5.0, referral_reward_referee=2.0,
+        referral_pct_referrer=10.0, referral_pct_referee=20.0,
     )
     session.add(expensive)
     session.commit()
@@ -534,22 +603,18 @@ def test_a_campaign_with_custom_rewards_pays_those_amounts_not_the_defaults(
     referrals.settle_for_user(referrer, session)
 
     rows = {r.kind: r for r in all_rewards(session)}
-    assert rows["referrer"].amount == 5.0
-    assert rows["referee"].amount == 2.0
-    # Not the old flat amounts this same merchant's other deals still pay.
-    assert rows["referrer"].amount != 1.0
-    assert rows["referee"].amount != 0.5
+    assert rows["referrer"].amount == 4.0     # 10% of £40
+    assert rows["referee"].amount == 8.0      # 20% of £40
 
 
 def test_a_wallet_that_covers_the_default_cost_can_be_short_for_a_pricier_campaign(
         session, merchant):
-    """£1.50 is exactly enough for the £1/50p default pair, and used to be the
-    threshold everywhere — it must NOT be enough once a campaign has raised its
-    own rewards past it."""
+    """£9 is exactly enough for the default pair on a £40 receipt — it must
+    NOT be enough once a campaign has raised its own shares past it."""
     expensive = Campaign(
         brand="Nike", card_title="Nike deal", earn="£10.00", merchant_id=merchant.id,
         referrals_enabled=True,
-        referral_reward_referrer=5.0, referral_reward_referee=2.0,
+        referral_pct_referrer=10.0, referral_pct_referee=20.0,
     )
     session.add(expensive)
     session.commit()
@@ -559,7 +624,7 @@ def test_a_wallet_that_covers_the_default_cost_can_be_short_for_a_pricier_campai
     referee = make_user(session, "bob3")
     make_claim(session, referrer, expensive, days_ago=40)
     claim = make_claim(session, referee, expensive, days_ago=20, referred_by=referrer)
-    fund_referral_wallet(session, merchant, amount=1.5)
+    fund_referral_wallet(session, merchant, amount=9.0)
 
     ok, reason = referrals.check(claim, session)
 
@@ -579,9 +644,9 @@ def test_admin_sees_both_sides_of_every_referral(client, session, pair):
     rows = {r["kind"]: r for r in res.json()}
     assert rows["referrer"]["memberHandle"] == "alice"
     assert rows["referrer"]["otherHandle"] == "bob"
-    assert rows["referrer"]["amount"] == 1.0
+    assert rows["referrer"]["amount"] == 2.0
     assert rows["referee"]["memberHandle"] == "bob"
-    assert rows["referee"]["amount"] == 0.5
+    assert rows["referee"]["amount"] == 6.0
 
 
 def test_admin_sees_why_an_unpaid_referral_has_not_paid(client, session,
@@ -613,27 +678,27 @@ def test_admin_can_cancel_a_referral_and_the_money_goes_back(
 
 # ── What the members see ─────────────────────────────────────────────────────
 
-def test_the_referrers_pound_shows_in_their_wallet(client, session, pair):
+def test_the_referrers_bonus_shows_in_their_wallet(client, session, pair):
     referrer, _referee, _claim = pair
 
     res = client.get("/account/stats",
                      headers={"Authorization": f"Bearer {create_token(referrer)}"})
 
     body = res.json()
-    assert body["referralEarnings"] == 1.0
+    assert body["referralEarnings"] == 2.0
     assert body["referralCount"] == 1
-    assert body["wallet"] == 11.0        # £10 of their own cashback + the £1
+    assert body["wallet"] == 12.0        # £10 of their own cashback + the £2
 
 
-def test_the_referees_fifty_pence_shows_in_their_wallet(client, session, pair):
+def test_the_referees_bonus_shows_in_their_wallet(client, session, pair):
     _referrer, referee, _claim = pair
 
     res = client.get("/account/stats",
                      headers={"Authorization": f"Bearer {create_token(referee)}"})
 
     body = res.json()
-    assert body["referralEarnings"] == 0.5
-    assert body["wallet"] == 10.5
+    assert body["referralEarnings"] == 6.0
+    assert body["wallet"] == 16.0
 
 
 def test_each_side_sees_their_own_role_and_the_other_person(client, session, pair):
@@ -643,8 +708,8 @@ def test_each_side_sees_their_own_role_and_the_other_person(client, session, pai
     a = client.get("/account/referrals", headers=auth(referrer)).json()[0]
     b = client.get("/account/referrals", headers=auth(referee)).json()[0]
 
-    assert (a["role"], a["handle"], a["amount"]) == ("referrer", "bob", 1.0)
-    assert (b["role"], b["handle"], b["amount"]) == ("referee", "alice", 0.5)
+    assert (a["role"], a["handle"], a["amount"]) == ("referrer", "bob", 2.0)
+    assert (b["role"], b["handle"], b["amount"]) == ("referee", "alice", 6.0)
     assert a["status"] == b["status"] == "earned"
 
 
@@ -686,8 +751,8 @@ def test_billing_reports_the_two_wallets_separately(client, session, pair, merch
     assert wallets["cashback"]["spent"] == 20.0
     assert wallets["cashback"]["balance"] == 480.0
     assert wallets["referral"]["toppedUp"] == 15.0
-    assert wallets["referral"]["spent"] == 1.5
-    assert wallets["referral"]["balance"] == 13.5
+    assert wallets["referral"]["spent"] == 9.0     # £8 of bonuses + £1 of fees
+    assert wallets["referral"]["balance"] == 6.0
 
 
 def test_deal_stats_show_referral_state_and_spend(client, session, pair, merchant):
@@ -699,7 +764,7 @@ def test_deal_stats_show_referral_state_and_spend(client, session, pair, merchan
 
     deal = res.json()["deals"][0]
     assert deal["referralsEnabled"] is True
-    assert deal["referralsPaid"] == 1.5
+    assert deal["referralsPaid"] == 8.0
 
 
 def test_topping_up_an_unknown_wallet_is_refused(client, session, merchant):

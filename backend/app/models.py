@@ -146,8 +146,10 @@ class Campaign(SQLModel, table=True):
     long_desc: str = ""        # deal.html desc2
     emoji: str = ""            # fallback thumbnail when no images yet
     category: str = ""
-    rate: float = 0            # cashback %
-    earn: str = ""             # e.g. "£13.00"
+    # Cashback %: a post claim pays this share of the receipt's total (see
+    # app/rewards.py). `earn` below is display text only since 2026-12.
+    rate: float = 20
+    earn: str = ""             # e.g. "£13.00" — illustrative, not what's paid
     spend_desc: str = ""       # deal.html desc, e.g. "on a £100 spend"
     total_paid: str = ""       # e.g. "£0 paid to members" — see scripts/zero_fake_campaign_stats.py
     members: str = ""          # e.g. "1.8k"
@@ -169,14 +171,16 @@ class Campaign(SQLModel, table=True):
     # something different to them than a first one with a post attached.
     visits_enabled: bool = False
     visit_earn: float = 0
-    # What THIS deal's referral bonus pays each side, in £ — the merchant's own
-    # choice per campaign (set via PATCH /merchant/deals/{id}/referrals, floor
-    # of 50p each enforced there), replacing the site-wide REWARD_REFERRER /
-    # REWARD_REFEREE constants that used to apply to every deal alike. Defaults
-    # match those old constants so an existing campaign's economics don't shift
-    # just from this column appearing.
+    # SUPERSEDED 2026-12 and no longer read: the flat £ each side used to be
+    # paid. Kept so dropping the columns is a separate, deliberate migration.
     referral_reward_referrer: float = 1.0
     referral_reward_referee: float = 0.5
+    # What THIS deal's referral bonus pays each side. Referral
+    # bonuses are now a % of the referred friend's receipt total, on their FIRST
+    # purchase with the brand. The FRIEND (referee) gets the bigger share and
+    # the REFERRER the smaller one — 15% and 5% by default. Don't swap them.
+    referral_pct_referrer: float = 5.0
+    referral_pct_referee: float = 15.0
     bg: str = "var(--paper-deep)"
     tags: str = "[]"           # JSON-encoded list[str]
     images: str = "[]"         # JSON-encoded list[str] of image URLs
@@ -293,7 +297,14 @@ class Receipt(SQLModel, table=True):
     claim_kind: str = Field(default="post", index=True)
     campaign_id: Optional[int] = Field(default=None, foreign_key="campaign.id")
     brand: str = ""                                  # snapshot of the deal's brand
-    amount: float = 0                                # cashback £ (snapshot of deal.earn)
+    # Cashback £. A post claim is priced from basket_total × the deal's rate
+    # (app/rewards.py) — provisionally once the receipt is read, and for real
+    # at approval. A visit claim is the deal's flat visit_earn.
+    amount: float = 0
+    # Cirqle's fee on this cashback (payments.PLATFORM_FEE_RATE), charged to
+    # the merchant's wallet on top of `amount`. Fixed at approval; 0 for a
+    # founding brand and for every claim approved before the fee existed.
+    platform_fee: float = 0
     image_key: str                                   # private storage key
     image_sha256: str = ""                           # content hash, for duplicate detection
     status: str = "pending"                          # pending -> confirmed -> paid / rejected
@@ -460,12 +471,13 @@ class MerchantTransaction(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     merchant_id: int = Field(index=True, foreign_key="merchant.id")
     # topup         -> credit added to the spendable balance (+)
-    # platform_fee  -> the 10% charged past the monthly allowance (no credit)
+    # platform_fee  -> the old 10% top-up fee (historic rows only; today's fee
+    #                  rides on each reward — Receipt/ReferralReward.platform_fee)
     # subscription  -> a monthly plan fee (no credit)
     # refund        -> credit returned to their card (-)
     kind: str = "topup"
     # Which pot this credit belongs to: "cashback" pays members their cashback,
-    # "referral" pays the £1 referral bonuses. Genuinely separate — an empty
+    # "referral" pays the referral bonuses. Genuinely separate — an empty
     # referral wallet stops bonuses even with a full cashback wallet — so a
     # merchant can budget the two independently. Fee rows carry the wallet of
     # the top-up they were charged on. Rows that predate this are "cashback",
@@ -507,8 +519,8 @@ class SiteView(SQLModel, table=True):
 class ReferralReward(SQLModel, table=True):
     """One side's bonus for a referral (Phase 8).
 
-    A genuine referral pays twice: £1 to the referrer, 50p to the person they
-    referred. Both are created together once the REFERRED claim has cleared and
+    A genuine referral pays twice: a share of the referred friend's purchase to
+    the referrer (5% by default) and to the friend (15%). Both are created together once the REFERRED claim has cleared and
     every check in app/referrals.py has passed, and both come out of the
     merchant's referral wallet.
 
@@ -522,7 +534,7 @@ class ReferralReward(SQLModel, table=True):
                                        name="uq_referralreward_receipt_kind"),)
 
     id: Optional[int] = Field(default=None, primary_key=True)
-    # Who is being paid — the referrer for the £1, the referee for the 50p.
+    # Who is being paid — the referrer (smaller share) or the referee (bigger).
     user_id: int = Field(index=True, foreign_key="user.id")
     kind: str = Field(index=True)      # "referrer" | "referee"
     # The referred claim both bonuses hang off: B's purchase, which is the thing
@@ -534,6 +546,8 @@ class ReferralReward(SQLModel, table=True):
     merchant_id: Optional[int] = Field(default=None, index=True,
                                        foreign_key="merchant.id")
     amount: float = 0
+    # Cirqle's fee on this bonus, charged to the referral wallet on top.
+    platform_fee: float = 0
     # available -> in the member's wallet, withdrawable
     # paid      -> withdrawn to their bank
     # cancelled -> the referred claim was rejected after the fact
@@ -596,8 +610,11 @@ class CampaignSubmission(SQLModel, table=True):
     card_desc: str = ""
     long_desc: str = ""
     category: str = ""
-    rate: float = 0              # cashback %
+    rate: float = 20             # cashback %
     earn: str = ""               # e.g. "£10.00"
+    # Referral bonus %s of the friend's first purchase; 0 on both = no referrals.
+    referral_pct_referrer: float = 5.0
+    referral_pct_referee: float = 15.0
     spend_desc: str = ""         # e.g. "on a £50 spend"
     expiry: str = ""
     location: str = ""
@@ -786,6 +803,8 @@ class CampaignIn(BaseModel):
     maxMultiplier: Optional[float] = None
     perPostCap: Optional[float] = None
     budgetTotal: Optional[float] = None   # budgetRemaining is system-managed, never admin-set directly
+    referralPctReferrer: Optional[float] = None
+    referralPctReferee: Optional[float] = None
 
 
 class StoreOut(BaseModel):
@@ -832,8 +851,10 @@ class CampaignOut(BaseModel):
     budgetTotal: Optional[float] = None
     budgetRemaining: Optional[float] = None
     referralsEnabled: bool = False   # does this deal pay a referral bonus on top of cashback?
-    referralRewardReferrer: float = 1.0   # £ this deal pays the referrer, if enabled
-    referralRewardReferee: float = 0.5    # £ this deal pays the referee, if enabled
+    referralPctReferrer: float = 5.0    # % of the friend's purchase to the referrer
+    referralPctReferee: float = 15.0    # % of the friend's purchase to the friend
+    # The brand has hit its monthly rewards cap: no new receipts until the 1st.
+    paused: bool = False
 
 
 class PostCampaignsOut(BaseModel):
@@ -875,6 +896,10 @@ class AdminReceiptOut(BaseModel):
     status: str
     uploadedAt: datetime
     imageUrl: Optional[str] = None   # presigned GET, expires shortly
+    # The £ total cashback is priced from; None = not read yet, so a post claim
+    # can't be approved until the admin types it in.
+    basketTotal: Optional[float] = None
+    claimKind: str = "post"
     # Automated check, for the reviewer to read alongside the image.
     checkStatus: str = ""            # "" not run | ok | error
     checkScore: int = 0
@@ -941,7 +966,7 @@ class ReferralItemOut(BaseModel):
     so a bonus that hasn't arrived can say what it's waiting for."""
     receiptId: int
     brand: str
-    role: str            # referrer (earns £1) | referee (earns 50p)
+    role: str            # referrer (earns 5%) | referee (earns 15%), by default
     handle: str          # the other member's Instagram handle
     amount: float
     status: str          # earned | waiting | cancelled
@@ -1137,8 +1162,8 @@ class DealStat(BaseModel):
     claims: int
     cashback: float
     referralsEnabled: bool = False   # does this deal pay referral bonuses?
-    referralRewardReferrer: float = 1.0   # £ paid to the referrer, if enabled
-    referralRewardReferee: float = 0.5    # £ paid to the referee, if enabled
+    referralPctReferrer: float = 5.0    # % of the friend's purchase to the referrer
+    referralPctReferee: float = 15.0    # % of the friend's purchase to the friend
     referralsPaid: float = 0         # £ of bonuses it has paid out
     revenue: float = 0               # £ shoppers spent on this deal (read off receipts)
     visitsEnabled: bool = False      # can shoppers log a repeat visit without posting?
@@ -1148,18 +1173,16 @@ class DealStat(BaseModel):
 
 class DealReferralsIn(BaseModel):
     """Merchant switching referral bonuses on or off for one of their deals,
-    and — when turning them on — what each side is worth.
+    and — when turning them on — what each side is worth, as a % of the
+    referred friend's first purchase.
 
-    referrerReward / refereeReward are ignored when enabled is False (turning a
-    deal off doesn't need new amounts), and enforced to at least 50p each by the
-    endpoint when it's True — the merchant picks from a preset list on the
-    frontend, but the floor is checked server-side rather than trusted from the
-    client. Defaults match the amounts every deal used to pay flatly, before
-    referral rewards became a per-campaign choice.
+    The percentages are ignored when enabled is False, and range-checked by the
+    endpoint when it's True. The friend (referee) gets 15% and the referrer 5%
+    by default.
     """
     enabled: bool
-    referrerReward: float = 1.0
-    refereeReward: float = 1.0
+    referrerPct: float = 5.0
+    refereePct: float = 15.0
 
 
 class DealVisitsIn(BaseModel):
@@ -1414,12 +1437,14 @@ class CampaignSubmissionIn(BaseModel):
     cardDesc: str = ""
     longDesc: str = ""
     category: str = ""
-    rate: float = 0
+    rate: float = 20
     earn: str = ""
     spendDesc: str = ""
     expiry: str = ""
     brandUrl: str = ""
     terms: str = ""
+    referralPctReferrer: float = 5.0    # 0 on both = no referral bonuses
+    referralPctReferee: float = 15.0
 
 
 class CampaignSubmissionOut(BaseModel):
@@ -1436,6 +1461,8 @@ class CampaignSubmissionOut(BaseModel):
     location: str
     brandUrl: str
     terms: str
+    referralPctReferrer: float = 5.0
+    referralPctReferee: float = 15.0
     status: str
     rejectionReason: str
     campaignId: Optional[int] = None
@@ -1547,8 +1574,8 @@ class PlanOut(BaseModel):
     id: str                  # starter | growth | scale
     name: str
     fee: float               # £ per month
-    allowance: float         # £ of fee-free top-ups included each month
-    feeRate: float           # fraction charged on top-ups beyond the allowance
+    cap: Optional[float] = None   # £ of rewards per month; None = no cap
+    feeRate: float           # Cirqle's fee, as a fraction of each reward paid
     blurb: str
     trialDays: int = 0       # free days on a first subscription; 0 = no trial
 
@@ -1559,9 +1586,10 @@ class SubscriptionOut(BaseModel):
     planName: str = ""
     status: str = "none"                        # none|active|past_due|canceled
     fee: float = 0
-    allowance: float = 0                        # £ fee-free top-ups per month
-    allowanceUsed: float = 0                    # £ topped up so far this month
-    allowanceLeft: float = 0
+    cap: Optional[float] = None                 # £ of rewards per month; None = no cap
+    capUsed: float = 0                          # £ of rewards paid so far this month
+    paused: bool = False                        # cap reached: deals closed till the 1st
+    feeRate: float = 0                          # fee on rewards; 0 while founding
     renewsAt: Optional[datetime] = None
     canTopUp: bool = False                      # false without an active plan
     # `status` collapses Stripe's "trialing" into "active", because for every
@@ -1579,10 +1607,8 @@ class SubscriptionOut(BaseModel):
 class TopUpQuote(BaseModel):
     """What a given top-up will actually cost, before they commit to it."""
     credit: float            # £ that lands in their balance
-    fee: float               # £ platform fee added on top
+    fee: float               # always 0 now — the fee rides on rewards instead
     total: float             # £ their card is charged
-    feeRate: float           # the rate applied (0 while inside the allowance)
-    allowanceLeft: float     # £ of fee-free credit left before this top-up
 
 
 class BillingOut(BaseModel):
@@ -1799,6 +1825,11 @@ class AdminCheckCalibration(BaseModel):
     wouldAutoApprove: int = 0
     coveragePct: int = 0
     verdict: str = ""          # plain-English read of the numbers
+
+
+class ReceiptTotalIn(BaseModel):
+    """Admin typing in a receipt's total (£) when the reading missed it."""
+    total: float
 
 
 class AdminBulkVerifyIn(BaseModel):

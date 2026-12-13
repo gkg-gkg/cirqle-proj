@@ -105,7 +105,7 @@ def _settled_rewards(session: Session,
                      user_id: Optional[int] = None) -> list[ReferralReward]:
     """Every referral bonus paid to a REFERRER that hasn't been cancelled.
 
-    The referee's own 50p is deliberately excluded: being referred is not an
+    The referee's own bonus is deliberately excluded: being referred is not an
     achievement, and counting it would let two people farm each other.
 
     `user_id` narrows it to one member — the dashboard needs one person's

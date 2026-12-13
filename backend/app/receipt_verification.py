@@ -36,6 +36,7 @@ from sqlmodel import Session, select
 
 from . import db
 from .models import Campaign, Merchant, Receipt
+from .rewards import price_claim
 from .storage import media_type_for_key, read_receipt
 from .verify import _required_spend, apply_reading
 
@@ -393,10 +394,17 @@ def run_claude_verification(receipt_id: int) -> None:
             # working — those columns are read independent of verification
             # outcome, so they're populated on every successful call.
             apply_reading(receipt, result.ocr_fields.model_dump())
+            # Cashback is a share of the total just read, so price it now —
+            # the member sees a real figure while the claim is pending.
+            priced = price_claim(receipt, session)
 
             status = decide_verification_status(
                 AUTO_APPROVAL_ENABLED, duplicate is not None, overall,
                 VERIFICATION_AUTO_APPROVE_THRESHOLD)
+            if status == "auto_approved" and not priced:
+                # No usable total, nothing to pay a share of: a human types it in.
+                status = "pending_admin_review"
+                receipt.verification_error = "receipt total could not be read"
             receipt.verification_status = status
             if status == "auto_approved":
                 receipt.decision_source = "auto"

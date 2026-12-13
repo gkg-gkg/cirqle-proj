@@ -40,38 +40,45 @@ _LOCALHOST = re.compile(r"http://(localhost|127\.0\.0\.1)(:\d+)?$")
 # ─────────────────────────────────────────────────────────────────────────────
 # MEMBERSHIP TIERS — the single source of truth for pricing.
 #
-# To change a price or allowance: edit this dict, then run
+# To change a price or cap: edit this dict, then run
 #   python scripts/setup_stripe_plans.py
 # which creates/updates the matching Product + Price in Stripe. Nothing else in
 # the codebase hardcodes a price. `lookup_key` is how we find the Stripe Price
 # again without storing its id anywhere.
+#
+# `cap` is the most a brand can pay out in rewards (cashback + referral bonuses)
+# in one calendar month; None = no cap. Hitting it pauses the brand's deals for
+# new receipts until the 1st (see app/rewards.py).
 # ─────────────────────────────────────────────────────────────────────────────
 TIERS = {
     "starter": {
         "name": "Starter",
-        "fee": 99.0,          # £/month
-        "allowance": 150.0,   # £ of fee-free top-ups per calendar month
+        "fee": 29.0,          # £/month
+        "cap": 300.0,         # £ of rewards per calendar month
         "lookup_key": "cirqle_starter_monthly",
         "blurb": "For brands testing cashback with a first campaign.",
     },
     "growth": {
         "name": "Growth",
-        "fee": 149.0,
-        "allowance": 500.0,
+        "fee": 69.0,
+        "cap": 1200.0,
         "lookup_key": "cirqle_growth_monthly",
         "blurb": "For brands running cashback as a steady channel.",
     },
     "scale": {
         "name": "Scale",
-        "fee": 199.0,
-        "allowance": 2000.0,
+        "fee": 99.0,
+        "cap": None,
         "lookup_key": "cirqle_scale_monthly",
         "blurb": "For high-volume brands with always-on campaigns.",
     },
 }
 
-# Charged on top of any top-up beyond that month's included allowance.
-OVERAGE_RATE = 0.10
+# Cirqle's fee: this share of every reward (cashback and referral bonuses),
+# charged to the merchant ON TOP as each reward is paid — a £10 cashback costs
+# the brand's wallet £11.25. Founding brands don't pay it during their free
+# year. Top-ups themselves carry no fee.
+PLATFORM_FEE_RATE = 0.125
 
 # Free first month on every tier. This rides on the Checkout session rather
 # than the Stripe Price, so changing it needs no run of setup_stripe_plans.py
@@ -79,10 +86,10 @@ OVERAGE_RATE = 0.10
 # which is what makes "once each" enforceable. Set to 0 to switch trials off.
 TRIAL_DAYS = 30
 
-# Founding brands (the first 50, ticked by the admin) pay no membership fee for
-# this long from the day they're made founding. No card is taken: they pick a
-# plan in the portal and get its allowance free until Merchant.founding_until.
-# Top-ups are NOT free — only the membership is.
+# Founding brands (the first 50, ticked by the admin) pay no membership fee and
+# no PLATFORM_FEE_RATE for this long from the day they're made founding. No card
+# is taken: they pick a plan in the portal and get its cap until
+# Merchant.founding_until. The rewards themselves are NOT free.
 FOUNDING_DAYS = 365
 
 CURRENCY = "gbp"
@@ -124,36 +131,20 @@ def _return_base(origin: str) -> str:
 
 
 def month_start(now=None):
-    """First moment of the current calendar month — when the allowance resets."""
+    """First moment of the current calendar month — when the rewards cap resets."""
     now = now or datetime.utcnow()
     return datetime(now.year, now.month, 1)
 
 
-def quote_topup(merchant, credit: float, used_this_month: float) -> dict:
-    """Work out what a £`credit` top-up costs.
-
-    Each calendar month the first `allowance` pounds of credit are fee-free;
-    anything beyond that carries OVERAGE_RATE, added ON TOP (ask for £50 of
-    credit past the allowance -> pay £55, £50 lands in the balance).
-    """
-    tier = TIERS.get(merchant.tier or "")
-    allowance = tier["allowance"] if tier else 0.0
-    left = max(0.0, allowance - used_this_month)
-    charged_part = max(0.0, credit - left)          # the part past the allowance
-    fee = round(charged_part * OVERAGE_RATE, 2)
-    return {
-        "credit": round(credit, 2),
-        "fee": fee,
-        "total": round(credit + fee, 2),
-        "feeRate": OVERAGE_RATE if charged_part > 0 else 0.0,
-        "allowanceLeft": round(left, 2),
-    }
+def quote_topup(credit: float) -> dict:
+    """What a £`credit` top-up costs. Top-ups carry no fee any more — Cirqle's
+    fee is charged on rewards as they're paid — so this is the credit itself."""
+    return {"credit": round(credit, 2), "fee": 0.0, "total": round(credit, 2)}
 
 
 def create_topup_session(merchant, quote: dict, customer_id: str, origin: str,
                          wallet: str = "cashback") -> str:
-    """Hosted Checkout for a prepaid top-up, with the platform fee shown as its
-    own line so the merchant sees exactly what they're paying for.
+    """Hosted Checkout for a prepaid top-up.
 
     The balance is NOT credited here — that happens when Stripe calls the
     webhook after a successful payment (a redirect alone can be faked). Which
@@ -175,11 +166,6 @@ def create_topup_session(merchant, quote: dict, customer_id: str, origin: str,
                if wallet == "referral"
                else f"Prepaid balance for {merchant.business_name or 'your account'}")
     items = [line(label, purpose, quote["credit"])]
-    if quote["fee"] > 0:
-        items.append(line(
-            "Platform fee",
-            f"{int(OVERAGE_RATE * 100)}% on credit beyond this month's included allowance",
-            quote["fee"]))
     try:
         session = stripe.checkout.Session.create(
             mode="payment",

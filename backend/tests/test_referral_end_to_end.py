@@ -48,6 +48,14 @@ def upload(client, user, campaign_id, post_id, referred_by=None):
         headers=auth(user))
 
 
+def approve(client, claim_id, total=50.0):
+    """The admin approves a claim, typing in its total first — the receipt
+    reader is switched off here. £50 at the deal's default 20% is £10 cashback."""
+    assert client.post(f"/receipts/{claim_id}/total", json={"total": total},
+                       headers=ADMIN).status_code == 200
+    return client.post(f"/receipts/{claim_id}/verify", headers=ADMIN)
+
+
 def make_member(session, handle, verified=True):
     """A member who has been through Stripe's identity checks."""
     u = User(first_name=handle.title(), last_name="Member",
@@ -120,8 +128,7 @@ def test_the_whole_referral_journey(client, session, brand):
 
     # ── 3. The admin approves both claims ────────────────────────────────────
     for claim_id in (alice_claim, bob_claim):
-        assert client.post(f"/receipts/{claim_id}/verify",
-                           headers=ADMIN).status_code == 200
+        assert approve(client, claim_id).status_code == 200
 
     # Still nothing: Bob's claim hasn't cleared its 3-day hold.
     client.get("/account/stats", headers=auth(alice))
@@ -133,33 +140,35 @@ def test_the_whole_referral_journey(client, session, brand):
 
     # ── 5. Alice looks at her dashboard — the bonuses are banked ─────────────
     stats = client.get("/account/stats", headers=auth(alice)).json()
-    assert stats["referralEarnings"] == 1.0
+    # Both shares are of BOB's £50: the friend gets 15%, the referrer 5%.
+    assert stats["referralEarnings"] == 2.5
     assert stats["referralCount"] == 1
-    assert stats["wallet"] == 11.0                 # £10 cashback + £1 bonus
+    assert stats["wallet"] == 12.5                 # £10 cashback + £2.50 bonus
 
     bob_stats = client.get("/account/stats", headers=auth(bob)).json()
-    assert bob_stats["referralEarnings"] == 0.5
-    assert bob_stats["wallet"] == 10.5
+    assert bob_stats["referralEarnings"] == 7.5
+    assert bob_stats["wallet"] == 17.5
 
     # ── 6. Each sees the other on their referrals list ───────────────────────
     a = client.get("/account/referrals", headers=auth(alice)).json()[0]
     b = client.get("/account/referrals", headers=auth(bob)).json()[0]
     assert (a["role"], a["handle"], a["amount"], a["status"]) == \
-           ("referrer", "bob", 1.0, "earned")
+           ("referrer", "bob", 2.5, "earned")
     assert (b["role"], b["handle"], b["amount"], b["status"]) == \
-           ("referee", "alice", 0.5, "earned")
+           ("referee", "alice", 7.5, "earned")
 
-    # ── 7. The brand has been charged £1.50, from the referral wallet only ───
+    # ── 7. The brand has been charged £10 + Cirqle's fee, from the referral
+    #       wallet only ─────────────────────────────────────────────────────
     billing = client.get("/merchant/billing",
                          headers={"Authorization": f"Bearer {create_merchant_token(merchant)}"}).json()
     wallets = {w["wallet"]: w for w in billing["wallets"]}
-    assert wallets["referral"]["spent"] == 1.5
-    assert wallets["referral"]["balance"] == 13.5
+    assert wallets["referral"]["spent"] == 11.25    # £10 + 31p + 94p fees
+    assert wallets["referral"]["balance"] == 3.75
     # The cashback wallet is untouched by the bonuses — the point of two pots.
-    # It reads £480 because both receipts' £10 cashback claims were approved
-    # ("verified") — money owed to the members, counted against the merchant's
-    # bill from the moment of approval, not just once withdrawn ("paid").
-    assert wallets["cashback"]["balance"] == 480.0
+    # It reads £477.50 because both receipts' £10 cashback claims were approved
+    # ("verified"), each with a £1.25 fee — money owed, counted against the
+    # merchant's bill from the moment of approval, not just once withdrawn.
+    assert wallets["cashback"]["balance"] == 477.5
     assert wallets["cashback"]["toppedUp"] == 500.0
 
     # ── 8. The admin can see both sides ──────────────────────────────────────
@@ -184,7 +193,7 @@ def test_withdrawing_marks_the_bonus_paid(client, session, brand, monkeypatch):
     bob_claim = upload(client, bob, deal.id, "bob-post",
                        referred_by="@alice").json()["id"]
     for claim_id in (alice_claim, bob_claim):
-        client.post(f"/receipts/{claim_id}/verify", headers=ADMIN)
+        approve(client, claim_id)
     age_claim(session, alice_claim, days=12)
     age_claim(session, bob_claim, days=8)
 
@@ -198,7 +207,7 @@ def test_withdrawing_marks_the_bonus_paid(client, session, brand, monkeypatch):
     res = client.post("/account/withdraw", headers=auth(alice))
 
     assert res.status_code == 200
-    assert sent["amount"] == 11.0            # £10 cashback + the £1 bonus
+    assert sent["amount"] == 12.5            # £10 cashback + the £2.50 bonus
     reward = session.exec(select(ReferralReward).where(
         ReferralReward.user_id == alice.id)).first()
     session.refresh(reward)
@@ -207,7 +216,7 @@ def test_withdrawing_marks_the_bonus_paid(client, session, brand, monkeypatch):
     # And it can't be withdrawn a second time.
     after = res.json()
     assert after["wallet"] == 0.0
-    assert after["paidOut"] == 11.0
+    assert after["paidOut"] == 12.5
 
 
 def test_an_admin_cancel_undoes_both_sides_and_refunds_the_brand(
@@ -220,7 +229,7 @@ def test_an_admin_cancel_undoes_both_sides_and_refunds_the_brand(
     bob_claim = upload(client, bob, deal.id, "bob-post",
                        referred_by="@alice").json()["id"]
     for claim_id in (alice_claim, bob_claim):
-        client.post(f"/receipts/{claim_id}/verify", headers=ADMIN)
+        approve(client, claim_id)
     age_claim(session, alice_claim, days=12)
     age_claim(session, bob_claim, days=8)
     client.get("/account/stats", headers=auth(alice))     # banks the bonuses
@@ -246,7 +255,7 @@ def test_rejecting_the_buyers_claim_takes_both_bonuses_back(client, session, bra
     bob_claim = upload(client, bob, deal.id, "bob-post",
                        referred_by="@alice").json()["id"]
     for claim_id in (alice_claim, bob_claim):
-        client.post(f"/receipts/{claim_id}/verify", headers=ADMIN)
+        approve(client, claim_id)
     age_claim(session, alice_claim, days=12)
     age_claim(session, bob_claim, days=8)
     client.get("/account/stats", headers=auth(alice))
@@ -275,7 +284,7 @@ def test_a_deal_with_referrals_off_pays_nobody_end_to_end(client, session, brand
     bob_claim = upload(client, bob, deal.id, "bob-post",
                        referred_by="@alice").json()["id"]
     for claim_id in (alice_claim, bob_claim):
-        client.post(f"/receipts/{claim_id}/verify", headers=ADMIN)
+        approve(client, claim_id)
     age_claim(session, alice_claim, days=12)
     age_claim(session, bob_claim, days=8)
 

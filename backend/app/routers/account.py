@@ -38,7 +38,7 @@ def _compute_stats(user: User, session: Session) -> AccountStats:
     def eff(r: Receipt) -> str:
         return effective_status(r, ts.get(r.post_id))
 
-    # Referral bonuses — their own £1s for referring, plus 50p for having been
+    # Referral bonuses — their own for referring, plus one for having been
     # referred — sit alongside cashback in the same wallet (one balance, one
     # withdrawal) but stay their own rows so the two can still be told apart.
     reward_available, reward_paid, reward_count = referrals.totals(user.id, session)
@@ -179,7 +179,7 @@ def payout_status(user: User = Depends(get_current_user),
 def list_referrals(user: User = Depends(get_current_user),
                    session: Session = Depends(get_session)):
     """Every referral this member is part of, newest first — both the people
-    they referred (£1 each) and their own referral, if they were referred (50p).
+    they referred and their own referral, if they were referred.
 
     Includes the ones that haven't paid out, each with the reason — a bonus that
     quietly never arrives is worse than one that says what it's waiting for.

@@ -5,7 +5,11 @@ A genuine referral pays both sides:
     A posts about a deal and their own claim is approved.
     B buys through A's post and uploads a receipt naming @A.
     B's claim is approved and clears its 3-day hold.
-      -> A gets £1, B gets 50p, both from the merchant's referral wallet.
+      -> B (the friend) gets 15% of B's receipt total and A (the referrer) 5%,
+         by default, both from the merchant's referral wallet along with
+         Cirqle's fee on each (see app/rewards.py).
+
+Only B's FIRST purchase with the brand pays — any of the brand's deals counts.
 
 Both hang off B's claim, and both are created at the same moment, because B's
 claim clearing is the only evidence the referral was real. A's own 3-day hold is
@@ -31,16 +35,9 @@ from sqlmodel import Session, select
 
 from .cashback import (APPROVED_STATUSES, _naive_utc, effective_status,
                        parse_post_ts)
-from .models import (Campaign, Mention, MerchantTransaction, Receipt,
+from .models import (Campaign, Mention, Merchant, MerchantTransaction, Receipt,
                      ReferralReward, User)
-
-# Fallback only — Campaign.referral_reward_referrer / _referee (set per deal by
-# the merchant, floor of £1 each) are what actually gets paid; see check() and
-# settle_receipt() below. These mirror the values every campaign used to pay
-# before referral amounts became per-campaign, and are what Campaign's own
-# fields default to for a newly created row.
-REWARD_REFERRER = 1.0      # to the member whose post drove the purchase
-REWARD_REFEREE = 0.5       # to the member who bought through it
+from .rewards import fee_on, readable_total, share_of
 
 # Rewards that have cost the merchant money. A cancelled one has not.
 _SPENT_STATUSES = ("available", "paid")
@@ -61,14 +58,15 @@ def referral_topups(merchant_id: int, session: Session) -> float:
 
 
 def referral_spend(merchant_id: int, session: Session) -> float:
-    """£ of referral bonuses this merchant has actually funded."""
+    """£ of referral bonuses this merchant has actually funded, with the fee
+    charged on each."""
     rows = session.exec(
         select(ReferralReward).where(
             ReferralReward.merchant_id == merchant_id,
             ReferralReward.status.in_(_SPENT_STATUSES),
         )
     ).all()
-    return round(sum(r.amount for r in rows), 2)
+    return round(sum(r.amount + r.platform_fee for r in rows), 2)
 
 
 def referral_balance(merchant_id: int, session: Session) -> float:
@@ -163,18 +161,23 @@ def check(receipt: Receipt, session: Session) -> tuple[bool, str]:
     if _moment(approved[0], session) > _moment(receipt, session):
         return False, "The referrer's post came after the purchase."
 
-    # Only the first claim a member makes on a deal can be a referral. Without
-    # this, a regular who already buys from a brand could be "referred" to it
-    # again and again.
+    # Only a member's first purchase with the BRAND can be a referral — across
+    # all of its deals, not just this one. Without this, a regular who already
+    # buys from a brand could be "referred" to it again and again.
+    if campaign.merchant_id is not None:
+        brand_deals = [c.id for c in session.exec(
+            select(Campaign).where(Campaign.merchant_id == campaign.merchant_id)).all()]
+    else:
+        brand_deals = [campaign.id]
     first = session.exec(
         select(Receipt).where(
             Receipt.user_id == receipt.user_id,
-            Receipt.campaign_id == receipt.campaign_id,
+            Receipt.campaign_id.in_(brand_deals),
             Receipt.status != "rejected",
-        ).order_by(Receipt.uploaded_at)
+        ).order_by(Receipt.uploaded_at, Receipt.id)
     ).first()
     if first is not None and first.id != receipt.id:
-        return False, "They had already uploaded a receipt for this deal before this one."
+        return False, "They had already bought from this brand before this purchase."
 
     referee = session.get(User, receipt.user_id)
     if referee is None:
@@ -193,15 +196,28 @@ def check(receipt: Receipt, session: Session) -> tuple[bool, str]:
     if campaign.merchant_id is None:
         return False, "This deal has no brand to fund the bonus."
 
+    if readable_total(receipt) is None:
+        return False, "We couldn't read the total on the receipt."
+
     # Both bonuses come from the same wallet and are created together, so the
-    # wallet has to cover the pair — at THIS campaign's own rates, not the
-    # site-wide default, since a merchant may have raised or (down to the £1
-    # floor) lowered them from what they started at.
-    cost = campaign.referral_reward_referrer + campaign.referral_reward_referee
+    # wallet has to cover the pair plus Cirqle's fee on each.
+    cost = sum(a + f for a, f in _amounts(receipt, campaign, session))
     if referral_balance(campaign.merchant_id, session) < cost:
         return False, "The brand's referral wallet is empty."
 
     return True, ""
+
+
+def _amounts(receipt: Receipt, campaign: Campaign, session: Session) -> list:
+    """[(referrer £, fee), (referee £, fee)] for this referred claim — each a
+    share of the FRIEND's receipt total at this deal's own percentages."""
+    total = readable_total(receipt) or 0.0
+    merchant = session.get(Merchant, campaign.merchant_id) if campaign.merchant_id else None
+    out = []
+    for pct in (campaign.referral_pct_referrer, campaign.referral_pct_referee):
+        amount = share_of(total, pct)
+        out.append((amount, fee_on(merchant, amount)))
+    return out
 
 
 # ── Creating, cancelling and totting up bonuses ──────────────────────────────
@@ -220,17 +236,19 @@ def settle_receipt(receipt: Receipt, session: Session) -> bool:
         return False
 
     campaign = session.get(Campaign, receipt.campaign_id)
-    for user_id, kind, amount in (
-        (receipt.referred_by_user_id, "referrer", campaign.referral_reward_referrer),
-        (receipt.user_id, "referee", campaign.referral_reward_referee),
+    (referrer_amt, referrer_fee), (referee_amt, referee_fee) = _amounts(
+        receipt, campaign, session)
+    for user_id, kind, amount, fee in (
+        (receipt.referred_by_user_id, "referrer", referrer_amt, referrer_fee),
+        (receipt.user_id, "referee", referee_amt, referee_fee),
     ):
         session.add(ReferralReward(
             user_id=user_id, kind=kind, receipt_id=receipt.id,
             campaign_id=receipt.campaign_id, merchant_id=campaign.merchant_id,
-            amount=amount, status="available",
+            amount=amount, platform_fee=fee, status="available",
         ))
     # Flush so the next claim's wallet check sees this money already committed —
-    # otherwise a wallet with £1.50 left could fund two referrals at once.
+    # otherwise a wallet with just enough left could fund two referrals at once.
     session.flush()
     return True
 
@@ -251,7 +269,7 @@ def _involving(user: User, session: Session) -> list:
 
 def settle_for_user(user: User, session: Session) -> None:
     """Create any bonuses this member has earned but not yet been given —
-    both the £1s for people they referred and the 50p for being referred."""
+    both for people they referred and for being referred."""
     created = False
     for receipt in _involving(user, session):
         created = settle_receipt(receipt, session) or created

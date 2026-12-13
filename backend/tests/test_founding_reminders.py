@@ -39,7 +39,7 @@ def test_each_email_goes_once_then_the_next(session, outbox):
     m = _m(session, 30, tier="growth")
     founding.send_due_reminders(session, NOW)
     founding.send_due_reminders(session, NOW)              # same day again: nothing
-    assert outbox == [("shop@brandco.com", 30, "Growth", 149.0)]
+    assert outbox == [("shop@brandco.com", 30, "Growth", 69.0)]
     founding.send_due_reminders(session, NOW + timedelta(days=23))
     founding.send_due_reminders(session, NOW + timedelta(days=30))
     assert [d for _, d, _, _ in outbox] == [30, 7, 0]

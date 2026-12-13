@@ -439,7 +439,7 @@ def referrer_scores(records: list[CustomerRecord],
     children = _children_of(records)
 
     # What each referrer's bonuses have cost this merchant. Only their own £1
-    # side is counted — the referee's 50p is a different member's reward.
+    # side is counted — the referee's bonus is a different member's reward.
     bonuses: dict[int, float] = {}
     for r in session.exec(
         select(ReferralReward).where(

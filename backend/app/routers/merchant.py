@@ -52,11 +52,12 @@ from ..security import (create_merchant_token, get_current_merchant,
                         hash_password, verify_password)
 from ..storage import (StorageError, delete_image, delete_receipt, media_type_for_key,
                        read_receipt, receipt_view_url, upload_image, upload_receipt)
-from ..payments import (BILLING_ENABLED, FOUNDING_DAYS, OVERAGE_RATE, TIERS, TRIAL_DAYS,
-                        PaymentError,
+from ..payments import (BILLING_ENABLED, FOUNDING_DAYS, PLATFORM_FEE_RATE, TIERS,
+                        TRIAL_DAYS, PaymentError,
                         create_portal_session, create_subscription_session,
-                        create_topup_session, ensure_customer, month_start,
+                        create_topup_session, ensure_customer,
                         payments_configured, quote_topup, refund_topup)
+from ..rewards import fee_rate, founding_active, month_rewards
 from .auth import SENT_MESSAGE
 from .campaigns import require_admin
 # The deal's cashback is stored as printed text ("£13.00"); this is the parser
@@ -368,7 +369,15 @@ def referrals(merchant: Merchant = Depends(get_current_merchant),
     return out
 
 
-MIN_REFERRAL_REWARD = 0.5   # floor on what a merchant can set either side to
+MAX_REFERRAL_PCT = 50.0   # ceiling either side, against a fat finger
+
+
+def _check_referral_pcts(referrer: float, referee: float) -> None:
+    for pct in (referrer, referee):
+        if pct < 0 or pct > MAX_REFERRAL_PCT:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Referral bonuses must be between 0% and {MAX_REFERRAL_PCT:.0f}%.")
 
 
 @router.patch("/deals/{campaign_id}/referrals", response_model=DealStat)
@@ -376,7 +385,8 @@ def set_deal_referrals(campaign_id: int, data: DealReferralsIn,
                        merchant: Merchant = Depends(get_current_merchant),
                        session: Session = Depends(get_session)):
     """Turn referral bonuses on or off for one of this merchant's deals, and —
-    when turning them on — set what each side is worth.
+    when turning them on — set what each side is worth, as a % of the referred
+    friend's first purchase (friend 15%, referrer 5% by default).
 
     Off by default, so funding the referral wallet never silently enrols a deal
     the brand didn't choose. Switching it off stops future bonuses and leaves
@@ -384,21 +394,17 @@ def set_deal_referrals(campaign_id: int, data: DealReferralsIn,
     was last configured rather than resetting to the defaults; ones already
     earned are money the member has, and are left alone either way.
 
-    The 50p floor is checked here, not just suggested as presets on the
-    frontend — a request that skips the UI (or a stale client) can't set
-    either side below it.
+    The range is checked here, not just suggested by the frontend — a request
+    that skips the UI (or a stale client) can't set either side outside it.
     """
     campaign = session.get(Campaign, campaign_id)
     if campaign is None or campaign.merchant_id != merchant.id:
         raise HTTPException(status_code=404, detail="No such deal.")
 
     if data.enabled:
-        if data.referrerReward < MIN_REFERRAL_REWARD or data.refereeReward < MIN_REFERRAL_REWARD:
-            raise HTTPException(
-                status_code=422,
-                detail=f"Referral rewards can't be less than £{MIN_REFERRAL_REWARD:.2f} each.")
-        campaign.referral_reward_referrer = round(data.referrerReward, 2)
-        campaign.referral_reward_referee = round(data.refereeReward, 2)
+        _check_referral_pcts(data.referrerPct, data.refereePct)
+        campaign.referral_pct_referrer = round(data.referrerPct, 2)
+        campaign.referral_pct_referee = round(data.refereePct, 2)
 
     campaign.referrals_enabled = bool(data.enabled)
     session.add(campaign)
@@ -426,7 +432,8 @@ def set_deal_visits(campaign_id: int, data: DealVisitsIn,
         raise HTTPException(status_code=422,
                             detail="A visit can't be worth less than nothing.")
     # Guarding against a fat finger, not a business rule: a repeat visit paying
-    # more than the posted claim would make posting the worse option.
+    # more than the deal's illustrative posted amount would make posting the
+    # worse option.
     posted = _earn_to_amount(campaign.earn)
     if posted and data.earn > posted:
         raise HTTPException(
@@ -444,23 +451,6 @@ def set_deal_visits(campaign_id: int, data: DealVisitsIn,
 
 
 # ── Billing: prepaid balance that funds shopper cashback ──
-def _month_topups(merchant_id: int, session: Session) -> float:
-    """£ of credit topped up since the 1st — what the allowance is measured against.
-
-    Both wallets count towards the one allowance. The allowance is about how much
-    money moves through the account, so keeping them separate would let a merchant
-    dodge the fee by routing credit through the referral wallet.
-    """
-    rows = session.exec(
-        select(MerchantTransaction).where(
-            MerchantTransaction.merchant_id == merchant_id,
-            MerchantTransaction.kind == "topup",
-            MerchantTransaction.created_at >= month_start(),
-        )
-    ).all()
-    return round(sum(t.amount for t in rows), 2)
-
-
 def _trial_available(merchant: Merchant) -> bool:
     """Whether this brand would get the free month if they subscribed now.
 
@@ -475,8 +465,7 @@ def _trial_available(merchant: Merchant) -> bool:
 
 def _founding_active(merchant: Merchant) -> bool:
     """Inside a founding brand's free year (membership free, no card)."""
-    return (merchant.founding_until is not None
-            and merchant.founding_until > datetime.utcnow())
+    return founding_active(merchant)
 
 
 def _has_membership(merchant: Merchant) -> bool:
@@ -486,7 +475,8 @@ def _has_membership(merchant: Merchant) -> bool:
 
 
 def _subscription_out(merchant: Merchant, session: Session) -> SubscriptionOut:
-    """The merchant's plan state, including this month's allowance usage."""
+    """The merchant's plan state, including how much of this month's rewards
+    cap is used."""
     tier = TIERS.get(merchant.tier or "")
     founding = _founding_active(merchant)
     if (merchant.founding_until is not None and not founding
@@ -499,16 +489,17 @@ def _subscription_out(merchant: Merchant, session: Session) -> SubscriptionOut:
                                trialAvailable=_trial_available(merchant),
                                founding=founding,
                                foundingUntil=merchant.founding_until if founding else None)
-    used = _month_topups(merchant.id, session)
-    allowance = tier["allowance"]
+    used = month_rewards(merchant.id, session)
+    cap = tier["cap"]
     return SubscriptionOut(
         tier=merchant.tier,
         planName=tier["name"],
         status="active" if _has_membership(merchant) else merchant.subscription_status,
         fee=tier["fee"],
-        allowance=allowance,
-        allowanceUsed=used,
-        allowanceLeft=round(max(0.0, allowance - used), 2),
+        cap=cap,
+        capUsed=used,
+        paused=cap is not None and used >= cap,
+        feeRate=fee_rate(merchant),
         renewsAt=merchant.current_period_end,
         canTopUp=_has_membership(merchant),
         trialing=merchant.trialing,
@@ -543,23 +534,28 @@ def _billing(merchant: Merchant, session: Session) -> BillingOut:
     cash_topped, cash_credit = credit("cashback")
     ref_topped, ref_credit = credit("referral")
 
-    # Each fee has its own row; `fee` on a top-up row is context for that
-    # top-up, so counting both would double it.
-    fees_paid = round(sum(t.amount for t in txn_rows
-                          if t.kind in ("platform_fee", "subscription")), 2)
-
     given = [r for r in receipts if r.status in _CASHBACK_GIVEN]
     cashback_given = round(sum(r.amount for r in given), 2)
     pending = round(sum(r.amount for r in receipts if r.status == "pending"), 2)
-    balance = round(cash_credit - cashback_given, 2)
 
-    rewards = session.exec(
+    bonuses = session.exec(
         select(ReferralReward).where(
             ReferralReward.merchant_id == merchant.id,
             ReferralReward.status.in_(("available", "paid")),
         )
     ).all()
-    referral_paid = round(sum(r.amount for r in rewards), 2)
+    referral_paid = round(sum(r.amount for r in bonuses), 2)
+
+    # Cirqle's fee rides on each reward and comes out of the same wallet.
+    cash_fees = round(sum(r.platform_fee for r in given), 2)
+    ref_fees = round(sum(w.platform_fee for w in bonuses), 2)
+    balance = round(cash_credit - cashback_given - cash_fees, 2)
+
+    # Each historic fee has its own row; `fee` on a top-up row is context for
+    # that top-up, so counting both would double it.
+    fees_paid = round(sum(t.amount for t in txn_rows
+                          if t.kind in ("platform_fee", "subscription"))
+                      + cash_fees + ref_fees, 2)
 
     _LABELS = {"topup": "Account top-up", "platform_fee": "Platform fee",
                "subscription": "Membership fee", "refund": "Refund to card"}
@@ -573,7 +569,13 @@ def _billing(merchant: Merchant, session: Session) -> BillingOut:
     txns += [BillingTxnOut(kind="referral", amount=-round(w.amount, 2),
                            description="Referral bonus", date=w.created_at,
                            wallet="referral")
-             for w in rewards]
+             for w in bonuses]
+    txns += [BillingTxnOut(kind="reward_fee", amount=-round(x.platform_fee, 2),
+                           description="Cirqle fee", date=date, wallet=wallet)
+             for x, date, wallet in
+             [(r, r.uploaded_at, "cashback") for r in given]
+             + [(w, w.created_at, "referral") for w in bonuses]
+             if x.platform_fee > 0]
     txns.sort(key=lambda t: t.date, reverse=True)
 
     return BillingOut(
@@ -581,9 +583,11 @@ def _billing(merchant: Merchant, session: Session) -> BillingOut:
         pendingCashback=pending, feesPaid=fees_paid,
         wallets=[
             WalletOut(wallet="cashback", balance=balance, toppedUp=cash_topped,
-                      spent=cashback_given, pending=pending),
-            WalletOut(wallet="referral", balance=round(ref_credit - referral_paid, 2),
-                      toppedUp=ref_topped, spent=referral_paid, pending=0.0),
+                      spent=round(cashback_given + cash_fees, 2), pending=pending),
+            WalletOut(wallet="referral",
+                      balance=round(ref_credit - referral_paid - ref_fees, 2),
+                      toppedUp=ref_topped, spent=round(referral_paid + ref_fees, 2),
+                      pending=0.0),
         ],
         subscription=_subscription_out(merchant, session), transactions=txns,
     )
@@ -603,8 +607,8 @@ def plans():
     # trialDays is the offer, not this brand's entitlement — the endpoint is
     # unauthenticated and has nobody to check. Whether a given brand still
     # has their free month is on SubscriptionOut.trialAvailable.
-    return [PlanOut(id=key, name=t["name"], fee=t["fee"], allowance=t["allowance"],
-                    feeRate=OVERAGE_RATE, blurb=t["blurb"], trialDays=TRIAL_DAYS)
+    return [PlanOut(id=key, name=t["name"], fee=t["fee"], cap=t["cap"],
+                    feeRate=PLATFORM_FEE_RATE, blurb=t["blurb"], trialDays=TRIAL_DAYS)
             for key, t in TIERS.items()]
 
 
@@ -659,7 +663,7 @@ def choose_founding_plan(data: SubscribeIn,
                          merchant: Merchant = Depends(get_current_merchant),
                          session: Session = Depends(get_session)):
     """A founding brand picks (or switches) their plan — free, no card, no
-    Stripe. They get its allowance until founding_until; after that they
+    Stripe. They get its cap until founding_until; after that they
     subscribe like anyone else."""
     if data.tier not in TIERS:
         raise HTTPException(status_code=422, detail="Unknown plan.")
@@ -722,12 +726,10 @@ def _validate_wallet(wallet: str) -> str:
 def topup_quote(amount: float, wallet: str = "cashback",
                 merchant: Merchant = Depends(get_current_merchant),
                 session: Session = Depends(get_session)):
-    """What a top-up of `amount` will cost — so the merchant sees the platform
-    fee before they commit, never as a surprise on the Stripe page."""
+    """What a top-up of `amount` will cost, before the merchant commits."""
     _validate_wallet(wallet)
     credit = _validate_topup(merchant, amount)
-    return TopUpQuote(**quote_topup(merchant, credit,
-                                    _month_topups(merchant.id, session)))
+    return TopUpQuote(**quote_topup(credit))
 
 
 @router.post("/billing/checkout", response_model=CheckoutSessionOut)
@@ -736,13 +738,12 @@ def billing_checkout(data: TopUpIn, request: Request,
                      session: Session = Depends(get_session)):
     """Start a Stripe Checkout for a prepaid top-up and return the hosted URL.
 
-    The fee is recomputed here rather than trusted from the browser, and the
-    balance is credited by the webhook, never on the redirect.
+    The balance is credited by the webhook, never on the redirect.
     """
     _require_payments()
     wallet = _validate_wallet(data.wallet)
     credit = _validate_topup(merchant, data.amount)
-    quote = quote_topup(merchant, credit, _month_topups(merchant.id, session))
+    quote = quote_topup(credit)
     try:
         customer_id = ensure_customer(merchant, session)
         url = create_topup_session(merchant, quote, customer_id,
@@ -823,7 +824,9 @@ def _compute_stats(merchant: Merchant, session: Session) -> MerchantStats:
                 MerchantTransaction.merchant_id == merchant.id,
                 MerchantTransaction.kind.in_(("platform_fee", "subscription")),
             )
-        ).all()), 2)
+        ).all())
+        + sum(r.platform_fee for r in receipts if r.status in _CASHBACK_GIVEN)
+        + sum(w.platform_fee for w in rewards), 2)
     programme_cost = round(cashback_given + referrals_paid + fees_paid, 2)
     return_on_cashback = (round(revenue / programme_cost, 2)
                           if programme_cost else 0.0)
@@ -842,8 +845,8 @@ def _compute_stats(merchant: Merchant, session: Session) -> MerchantStats:
             cashback=round(sum(r.amount for r in c_receipts
                                if r.status in _CASHBACK_GIVEN), 2),
             referralsEnabled=c.referrals_enabled,
-            referralRewardReferrer=c.referral_reward_referrer,
-            referralRewardReferee=c.referral_reward_referee,
+            referralPctReferrer=c.referral_pct_referrer,
+            referralPctReferee=c.referral_pct_referee,
             referralsPaid=round(sum(w.amount for w in rewards
                                     if w.campaign_id == c.id), 2),
             revenue=round(sum(s for s in (_spend(r) for r in c_receipts)
@@ -1052,7 +1055,9 @@ def _submission_out(sub: CampaignSubmission) -> CampaignSubmissionOut:
         id=sub.id, brand=sub.brand, cardTitle=sub.card_title, cardDesc=sub.card_desc,
         longDesc=sub.long_desc, category=sub.category, rate=sub.rate, earn=sub.earn,
         spendDesc=sub.spend_desc, expiry=sub.expiry, location=sub.location,
-        brandUrl=sub.brand_url, terms=sub.terms, status=sub.status,
+        brandUrl=sub.brand_url, terms=sub.terms,
+        referralPctReferrer=sub.referral_pct_referrer,
+        referralPctReferee=sub.referral_pct_referee, status=sub.status,
         rejectionReason=sub.rejection_reason, campaignId=sub.campaign_id,
         createdAt=sub.created_at,
     )
@@ -1086,6 +1091,9 @@ def submit_campaign(data: CampaignSubmissionIn,
     title = data.cardTitle.strip()
     if not title:
         raise HTTPException(status_code=422, detail="Give your deal a title.")
+    if not 0 < data.rate <= 100:
+        raise HTTPException(status_code=422, detail="Cashback must be between 1% and 100%.")
+    _check_referral_pcts(data.referralPctReferrer, data.referralPctReferee)
     sub = CampaignSubmission(
         merchant_id=merchant.id, brand=merchant.business_name,
         card_title=title, card_desc=data.cardDesc.strip(),
@@ -1093,6 +1101,8 @@ def submit_campaign(data: CampaignSubmissionIn,
         rate=data.rate, earn=data.earn.strip(), spend_desc=data.spendDesc.strip(),
         expiry=data.expiry.strip(), location="Online · UK",
         brand_url=data.brandUrl.strip(), terms=data.terms.strip(),
+        referral_pct_referrer=data.referralPctReferrer,
+        referral_pct_referee=data.referralPctReferee,
     )
     session.add(sub)
     session.commit()
@@ -1140,6 +1150,10 @@ def _campaign_from_submission(sub: CampaignSubmission) -> Campaign:
         brand_url=sub.brand_url,
         terms=sub.terms,
         merchant_id=sub.merchant_id,
+        # The brand chose these at launch; 0% on both sides means no referrals.
+        referral_pct_referrer=sub.referral_pct_referrer,
+        referral_pct_referee=sub.referral_pct_referee,
+        referrals_enabled=(sub.referral_pct_referrer > 0 or sub.referral_pct_referee > 0),
     )
 
 

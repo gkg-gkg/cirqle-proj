@@ -20,8 +20,9 @@ from .. import geo
 from ..activity import log_activity
 from ..db import get_session
 from ..models import (Campaign, CampaignIn, CampaignOut, CampaignSubmission,
-                      DealEvent, MerchantApplication, Receipt)
+                      DealEvent, Merchant, MerchantApplication, Receipt)
 from ..ratelimit import admin_guard
+from ..rewards import cap_reached
 from ..storage import StorageError, StorageUploadError, delete_image, upload_image
 
 router = APIRouter(prefix="/campaigns", tags=["campaigns"])
@@ -57,6 +58,8 @@ _FIELD_MAP = {
     "maxMultiplier": "max_multiplier",
     "perPostCap": "per_post_cap",
     "budgetTotal": "budget_total",
+    "referralPctReferrer": "referral_pct_referrer",
+    "referralPctReferee": "referral_pct_referee",
 }
 
 
@@ -69,7 +72,16 @@ def require_admin(request: Request, x_admin_key: str = Header(default="")):
         raise HTTPException(status_code=401, detail="Invalid or missing admin key.")
 
 
-def _campaign_out(c: Campaign) -> CampaignOut:
+def paused_brands(campaigns, session: Session) -> set:
+    """Merchant ids among these deals whose monthly rewards cap is reached."""
+    paused = set()
+    for merchant_id in {c.merchant_id for c in campaigns if c.merchant_id}:
+        if cap_reached(session.get(Merchant, merchant_id), session):
+            paused.add(merchant_id)
+    return paused
+
+
+def _campaign_out(c: Campaign, paused: bool = False) -> CampaignOut:
     """A stored row -> the shape the browse/deal pages render."""
     return CampaignOut(
         id=c.id,
@@ -102,8 +114,9 @@ def _campaign_out(c: Campaign) -> CampaignOut:
         budgetTotal=c.budget_total,
         budgetRemaining=c.budget_remaining,
         referralsEnabled=c.referrals_enabled,
-        referralRewardReferrer=c.referral_reward_referrer,
-        referralRewardReferee=c.referral_reward_referee,
+        referralPctReferrer=c.referral_pct_referrer,
+        referralPctReferee=c.referral_pct_referee,
+        paused=paused,
     )
 
 
@@ -163,7 +176,8 @@ def _upload_all(images: list[UploadFile]) -> list[str]:
 def list_campaigns(session: Session = Depends(get_session)):
     """Public: every campaign, oldest first (feeds browse.html)."""
     rows = session.exec(select(Campaign).order_by(Campaign.id)).all()
-    return [_campaign_out(c) for c in rows]
+    paused = paused_brands(rows, session)
+    return [_campaign_out(c, c.merchant_id in paused) for c in rows]
 
 
 @router.get("/{campaign_id}", response_model=CampaignOut)
@@ -172,7 +186,7 @@ def get_campaign(campaign_id: int, session: Session = Depends(get_session)):
     c = session.get(Campaign, campaign_id)
     if c is None:
         raise HTTPException(status_code=404, detail="Campaign not found.")
-    return _campaign_out(c)
+    return _campaign_out(c, c.merchant_id in paused_brands([c], session))
 
 
 @router.post("", response_model=CampaignOut, status_code=201,

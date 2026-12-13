@@ -55,12 +55,13 @@ def main() -> None:
             stripe.Price.modify(price["id"], lookup_key=f"{lookup}_retired_{price['id'][-8:]}",
                                 active=False)
             product_id = price["product"]
+            # Older products described the retired fee-free allowance.
+            stripe.Product.modify(product_id, description=tier["blurb"])
             print(f"  ~ {tier['name']:8} price changed — retiring {price['id']}")
         else:
             product = stripe.Product.create(
                 name=f"Cirqle {tier['name']}",
-                description=(f"{tier['blurb']} Includes £{tier['allowance']:.0f} of "
-                             f"fee-free cashback top-ups each month."),
+                description=tier["blurb"],
                 metadata={"tier": tier_key},
             )
             product_id = product.id
@@ -73,7 +74,7 @@ def main() -> None:
             recurring={"interval": "month"},
             lookup_key=lookup,
             transfer_lookup_key=True,
-            metadata={"tier": tier_key, "allowance": str(tier["allowance"])},
+            metadata={"tier": tier_key, "cap": str(tier["cap"] or "none")},
         )
         print(f"  + {tier['name']:8} £{tier['fee']:>6.2f}/mo  price {price.id}")
 

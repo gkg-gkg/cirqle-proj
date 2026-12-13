@@ -149,6 +149,28 @@ def test_auto_approve_path_sets_both_status_fields_and_fires_cashback_once(
     assert receipt.basket_total == 42.0            # apply_reading ran
     assert receipt.basket_currency == "GBP"
     assert cashback_spy == [receipt.id]
+    # Priced from the total just read: 20% of £42, plus the 12.5% fee.
+    assert receipt.amount == 8.4
+    assert receipt.platform_fee == 1.05
+
+
+def test_an_unreadable_total_is_never_auto_approved(session, monkeypatch, cashback_spy):
+    """No total, nothing to pay a share of — a human has to type it in."""
+    user, merchant, campaign, receipt = _seed(session)
+    result = json.loads(json.dumps(VALID_RESULT))
+    result["ocr_fields"]["total"] = None
+    monkeypatch.setattr(rv, "call_claude_verification",
+                        lambda *a, **k: rv.ClaudeReceiptVerification.model_validate(result))
+    monkeypatch.setattr(rv, "AUTO_APPROVAL_ENABLED", True)
+    monkeypatch.setattr(rv, "VERIFICATION_AUTO_APPROVE_THRESHOLD", 0.85)
+
+    rv.run_claude_verification(receipt.id)
+    session.refresh(receipt)
+
+    assert receipt.verification_status == "pending_admin_review"
+    assert receipt.status == "pending"
+    assert receipt.verification_error == "receipt total could not be read"
+    assert cashback_spy == []
 
 
 def test_auto_approval_disabled_routes_to_review_even_with_a_perfect_score(

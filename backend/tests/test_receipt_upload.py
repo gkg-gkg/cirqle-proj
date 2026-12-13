@@ -50,7 +50,8 @@ def test_user_can_upload_a_receipt_for_a_claimed_deal(client, session):
     assert resp.status_code == 201, resp.text
     body = resp.json()
     assert body["brand"] == "Acme"
-    assert body["amount"] == 13.0
+    # Cashback is a share of the receipt total, unknown until it's read.
+    assert body["amount"] == 0.0
     assert body["status"] in ("pending", "confirmed")
 
     # Confirm it actually landed in the database, not just a well-formed response.

@@ -28,7 +28,7 @@ from ..models import (FeedPost, FeedRefreshOut, Mention, PostCampaignsOut,
                       User)
 from ..ratelimit import rate_limit
 from ..security import get_current_user
-from .campaigns import _campaign_out
+from .campaigns import _campaign_out, paused_brands
 
 router = APIRouter(prefix="/feed", tags=["feed"])
 
@@ -92,10 +92,12 @@ def post_campaigns(
         raise HTTPException(status_code=404, detail="Post not found.")
 
     reason, campaigns = brandtags.campaigns_for_post(mention, session)
+    paused = paused_brands(campaigns, session)
     return PostCampaignsOut(
         reason=reason,
         taggedHandles=brandtags.decode_handles(mention) or [],
-        campaigns=[_campaign_out(c) for c in campaigns],
+        campaigns=[_campaign_out(c, c.merchant_id in paused)
+                   for c in campaigns],
     )
 
 
