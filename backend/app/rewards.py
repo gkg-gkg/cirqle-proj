@@ -9,8 +9,8 @@ Since 2026-12 every reward is a percentage of what the member actually spent:
                         referrer           5%
 
 On top of each reward the merchant pays Cirqle's fee
-(payments.PLATFORM_FEE_RATE, 12.5%), taken from the same wallet as the reward
-itself. Founding brands don't pay it during their free year.
+(payments.PLATFORM_FEE_RATE, 12.5%; 25% on Pay as you go), taken from the same
+wallet as the reward itself. Founding brands don't pay it during their free year.
 
 Each membership tier caps the rewards a brand can pay out in one calendar
 month. Once the cap is reached the brand's deals stop taking NEW receipts until
@@ -24,7 +24,7 @@ from sqlmodel import Session, select
 
 from .cashback import APPROVED_STATUSES, _naive_utc
 from .models import Campaign, Merchant, MerchantTransaction, Receipt, ReferralReward
-from .payments import PLATFORM_FEE_RATE, TIERS, month_start
+from .payments import PLATFORM_FEE_RATE, TIERS, month_start, tier_fee_rate
 
 DEFAULT_CASHBACK_PCT = 20.0
 DEFAULT_REFEREE_PCT = 15.0     # to the friend who bought
@@ -40,7 +40,9 @@ def founding_active(merchant: Optional[Merchant], now: Optional[datetime] = None
 
 def fee_rate(merchant: Optional[Merchant]) -> float:
     """The fee this merchant pays on a reward paid right now."""
-    return 0.0 if founding_active(merchant) else PLATFORM_FEE_RATE
+    if founding_active(merchant):
+        return 0.0
+    return tier_fee_rate(merchant.tier) if merchant is not None else PLATFORM_FEE_RATE
 
 
 def fee_on(merchant: Optional[Merchant], amount: float) -> float:

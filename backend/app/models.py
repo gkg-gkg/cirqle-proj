@@ -422,7 +422,10 @@ class Merchant(SQLModel, table=True):
     # portal can render without calling the API on every page load (webhooks
     # keep it in sync — Stripe stays the source of truth).
     stripe_customer_id: str = Field(default="", index=True)
-    tier: str = ""                                   # "" | starter | growth | scale
+    tier: str = ""                                   # "" | payg | starter | growth | scale
+    # "payg" while a paid plan runs out its last period before moving to Pay
+    # as you go (Stripe cancels it at period end; the webhook makes the move).
+    next_tier: str = ""
     stripe_subscription_id: str = ""
     subscription_status: str = "none"                # none|active|past_due|canceled
     current_period_end: Optional[datetime] = None    # next renewal
@@ -1596,6 +1599,7 @@ class PlanOut(BaseModel):
     fee: float               # £ per month
     cap: Optional[float] = None   # £ of rewards per month; None = no cap
     feeRate: float           # Cirqle's fee, as a fraction of each reward paid
+    listFeeRate: Optional[float] = None   # crossed-out launch-offer rate (Pay as you go)
     blurb: str
     trialDays: int = 0       # free days on a first subscription; 0 = no trial
 
@@ -1621,10 +1625,13 @@ class SubscriptionOut(BaseModel):
     # Founding brand: on Scale for free until foundingUntil, no card needed.
     founding: bool = False
     foundingUntil: Optional[datetime] = None
-    # A founding brand who added a card: the plan it's charged for from
-    # foundingUntil ("" = no card yet).
+    # A founding brand who added a card, or chose Pay as you go: the plan
+    # it moves to at foundingUntil ("" = not chosen yet).
     laterPlanName: str = ""
     laterFee: float = 0
+    listFeeRate: Optional[float] = None         # crossed-out rate beside feeRate
+    onStripePlan: bool = False                  # a paid plan Stripe bills for
+    switchingToPayg: bool = False               # paid plan ends at renewsAt, then Pay as you go
 
 
 class TopUpQuote(BaseModel):

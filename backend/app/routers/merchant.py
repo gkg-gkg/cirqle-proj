@@ -53,11 +53,12 @@ from ..security import (create_merchant_token, get_current_merchant,
                         hash_password, verify_password)
 from ..storage import (StorageError, delete_image, delete_receipt, media_type_for_key,
                        read_receipt, receipt_view_url, upload_image, upload_receipt)
-from ..payments import (BILLING_ENABLED, FOUNDING_DAYS, PLATFORM_FEE_RATE, TIERS,
-                        TRIAL_DAYS, PaymentError,
+from ..payments import (BILLING_ENABLED, FOUNDING_DAYS, PAYG, TIERS,
+                        TRIAL_DAYS, PaymentError, cancel_at_period_end,
                         create_portal_session, create_subscription_session,
                         create_topup_session, ensure_customer,
-                        payments_configured, quote_topup, refund_topup)
+                        payments_configured, quote_topup, refund_topup,
+                        tier_fee_rate)
 from ..rewards import (effective_tier, fee_rate, founding_active, month_rewards,
                        wallet_balance)
 from .auth import SENT_MESSAGE
@@ -476,8 +477,8 @@ def _subscription_out(merchant: Merchant, session: Session) -> SubscriptionOut:
     tier = TIERS.get(effective_tier(merchant))   # founding = Scale for the year
     founding = _founding_active(merchant)
     if (merchant.founding_until is not None and not founding
-            and not merchant.stripe_subscription_id):
-        tier = None       # free year over, no card added: back to choosing a plan
+            and not merchant.stripe_subscription_id and merchant.tier != PAYG):
+        tier = None       # free year over, no plan chosen: back to choosing one
     if not tier:
         # No tier: either never subscribed ("none") or cancelled — keep the
         # real status so the portal can say which.
@@ -487,7 +488,8 @@ def _subscription_out(merchant: Merchant, session: Session) -> SubscriptionOut:
                                foundingUntil=merchant.founding_until if founding else None)
     used = month_rewards(merchant.id, session)
     cap = tier["cap"]
-    later = TIERS.get(merchant.tier or "") if founding and merchant.stripe_subscription_id else None
+    later = (TIERS.get(merchant.tier or "")
+             if founding and (merchant.stripe_subscription_id or merchant.tier == PAYG) else None)
     return SubscriptionOut(
         tier=effective_tier(merchant),
         planName=tier["name"],
@@ -505,6 +507,9 @@ def _subscription_out(merchant: Merchant, session: Session) -> SubscriptionOut:
         foundingUntil=merchant.founding_until if founding else None,
         laterPlanName=later["name"] if later else "",
         laterFee=later["fee"] if later else 0,
+        listFeeRate=None if founding else tier.get("list_fee_rate"),
+        onStripePlan=bool(merchant.stripe_subscription_id),
+        switchingToPayg=merchant.next_tier == PAYG,
     )
 
 
@@ -588,7 +593,8 @@ def plans():
     # unauthenticated and has nobody to check. Whether a given brand still
     # has their free month is on SubscriptionOut.trialAvailable.
     return [PlanOut(id=key, name=t["name"], fee=t["fee"], cap=t["cap"],
-                    feeRate=PLATFORM_FEE_RATE, blurb=t["blurb"], trialDays=TRIAL_DAYS)
+                    feeRate=tier_fee_rate(key), listFeeRate=t.get("list_fee_rate"),
+                    blurb=t["blurb"], trialDays=TRIAL_DAYS if t["lookup_key"] else 0)
             for key, t in TIERS.items()]
 
 
@@ -608,7 +614,7 @@ def subscribe(data: SubscribeIn, request: Request,
     reaches us, right after the admin approves them.
     """
     _require_payments()
-    if data.tier not in TIERS:
+    if data.tier not in TIERS or not TIERS[data.tier]["lookup_key"]:
         raise HTTPException(status_code=422, detail="Unknown plan.")
     with_trial = _trial_available(merchant)
     # A founding brand adding their card early is charged from the day their
@@ -636,6 +642,35 @@ def subscribe(data: SubscribeIn, request: Request,
         session.add(merchant)
         session.commit()
     return CheckoutSessionOut(url=url)
+
+
+@router.post("/billing/payg", response_model=BillingOut)
+def choose_payg(merchant: Merchant = Depends(get_current_merchant),
+                session: Session = Depends(get_session)):
+    """Move to Pay as you go: no monthly fee and no card, a bigger Cirqle fee
+    on each reward.
+
+    From a paid plan the move waits for the end of the period already paid
+    for: Stripe stops it renewing and the webhook switches them then. With no
+    paid plan (new, cancelled, or a founding brand choosing for after their
+    free year) it happens now.
+    """
+    if merchant.stripe_subscription_id:
+        if merchant.next_tier != PAYG:
+            _require_payments()
+            try:
+                cancel_at_period_end(merchant.stripe_subscription_id)
+            except PaymentError:
+                raise HTTPException(status_code=502, detail="Could not change your plan. Please try again.")
+            merchant.next_tier = PAYG
+    else:
+        merchant.tier = PAYG
+        merchant.subscription_status = "active"
+        merchant.next_tier = ""
+    session.add(merchant)
+    session.commit()
+    log_activity(session, "Chose Pay as you go", merchant.business_name or merchant.email)
+    return _billing(merchant, session)
 
 
 @router.post("/billing/portal", response_model=CheckoutSessionOut)
@@ -1395,7 +1430,7 @@ def set_founding(merchant_id: int, data: FoundingIn,
     else:
         merchant.founding_until = None
         merchant.founding_reminded = None
-        if not merchant.stripe_subscription_id:
+        if not merchant.stripe_subscription_id and merchant.tier != PAYG:
             merchant.tier = ""        # their free plan goes with it
         message = f"{name} is no longer a founding brand."
     session.add(merchant)

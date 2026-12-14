@@ -2,7 +2,8 @@
 
 Run daily by scripts/send_founding_reminders.py. A brand still on a free plan
 with no card gets one email at 30 days left, one at 7, and one the day it
-ends. Adding a card stops them — that brand is already sorted.
+ends. Adding a card, or choosing Pay as you go, stops them — that brand is
+already sorted.
 """
 from datetime import datetime
 from typing import Optional
@@ -11,7 +12,7 @@ from sqlmodel import Session, select
 
 from . import mailer
 from .models import Merchant
-from .payments import TIERS
+from .payments import PAYG, TIERS
 
 STAGES = (30, 7, 0)    # days left when each email goes out; 0 = it has ended
 
@@ -22,7 +23,8 @@ def due_stage(merchant: Merchant, now: datetime) -> Optional[int]:
     Only the most urgent stage reached is sent, so a brand made founding with
     five days left gets the 7-day email and never a stale 30-day one.
     """
-    if merchant.founding_until is None or merchant.stripe_subscription_id:
+    if (merchant.founding_until is None or merchant.stripe_subscription_id
+            or merchant.tier == PAYG):
         return None
     # An address we can't reach, or a brand that never set a password: skip,
     # as the monthly report does.

@@ -252,8 +252,8 @@ def test_the_plans(client):
     plans = {p["id"]: p for p in client.get("/merchant/plans").json()}
 
     assert [(p["fee"], p["cap"]) for p in plans.values()] == [
-        (29.0, 300.0), (69.0, 1200.0), (99.0, None)]
-    assert {p["feeRate"] for p in plans.values()} == {0.125}
+        (0.0, None), (29.0, 300.0), (69.0, 1200.0), (99.0, None)]
+    assert [p["feeRate"] for p in plans.values()] == [0.25, 0.125, 0.125, 0.125]
 
 
 def test_a_new_deal_defaults_to_20_percent_and_15_5_referrals(client, session):

@@ -40,6 +40,8 @@ def main() -> None:
 
     for tier_key, tier in TIERS.items():
         lookup = tier["lookup_key"]
+        if not lookup:
+            continue        # Pay as you go: no monthly fee, nothing in Stripe
         pence = int(round(tier["fee"] * 100))
 
         existing = stripe.Price.list(lookup_keys=[lookup], active=True,

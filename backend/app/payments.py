@@ -49,8 +49,26 @@ _LOCALHOST = re.compile(r"http://(localhost|127\.0\.0\.1)(:\d+)?$")
 # `cap` is the most a brand can pay out in rewards (cashback + referral bonuses)
 # in one calendar month; None = no cap. Hitting it pauses the brand's deals for
 # new receipts until the 1st (see app/rewards.py).
+#
+# Pay as you go is the one tier with no Stripe Price (`lookup_key` None): no
+# monthly fee and no card, but a bigger Cirqle fee on each reward (`fee_rate`;
+# the paid tiers use PLATFORM_FEE_RATE). `list_fee_rate` is the crossed-out
+# rate shown beside it as a launch offer.
 # ─────────────────────────────────────────────────────────────────────────────
+PAYG = "payg"
+PAYG_FEE_RATE = 0.25
+PAYG_LIST_FEE_RATE = 0.30
+
 TIERS = {
+    PAYG: {
+        "name": "Pay as you go",
+        "fee": 0.0,
+        "cap": None,
+        "lookup_key": None,
+        "fee_rate": PAYG_FEE_RATE,
+        "list_fee_rate": PAYG_LIST_FEE_RATE,
+        "blurb": "For brands that want no monthly fee, only a fee on sales.",
+    },
     "starter": {
         "name": "Starter",
         "fee": 29.0,          # £/month
@@ -79,6 +97,11 @@ TIERS = {
 # the brand's wallet £11.25. Founding brands don't pay it during their free
 # year. Top-ups themselves carry no fee.
 PLATFORM_FEE_RATE = 0.125
+
+
+def tier_fee_rate(tier_key: str) -> float:
+    """Cirqle's fee on each reward for this tier (Pay as you go pays more)."""
+    return (TIERS.get(tier_key) or {}).get("fee_rate", PLATFORM_FEE_RATE)
 
 # Free first month on every tier. This rides on the Checkout session rather
 # than the Stripe Price, so changing it needs no run of setup_stripe_plans.py
@@ -248,7 +271,7 @@ def create_subscription_session(merchant, tier_key: str, customer_id: str,
     `trial_end` instead runs the trial to a fixed date: a founding brand adding
     their card early is first charged the day their free year ends, not before.
     """
-    if tier_key not in TIERS:
+    if tier_key not in TIERS or not TIERS[tier_key]["lookup_key"]:
         raise PaymentError(f"Unknown plan '{tier_key}'.")
     stripe.api_key = _secret_key()
     base = _return_base(origin)
@@ -273,6 +296,16 @@ def create_subscription_session(merchant, tier_key: str, customer_id: str,
     except Exception as exc:  # noqa: BLE001
         raise PaymentError(str(exc)) from exc
     return session.url
+
+
+def cancel_at_period_end(subscription_id: str) -> None:
+    """Stop a paid plan renewing: it runs to the end of the period already paid
+    for, then Stripe deletes it (the webhook moves the brand to Pay as you go)."""
+    stripe.api_key = _secret_key()
+    try:
+        stripe.Subscription.modify(subscription_id, cancel_at_period_end=True)
+    except Exception as exc:  # noqa: BLE001
+        raise PaymentError(str(exc)) from exc
 
 
 def create_portal_session(customer_id: str, origin: str) -> str:

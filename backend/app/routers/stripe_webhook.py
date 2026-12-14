@@ -25,7 +25,7 @@ from sqlmodel import Session, select
 
 from ..db import get_session
 from ..models import Merchant, MerchantTransaction, Payout, User
-from ..payments import TIERS, webhook_secret
+from ..payments import PAYG, TIERS, webhook_secret
 
 try:                                    # stripe <15 kept exceptions under .error
     from stripe.error import SignatureVerificationError
@@ -166,11 +166,21 @@ def _sync_subscription(sub: dict, session: Session, deleted: bool = False) -> No
     # subscription started any other way (the Stripe dashboard, say).
     if merchant.trialing:
         merchant.trial_used = True
+    # A paid plan that was ending so the brand could move to Pay as you go.
+    # Only the subscription we know about counts, not an older one tidied away.
+    to_payg = (deleted and merchant.next_tier == PAYG
+               and sub.get("id") == merchant.stripe_subscription_id)
+    if not deleted and not sub.get("cancel_at_period_end"):
+        merchant.next_tier = ""       # renewal switched back on in Stripe's portal
     merchant.stripe_subscription_id = "" if deleted else (sub.get("id") or "")
     merchant.tier = "" if deleted else tier
     period_end = sub.get("current_period_end")
     merchant.current_period_end = (
         datetime.utcfromtimestamp(period_end) if period_end and not deleted else None)
+    if to_payg:
+        merchant.tier = PAYG
+        merchant.subscription_status = "active"
+        merchant.next_tier = ""
     session.add(merchant)
     session.commit()
 
