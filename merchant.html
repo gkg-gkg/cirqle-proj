@@ -388,7 +388,9 @@
     .mplan-name { font-family: var(--font-display); font-weight: 800; font-size: 1.05rem; }
     .mplan-price { font-family: var(--font-display); font-weight: 800; font-size: 1.9rem; letter-spacing: -0.02em; margin: 8px 0 2px; }
     .mplan-per { font-size: .74rem; font-weight: 700; color: var(--ink-soft); }
-    .mplan-allow { margin: 12px 0; font-size: .8rem; color: var(--ink-soft); line-height: 1.5; }
+    .mplan-allow { margin: 12px 0 4px; font-size: .8rem; color: var(--ink-soft); line-height: 1.5; }
+    .mplan-fee { margin-bottom: 12px; font-size: .8rem; color: var(--ink-soft); line-height: 1.5; }
+    .mplan-fee strong { color: var(--ink); }
     .mplan .btn { width: 100%; margin-top: auto; }
     /* Founding brands see the real price struck through: free, but not worthless. */
     .mplan-price s { font-size: 1.1rem; color: var(--ink-soft); font-weight: 700; margin-left: 6px; }
@@ -1054,7 +1056,7 @@
             <input id="cRefReferrer" type="number" step="0.5" min="0" max="50" value="5" />
           </div>
         </div>
-        <p class="muted" style="margin:-4px 0 12px">Both are a share of the friend&rsquo;s first purchase with you. Set both to 0 for no referral bonuses. Cirqle adds 12.5% on top of every reward paid.</p>
+        <p class="muted" style="margin:-4px 0 12px">Both are a share of the friend&rsquo;s first purchase with you. Set both to 0 for no referral bonuses. Cirqle adds <span data-fee-pct>12.5%</span> on top of every reward paid.</p>
         <div class="row2">
           <div class="field">
             <label for="cEarn">Example earn</label>
@@ -1559,8 +1561,8 @@
       if (mode === 'referrals') {
         document.getElementById('rewardTitle').textContent =
           turningOn ? 'Turn on referral bonuses' : 'Turn off referral bonuses?';
-        document.getElementById('rewardSub').textContent = turningOn
-          ? "Each side gets a share of the friend's first purchase with you, paid once their receipt is approved. Cirqle's 12.5% fee is added on top."
+        document.getElementById('rewardSub').innerHTML = turningOn
+          ? `Each side gets a share of the friend's first purchase with you, paid once their receipt is approved. Cirqle's ${yourFeeHtml()} fee is added on top.`
           : "Shoppers won't earn new referral bonuses on this deal. The amounts you've set are kept for next time.";
         document.getElementById('rewardReferrerLabel').textContent = 'Customer who told them (%)';
         referrerInput.min = '0';
@@ -2429,6 +2431,12 @@
     // ── Membership plan ───────────────────────────────────────────────────
     let plansCache = [];
     const gbp = n => '£' + Number(n).toLocaleString('en-GB');
+    const pctOf = rate => Math.round(rate * 1000) / 10 + '%';
+    // A fee rate, with the crossed-out launch-offer rate before it when there is one.
+    const feeHtml = (rate, list) => list ? `<s>${pctOf(list)}</s> ${pctOf(rate)}` : pctOf(rate);
+    // This brand's own fee for the deal-form copy; 12.5% until billing loads,
+    // and during a founding year (no fee then, but it's the rate to expect).
+    const yourFeeHtml = () => lastSub && lastSub.feeRate ? feeHtml(lastSub.feeRate, lastSub.listFeeRate) : '12.5%';
 
     async function loadPlans() {
       if (plansCache.length) return plansCache;
@@ -2457,6 +2465,7 @@
     async function renderPlan(sub) {
       lastSub = sub;
       renderPlanPrompt(sub);
+      document.querySelectorAll('[data-fee-pct]').forEach(el => { el.innerHTML = yourFeeHtml(); });
       const picker = document.getElementById('planPicker');
       const summary = document.getElementById('planSummary');
       const alert = document.getElementById('billingAlert');
@@ -2495,12 +2504,19 @@
         badge.textContent = sub.founding ? 'founding' : sub.trialing ? 'trial' : sub.status;
         badge.className = 'rbadge ' + (sub.trialing || sub.founding ? 'active' : sub.status);
         const when = sub.renewsAt && fmtLongDay(sub.renewsAt);
-        document.getElementById('planRenews').textContent = freeFounding
+        const payg = sub.tier === 'payg';
+        document.getElementById('planRenews').textContent = freeFounding && sub.laterPlanName
+          ? `Our highest plan, with unlimited rewards, free until ${fmtLongDay(sub.foundingUntil)} · then ${sub.laterPlanName}, no monthly fee`
+          : freeFounding
           ? `Our highest plan, with unlimited rewards, free until ${fmtLongDay(sub.foundingUntil)}. Before then, add a card and choose your plan for after that - nothing is charged until ${fmtLongDay(sub.foundingUntil)}.`
+          : payg
+          ? 'No monthly fee · you only pay on rewards'
+          : sub.switchingToPayg && when
+          ? `${gbp(sub.fee)}/month until ${when} · then Pay as you go, no monthly fee`
           : !when
           ? `${gbp(sub.fee)}/month`
           : sub.founding
-            ? `Our highest plan, with unlimited rewards, free until ${fmtLongDay(sub.foundingUntil)} · then ${sub.laterPlanName}, first payment of ${gbp(sub.laterFee)} on ${when}`
+            ? `Our highest plan, with unlimited rewards, free until ${fmtLongDay(sub.foundingUntil)} · then ${sub.switchingToPayg ? 'Pay as you go, no monthly fee' : `${sub.laterPlanName}, first payment of ${gbp(sub.laterFee)} on ${when}`}`
           : sub.trialing
             // Nothing has been charged yet, so "renews" would be wrong twice
             // over — it is the first payment, not a repeat one.
@@ -2508,8 +2524,11 @@
             : `${gbp(sub.fee)}/month · renews ${when}`;
         // No card yet: the second button adds one instead of opening Stripe's
         // portal, which has nothing to show them.
+        // Pay as you go has no card or invoices in Stripe to manage.
         const portalBtn = document.getElementById('planPortalBtn');
-        portalBtn.textContent = freeFounding ? 'Add a card' : 'Manage card & invoices';
+        portalBtn.classList.toggle('hidden', payg);
+        portalBtn.textContent = !freeFounding ? 'Manage card & invoices'
+          : sub.laterPlanName ? 'Change later plan' : 'Add a card';
         portalBtn.onclick = freeFounding ? () => { choosingPlan = !choosingPlan; renderPlan(lastSub); } : openPortal;
         // The plan's cap on rewards (cashback + referral bonuses) this month.
         // Scale has none, so the bar just reports what's been paid.
@@ -2521,9 +2540,9 @@
           ? `${gbp(sub.capUsed)} of ${gbp(sub.cap)}`
           : `${gbp(sub.capUsed)} · no limit`;
         const feeNote = sub.feeRate
-          ? `Cirqle adds ${Math.round(sub.feeRate * 1000) / 10}% on top of each reward.`
+          ? `Cirqle adds ${feeHtml(sub.feeRate, sub.listFeeRate)} on top of each reward${sub.listFeeRate ? ' (launch offer)' : ''}.`
           : 'No Cirqle fee during your founding year.';
-        document.getElementById('allowNote').textContent = sub.paused
+        document.getElementById('allowNote').innerHTML = sub.paused
           ? `Limit reached - your deals are paused for new receipts until the 1st. Upgrade to reopen them now. ${feeNote}`
           : sub.cap
             ? `${gbp(Math.max(0, sub.cap - sub.capUsed))} left before your deals pause until the 1st. ${feeNote}`
@@ -2536,35 +2555,50 @@
       // subscription state says whether THIS brand still has theirs. Both
       // have to hold or the badge promises something checkout won't give —
       // subscribe() applies the same test server-side.
-      const trialDays = plans[0]?.trialDays || 0;
+      const trialDays = plans.find(p => p.trialDays)?.trialDays || 0;
       const freeMonth = trialDays > 0 && sub.trialAvailable;
       const until = sub.founding && fmtLongDay(sub.foundingUntil);
+      const when = sub.renewsAt && fmtLongDay(sub.renewsAt);
       // During the free year they're on Scale whatever they pick here: this
-      // chooses what their card is charged for from `until`.
+      // chooses what they move to from `until`.
       const current = sub.founding ? '' : sub.tier;
       document.getElementById('planPickerTitle').textContent =
         sub.founding ? `Choose your plan for after ${until}` : 'Choose your membership';
       document.getElementById('planPickerSub').textContent = sub.founding
-        ? `You're on Scale for free until ${until}. Pick the plan to move to after that and add your card on Stripe - you won't be charged until ${until}.`
-        : "Each plan sets how much you can pay out in rewards each month. You'll enter your card securely on Stripe.";
-      document.getElementById('mPlansGrid').innerHTML = plans.map(p => `
+        ? `You're on Scale for free until ${until}. Pick the plan to move to after that. Pay as you go needs no card; for a monthly plan, add your card on Stripe - you won't be charged until ${until}.`
+        : "Pay as you go needs no card. Each monthly plan sets how much you can pay out in rewards each month, and you'll enter your card securely on Stripe.";
+      document.getElementById('mPlansGrid').innerHTML = plans.map(p => {
+        const payg = p.id === 'payg';
+        const trial = !payg && freeMonth;
+        const pending = payg && sub.switchingToPayg;
+        const badge = sub.founding ? `From ${until}`
+          : payg ? 'Launch offer' : trial ? `${trialDays} days free` : '';
+        return `
         <div class="mplan${p.id === current ? ' current' : ''}">
-          ${sub.founding ? `<div class="mplan-trial">From ${until}</div>`
-            : freeMonth ? `<div class="mplan-trial">${trialDays} days free</div>` : ''}
+          ${badge ? `<div class="mplan-trial">${badge}</div>` : ''}
           <div class="mplan-name">${p.name}</div>
           <div class="mplan-price">${gbp(p.fee)}</div>
-          <div class="mplan-per">${freeMonth ? 'per month after the free trial' : 'per month'}</div>
+          <div class="mplan-per">${payg ? 'per month · no card needed' : trial ? 'per month after the free trial' : 'per month'}</div>
           <div class="mplan-allow">${p.cap ? `Up to <strong>${gbp(p.cap)}</strong> of rewards paid each month.` : '<strong>No limit</strong> on rewards paid each month.'}</div>
-          <button type="button" class="btn btn-lime" data-sub="${p.id}"${p.id === current ? ' disabled' : ''}>${
-            p.id === current ? 'Your plan' : freeMonth ? 'Start free trial' : 'Choose ' + p.name}</button>
-        </div>`).join('');
-      const feePct = Math.round((plans[0]?.feeRate || 0) * 1000) / 10;
-      document.getElementById('mPlansNote').textContent = sub.founding
-        ? `Nothing is charged until ${until}. After that, Cirqle adds ${feePct}% on top of each reward paid. Cancel any time.`
-        : (freeMonth ? `Your first ${trialDays} days are free - we take your card now and the first payment comes after that. ` : '') +
-          `Cirqle adds ${feePct}% on top of each reward paid. Reach your limit and your deals pause until the 1st. Cancel any time.`;
-      document.querySelectorAll('[data-sub]').forEach(b =>
-        b.addEventListener('click', () => subscribe(b.dataset.sub, b)));
+          <div class="mplan-fee">Cirqle fee: <strong>${feeHtml(p.feeRate, p.listFeeRate)}</strong> of each reward</div>
+          <button type="button" class="btn btn-lime" data-sub="${p.id}"${p.id === current || pending ? ' disabled' : ''}>${
+            p.id === current ? 'Your plan' : pending ? `Starts ${when}` : trial ? 'Start free trial' : 'Choose ' + p.name}</button>
+        </div>`;
+      }).join('');
+      const paid = plans.find(p => p.id !== 'payg');
+      const payg = plans.find(p => p.id === 'payg');
+      const fees = `Cirqle adds ${pctOf(paid?.feeRate || 0)} on top of each reward on a monthly plan` +
+        (payg ? `, or ${feeHtml(payg.feeRate, payg.listFeeRate)} on Pay as you go` : '') + '.';
+      document.getElementById('mPlansNote').innerHTML = sub.founding
+        ? `Nothing is charged until ${until}. After that, ${fees.charAt(0).toLowerCase() + fees.slice(1)} Cancel any time.`
+        : (freeMonth ? `Your first ${trialDays} days on a monthly plan are free - we take your card now and the first payment comes after that. ` : '') +
+          `${fees} Reach a monthly plan's limit and your deals pause until the 1st. Cancel any time.`;
+      document.querySelectorAll('[data-sub]').forEach(b => b.addEventListener('click', () =>
+        b.dataset.sub === 'payg' ? choosePayg(b)
+          // A paid plan Stripe already bills is switched in Stripe's portal,
+          // which handles proration; a second checkout would bill twice.
+          : sub.onStripePlan ? openPortal()
+          : subscribe(b.dataset.sub, b)));
     }
 
     // Reopens the picker over the plan summary (founding brands' "Add a card").
@@ -2593,9 +2627,31 @@
     }
 
     function openPlanChange() {
-      // Changing plan is a Stripe-side action, so send them to the
-      // portal where upgrades, downgrades and proration are handled properly.
-      openPortal();
+      // Opens the picker: Pay as you go is switched here, and a paid plan
+      // already on Stripe goes on to Stripe's portal for proration.
+      choosingPlan = !choosingPlan;
+      renderPlan(lastSub);
+    }
+
+    async function choosePayg(btn) {
+      const s = lastSub || {};
+      if (s.onStripePlan && !s.founding && !confirm(
+          `Move to Pay as you go? You'll stay on ${s.planName} until ${fmtLongDay(s.renewsAt)}, then pay no monthly fee and Cirqle's Pay as you go fee on each reward.`)) return;
+      const label = btn.textContent;
+      btn.disabled = true; btn.textContent = 'Saving…';
+      try {
+        const res = await fetch(`${API}/merchant/billing/payg`, { method: 'POST', headers: authHeader() });
+        if (res.status === 401) { signOut(); return; }
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) { cirqleToast(body.detail || 'Could not change your plan'); btn.disabled = false; btn.textContent = label; return; }
+        choosingPlan = false;
+        renderBilling(body);
+        const sub = body.subscription || {};
+        cirqleToast(sub.switchingToPayg ? `You'll move to Pay as you go on ${fmtLongDay(sub.renewsAt)}`
+          : sub.founding ? `Pay as you go from ${fmtLongDay(sub.foundingUntil)}` : "You're on Pay as you go");
+      } catch (_) {
+        cirqleToast('Could not reach the server'); btn.disabled = false; btn.textContent = label;
+      }
     }
 
     async function openPortal() {
