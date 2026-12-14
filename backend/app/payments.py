@@ -142,14 +142,12 @@ def quote_topup(credit: float) -> dict:
     return {"credit": round(credit, 2), "fee": 0.0, "total": round(credit, 2)}
 
 
-def create_topup_session(merchant, quote: dict, customer_id: str, origin: str,
-                         wallet: str = "cashback") -> str:
+def create_topup_session(merchant, quote: dict, customer_id: str, origin: str) -> str:
     """Hosted Checkout for a prepaid top-up.
 
     The balance is NOT credited here — that happens when Stripe calls the
-    webhook after a successful payment (a redirect alone can be faked). Which
-    wallet the money is for therefore has to survive the round trip through
-    Stripe, so it travels in the session metadata and is read back there.
+    webhook after a successful payment (a redirect alone can be faked), which
+    reads the credit back from the session metadata.
     """
     stripe.api_key = _secret_key()
     base = _return_base(origin)
@@ -160,12 +158,9 @@ def create_topup_session(merchant, quote: dict, customer_id: str, origin: str,
                                "unit_amount": int(round(pounds * 100))},
                 "quantity": 1}
 
-    label = ("Cirqle referral credit" if wallet == "referral"
-             else "Cirqle cashback credit")
-    purpose = ("Funds referral bonuses paid to members who refer others to your deals"
-               if wallet == "referral"
-               else f"Prepaid balance for {merchant.business_name or 'your account'}")
-    items = [line(label, purpose, quote["credit"])]
+    items = [line("Cirqle cashback credit",
+                  f"Prepaid balance for {merchant.business_name or 'your account'}",
+                  quote["credit"])]
     try:
         session = stripe.checkout.Session.create(
             mode="payment",
@@ -175,13 +170,10 @@ def create_topup_session(merchant, quote: dict, customer_id: str, origin: str,
             cancel_url=f"{base}/merchant.html?topup=cancel#billing",
             client_reference_id=str(merchant.id),
             metadata={"merchant_id": str(merchant.id), "kind": "topup",
-                      "wallet": wallet,
                       "credit": f"{quote['credit']:.2f}", "fee": f"{quote['fee']:.2f}"},
             # Session metadata doesn't reach the charge, and a refund webhook
-            # only ever sees the charge — so the wallet has to be stamped here
-            # as well, or a refund can't tell which pot to take the credit from.
-            payment_intent_data={"metadata": {"merchant_id": str(merchant.id),
-                                              "wallet": wallet}},
+            # only ever sees the charge, so the merchant is stamped here too.
+            payment_intent_data={"metadata": {"merchant_id": str(merchant.id)}},
         )
     except Exception as exc:  # noqa: BLE001
         raise PaymentError(str(exc)) from exc

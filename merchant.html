@@ -356,6 +356,7 @@
     .balance-num { font-family: var(--font-display); font-weight: 800; font-size: 2.8rem; letter-spacing: -0.03em; line-height: 1; margin: 6px 0 18px; }
     .balance-note { font-size: .74rem; color: var(--ink-soft); line-height: 1.5; margin-top: 14px; }
     .bill-tiles { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+    .bill-tiles.four { grid-template-columns: 1fr 1fr; }
     .txn-card { padding: 24px 22px; }
     .txn-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 0; border-bottom: 2px dashed rgba(31,27,19,.14); }
     .txn-row:last-child { border-bottom: none; }
@@ -417,6 +418,7 @@
     .allow-bar span.over { background: var(--tang); }
     .alert-bar { display: flex; align-items: center; gap: 10px; padding: 13px 16px; margin-bottom: 16px; border: var(--bw) solid var(--ink); border-radius: var(--r-chip); background: var(--tang); font-size: .86rem; font-weight: 700; }
     .alert-bar.wallet-low { margin: 12px 0 0; padding: 10px 13px; font-size: .78rem; }
+    .alert-bar.wallet-low[hidden] { display: none; }
     .quote-box { margin: 14px 0 4px; padding: 12px 14px; border: var(--bw) solid var(--line); border-radius: var(--r-chip); background: var(--paper-deep); font-size: .84rem; line-height: 1.7; display: none; }
     .quote-box.on { display: block; }
     .quote-row { display: flex; justify-content: space-between; }
@@ -438,7 +440,7 @@
     @media (max-width: 560px) {
       .stats-row, .stats-row.headline, .stats-row.secondary { grid-template-columns: repeat(2, 1fr); }
       .social-grid { grid-template-columns: 1fr; }
-      .bill-tiles { grid-template-columns: 1fr; }
+      .bill-tiles, .bill-tiles.four { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -729,7 +731,7 @@
     <div class="pane hidden" id="paneReferrals">
       <div class="pane-head">
         <div class="panel-title">Referrals</div>
-        <div class="panel-sub">Members whose posts led other members to buy and upload a receipt. Where a deal has referral bonuses switched on, each of these pays the poster and the buyer a share of the buyer's first purchase from your referral wallet - see the Referrals column on your campaigns table.</div>
+        <div class="panel-sub">Members whose posts led other members to buy and upload a receipt. Where a deal has referral bonuses switched on, each of these pays the poster and the buyer a share of the buyer's first purchase from your cashback wallet - see the Referrals column on your campaigns table.</div>
       </div>
 
       <div class="stats-row headline">
@@ -886,34 +888,20 @@
 
       <div class="alert-bar hidden" id="billingAlert"></div>
 
+      <!-- One wallet pays everything members earn: cashback and referral bonuses. -->
       <div class="billing-top">
         <div class="card balance-hero">
           <div class="stat-label">Cashback wallet</div>
           <div class="balance-num">£<span id="bBalance">0.00</span></div>
-          <button type="button" class="btn btn-lime" id="addCreditBtn" onclick="openTopup('cashback')">Add credit</button>
-          <div class="balance-note">Funds the cashback shoppers earn on your deals. You're charged only the amount you add.</div>
+          <button type="button" class="btn btn-lime" id="addCreditBtn" onclick="openTopup()">Add credit</button>
+          <div class="balance-note">Pays the cashback and referral bonuses members earn on your deals, plus Cirqle's fee on each. You're charged only the amount you add.</div>
+          <div class="alert-bar wallet-low" id="walletLow" hidden></div>
         </div>
-        <div class="bill-tiles">
+        <div class="bill-tiles four">
           <div class="card stat-card"><div class="stat-label">Topped up</div><div class="stat-val">£<span id="bTopped">0.00</span></div></div>
           <div class="card card-sky stat-card"><div class="stat-label">Cashback given</div><div class="stat-val">£<span id="bGiven">0.00</span></div></div>
+          <div class="card card-lime stat-card"><div class="stat-label">Referral bonuses</div><div class="stat-val">£<span id="bRefPaid">0.00</span></div></div>
           <div class="card card-tang stat-card"><div class="stat-label">Pending</div><div class="stat-val">£<span id="bPending">0.00</span></div></div>
-        </div>
-      </div>
-
-      <!-- Second, genuinely separate pot: an empty referral wallet pays no
-           bonuses even when the cashback wallet is full. -->
-      <div class="billing-top">
-        <div class="card balance-hero">
-          <div class="stat-label">Referral wallet</div>
-          <div class="balance-num">£<span id="bRefBalance">0.00</span></div>
-          <button type="button" class="btn btn-lime" id="addReferralBtn" onclick="openTopup('referral')">Add referral credit</button>
-          <div class="balance-note">Funds the referral bonuses paid when a member refers a friend to one of your deals - a share of the friend's first purchase to each of them, plus Cirqle's fee. Kept separate from your cashback balance: if this runs out, no bonuses are paid.</div>
-          <div class="alert-bar wallet-low" id="refWalletLow" hidden></div>
-        </div>
-        <div class="bill-tiles">
-          <div class="card stat-card"><div class="stat-label">Topped up</div><div class="stat-val">£<span id="bRefTopped">0.00</span></div></div>
-          <div class="card card-lime stat-card"><div class="stat-label">Paid out, with fees</div><div class="stat-val">£<span id="bRefPaid">0.00</span></div></div>
-          <div class="card stat-card" title="Estimated for a £40 purchase at 15% + 5%, plus Cirqle's fee"><div class="stat-label">Referrals left (est.)</div><div class="stat-val"><span id="bRefLeft">0</span></div></div>
         </div>
       </div>
 
@@ -940,7 +928,7 @@
     <div class="card modal" style="max-width:400px">
       <button class="modal-close" type="button" onclick="closeTopup()" aria-label="Close">✕</button>
       <h2 id="topupTitle">Add credit</h2>
-      <div class="modal-sub" id="topupSub">Top up your prepaid balance. You'll be taken to our secure Stripe checkout to pay by card.</div>
+      <div class="modal-sub" id="topupSub">Top up your cashback wallet. You'll be taken to our secure Stripe checkout to pay by card.</div>
       <div class="field">
         <label for="topupAmount">Amount (£)</label>
         <input id="topupAmount" type="number" min="1" step="1" placeholder="100" />
@@ -2626,35 +2614,17 @@
       renderPlan(b.subscription || { status: 'none' });
       const addBtn = document.getElementById('addCreditBtn');
       if (addBtn) addBtn.disabled = !(b.subscription && b.subscription.canTopUp);
-      const refBtn = document.getElementById('addReferralBtn');
-      if (refBtn) refBtn.disabled = !(b.subscription && b.subscription.canTopUp);
       document.getElementById('bBalance').textContent = fmtMoney(b.balance);
       document.getElementById('bTopped').textContent = fmtMoney(b.totalToppedUp);
       document.getElementById('bGiven').textContent = fmtMoney(b.cashbackGiven);
       document.getElementById('bPending').textContent = fmtMoney(b.pendingCashback);
 
-      const ref = (b.wallets || []).find(w => w.wallet === 'referral')
-        || { balance: 0, toppedUp: 0, spent: 0 };
-      document.getElementById('bRefBalance').textContent = fmtMoney(ref.balance);
-      document.getElementById('bRefTopped').textContent = fmtMoney(ref.toppedUp);
-      document.getElementById('bRefPaid').textContent = fmtMoney(ref.spent);
-      // An estimate: what a referral costs depends on the friend's purchase.
-      // On a £40 one at the default 15% + 5%, it's £8 plus Cirqle's fee.
-      const feeRate = b.subscription?.feeRate || 0;
-      const referralsLeft = Math.max(0, Math.floor(ref.balance / (8 * (1 + feeRate))));
-      document.getElementById('bRefLeft').textContent = referralsLeft;
-      // Say so before it runs out. An empty wallet stops paying bonuses
-      // silently, and the merchant would otherwise only find out by looking.
-      const low = document.getElementById('refWalletLow');
-      if (ref.toppedUp > 0 && referralsLeft === 0) {
-        low.textContent = 'Your referral wallet is empty - no bonuses are being paid. Top up to start them again.';
-        low.hidden = false;
-      } else if (ref.toppedUp > 0 && referralsLeft <= 5) {
-        low.textContent = `Running low - enough for ${referralsLeft} more referral${referralsLeft === 1 ? '' : 's'}.`;
-        low.hidden = false;
-      } else {
-        low.hidden = true;
-      }
+      document.getElementById('bRefPaid').textContent = fmtMoney(b.referralPaid);
+      // Say so when it's empty: referral bonuses stop until it's topped up,
+      // and the merchant would otherwise only find out by looking.
+      const low = document.getElementById('walletLow');
+      low.hidden = !(b.totalToppedUp > 0 && b.balance <= 0);
+      low.textContent = 'Your cashback wallet is empty - top up so members keep getting paid.';
       const list = document.getElementById('txnList');
       if (!b.transactions.length) {
         list.innerHTML = '<div class="txn-empty">No transactions yet. Add credit to fund your cashback.</div>';
@@ -2664,28 +2634,17 @@
         const when = new Date(t.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
         const isTop = t.kind === 'topup';
         const icon = isTop ? 'ico-cash' : 'ico-receipt';
-        const tag = t.wallet === 'referral' ? ' · Referral wallet' : '';
         const amt = (t.amount >= 0 ? '+£' : '−£') + fmtMoney(Math.abs(t.amount));
         return `<div class="txn-row">
              <div class="txn-main">
                <div class="txn-dot ${isTop ? 'topup' : 'cashback'}"><i class="ico ${icon}"></i></div>
-               <div><div class="txn-desc">${escapeHtml(t.description)}</div><div class="txn-when">${when}${tag}</div></div>
+               <div><div class="txn-desc">${escapeHtml(t.description)}</div><div class="txn-when">${when}</div></div>
              </div>
              <div class="txn-amt ${isTop ? 'pos' : ''}">${amt}</div>
            </div>`;
       }).join('');
     }
-    // Which wallet the open modal is filling. The server validates it too —
-    // crediting the wrong pot would be a real accounting error, not a cosmetic one.
-    let topupWallet = 'cashback';
-    function openTopup(wallet) {
-      topupWallet = wallet === 'referral' ? 'referral' : 'cashback';
-      const referral = topupWallet === 'referral';
-      document.getElementById('topupTitle').textContent =
-        referral ? 'Add referral credit' : 'Add credit';
-      document.getElementById('topupSub').textContent = referral
-        ? "Top up your referral wallet - it funds the bonuses paid each time a member refers a friend to your deals. You'll pay by card on our secure Stripe checkout."
-        : "Top up your prepaid balance. You'll be taken to our secure Stripe checkout to pay by card.";
+    function openTopup() {
       document.getElementById('topupErr').textContent = '';
       document.getElementById('topupAmount').value = '';
       document.getElementById('quoteBox').classList.remove('on');
@@ -2701,11 +2660,11 @@
       const amount = parseFloat(document.getElementById('topupAmount').value);
       if (!amount || amount <= 0) { box.classList.remove('on'); return; }
       try {
-        const res = await fetch(`${API}/merchant/billing/quote?amount=${amount}&wallet=${topupWallet}`, { headers: authHeader() });
+        const res = await fetch(`${API}/merchant/billing/quote?amount=${amount}`, { headers: authHeader() });
         if (!res.ok) { box.classList.remove('on'); return; }
         const q = await res.json();
         box.innerHTML = `
-          <div class="quote-row"><span>Credit added to your ${topupWallet === 'referral' ? 'referral wallet' : 'balance'}</span><span>${gbp(q.credit.toFixed(2))}</span></div>
+          <div class="quote-row"><span>Credit added to your cashback wallet</span><span>${gbp(q.credit.toFixed(2))}</span></div>
           <div class="quote-row"><span>Cirqle's fee is added to each reward as it's paid, not here</span><span>No fee</span></div>
           <div class="quote-row total"><span>Your card is charged</span><span>${gbp(q.total.toFixed(2))}</span></div>`;
         box.classList.add('on');
@@ -2732,7 +2691,7 @@
       try {
         const res = await fetch(`${API}/merchant/billing/checkout`, {
           method: 'POST', headers: { ...authHeader(), 'Content-Type': 'application/json' },
-          body: JSON.stringify({ amount, wallet: topupWallet }),
+          body: JSON.stringify({ amount }),
         });
         if (res.status === 401) { signOut(); return; }
         if (!res.ok) {

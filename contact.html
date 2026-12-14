@@ -64,7 +64,7 @@
     <div class="form-wrap" id="applyForm">
       <div class="card form-card fade-up d2">
         <div class="form-title">Brand partnership application</div>
-        <div class="form-lead" id="applyLead">You'll add your brand details once you're in the merchant portal.</div>
+        <div class="form-lead">You'll add your brand details once you're in the merchant portal.</div>
         <div class="form-row">
           <div class="field"><label for="fn">First name <span class="req">*</span></label><input id="fn" type="text" autocomplete="given-name" placeholder="Jane" /></div>
           <div class="field"><label for="em">Work email <span class="req">*</span></label><input id="em" type="email" autocomplete="email" placeholder="jane@brand.com" /></div>
@@ -113,15 +113,6 @@
     // the brand's details are collected in the portal after that.
     const val = id => document.getElementById(id).value.trim();
 
-    // The invite emailed from the admin merchant waitlist links here with
-    // ?brand=&name=&email= so the brand only has to add the rest.
-    const invite = new URLSearchParams(location.search);
-    const invitedBrand = (invite.get('brand') || '').trim();
-    if (invite.get('name')) document.getElementById('fn').value = invite.get('name');
-    if (invite.get('email')) document.getElementById('em').value = invite.get('email');
-    if (invitedBrand) document.getElementById('applyLead').textContent =
-      `Applying for ${invitedBrand}. We've filled in your details from the waitlist.`;
-
     async function handleSubmit() {
       const missing = ['fn', 'em', 'phone', 'heard'].filter(id => !val(id));
       if (missing.length) {
@@ -135,7 +126,7 @@
         const res = await fetch(`${window.CIRQLE_API_BASE}/partners`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ firstName: val('fn'), email: val('em'), phone: val('phone'), heard: val('heard'), brand: invitedBrand }),
+          body: JSON.stringify({ firstName: val('fn'), email: val('em'), phone: val('phone'), heard: val('heard') }),
         });
         if (res.status === 201) {
           document.getElementById('successMsg').style.display = 'block';

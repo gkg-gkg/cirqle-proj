@@ -477,12 +477,9 @@ class MerchantTransaction(SQLModel, table=True):
     # subscription  -> a monthly plan fee (no credit)
     # refund        -> credit returned to their card (-)
     kind: str = "topup"
-    # Which pot this credit belongs to: "cashback" pays members their cashback,
-    # "referral" pays the referral bonuses. Genuinely separate — an empty
-    # referral wallet stops bonuses even with a full cashback wallet — so a
-    # merchant can budget the two independently. Fee rows carry the wallet of
-    # the top-up they were charged on. Rows that predate this are "cashback",
-    # which is what they were.
+    # Historical only: until 2026-12-13 brands had a separate
+    # "referral" wallet. There's one cashback wallet now and every row counts
+    # toward it whatever this says (see rewards.wallet_balance).
     wallet: str = "cashback"
     amount: float = 0            # £ of credit (negative for a refund)
     fee: float = 0               # £ platform fee charged alongside a top-up
@@ -523,7 +520,7 @@ class ReferralReward(SQLModel, table=True):
     A genuine referral pays twice: a share of the referred friend's purchase to
     the referrer (5% by default) and to the friend (15%). Both are created together once the REFERRED claim has cleared and
     every check in app/referrals.py has passed, and both come out of the
-    merchant's referral wallet.
+    merchant's cashback wallet.
 
     Each is a row of its own rather than money added onto a Receipt so cashback
     and referral money never blur together: the merchant's statement has to show
@@ -547,7 +544,7 @@ class ReferralReward(SQLModel, table=True):
     merchant_id: Optional[int] = Field(default=None, index=True,
                                        foreign_key="merchant.id")
     amount: float = 0
-    # Cirqle's fee on this bonus, charged to the referral wallet on top.
+    # Cirqle's fee on this bonus, charged to the cashback wallet on top.
     platform_fee: float = 0
     # available -> in the member's wallet, withdrawable
     # paid      -> withdrawn to their bank
@@ -1563,16 +1560,6 @@ class BillingTxnOut(BaseModel):
     amount: float        # positive for a top-up, negative for money paid out
     description: str
     date: datetime
-    wallet: str = "cashback"   # which wallet the row belongs to
-
-
-class WalletOut(BaseModel):
-    """One of the merchant's two prepaid wallets, as the billing page shows it."""
-    wallet: str              # "cashback" | "referral"
-    balance: float           # top-ups - what's been paid out of it
-    toppedUp: float          # £ ever added
-    spent: float             # £ paid out (cashback given, or referral bonuses)
-    pending: float           # £ committed but not yet deducted
 
 
 # ── Membership plans (merchant subscriptions) ──
@@ -1622,27 +1609,24 @@ class TopUpQuote(BaseModel):
 
 
 class BillingOut(BaseModel):
-    # The cashback wallet. These four keep their original names so nothing that
-    # already reads them breaks; `wallets` below carries both pots.
-    balance: float           # cashback top-ups - cashback given
+    # The one cashback wallet: it pays cashback and referral bonuses alike.
+    balance: float           # top-ups - every reward paid (with Cirqle's fee)
     totalToppedUp: float
     cashbackGiven: float     # confirmed + paid
+    referralPaid: float      # referral bonuses paid out of the same wallet
     pendingCashback: float   # awaiting verification (not yet deducted)
     feesPaid: float          # platform + subscription fees charged to date
-    wallets: list[WalletOut] # cashback + referral, in that order
     subscription: SubscriptionOut
     transactions: list[BillingTxnOut]
 
 
 class TopUpIn(BaseModel):
     amount: float
-    wallet: str = "cashback"   # which pot to credit: cashback | referral
 
 
 class RefundIn(BaseModel):
     """Admin: return unused prepaid balance to the merchant's card."""
     amount: float
-    wallet: str = "cashback"   # which pot to refund from
 
 
 class SubscribeIn(BaseModel):

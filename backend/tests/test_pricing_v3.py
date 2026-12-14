@@ -170,8 +170,7 @@ def test_a_paid_claims_total_cannot_be_changed(client, session):
 def test_the_fee_comes_out_of_the_cashback_wallet(client, session):
     m = _merchant(session)
     c = _campaign(session, m)
-    session.add(MerchantTransaction(merchant_id=m.id, kind="topup", wallet="cashback",
-                                    amount=100.0))
+    session.add(MerchantTransaction(merchant_id=m.id, kind="topup", amount=100.0))
     session.commit()
     _approved(session, _member(session), c, 16.0, fee=2.0)
 

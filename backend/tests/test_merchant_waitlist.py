@@ -2,7 +2,7 @@
 import pytest
 from sqlmodel import select
 
-from app.models import MerchantWaitlistSignup
+from app.models import Merchant, MerchantApplication, MerchantWaitlistSignup
 
 ADMIN = {"X-Admin-Key": "dev-admin-key"}
 BODY = {"brandName": " Northside Coffee ", "name": " Jane Doe ", "email": "Jane@Example.com"}
@@ -82,15 +82,37 @@ def test_invite_unknown_signup_is_404(client):
     assert client.post("/merchant-waitlist/999/invite", headers=ADMIN).status_code == 404
 
 
-def test_invite_emails_a_prefilled_application_link(client, sent):
+def test_invite_creates_a_founding_login_and_emails_a_set_password_link(client, session, sent):
     client.post("/merchant-waitlist", json=BODY)
-    wid = client.get("/merchant-waitlist", headers=ADMIN).json()[0]["id"]
-    assert client.post(f"/merchant-waitlist/{wid}/invite", headers=ADMIN).status_code == 204
+    assert client.post("/merchant-waitlist/1/invite", headers=ADMIN).status_code == 204
+
+    m = session.exec(select(Merchant)).one()
+    assert (m.email, m.business_name, m.must_set_password) == ("jane@example.com", "Northside Coffee", True)
+    assert m.founding_until is not None                     # founding by default
+    app = session.get(MerchantApplication, m.application_id)
+    assert (app.status, app.first_name, app.last_name) == ("approved", "Jane", "Doe")
+
     invite = sent[-1]
     assert invite["to"] == "jane@example.com"
     assert invite["subject"] == "You're invited to bring Northside Coffee to Cirqle"
     assert invite["text"].startswith("Hi Jane,")
-    assert "/contact?brand=Northside+Coffee&name=Jane&email=jane%40example.com" in invite["text"]
+    assert "/merchant-set-password.html?token=" in invite["text"]
+    assert "It takes 10 seconds" in invite["text"]
+    assert "founding brands" in invite["text"]
+
+
+def test_invite_can_skip_founding(client, session, sent):
+    client.post("/merchant-waitlist", json=BODY)
+    client.post("/merchant-waitlist/1/invite?founding=false", headers=ADMIN)
+    assert session.exec(select(Merchant)).one().founding_until is None
+    assert "founding" not in sent[-1]["text"]
+
+
+def test_inviting_twice_is_refused(client, session, sent):
+    client.post("/merchant-waitlist", json=BODY)
+    client.post("/merchant-waitlist/1/invite", headers=ADMIN)
+    assert client.post("/merchant-waitlist/1/invite", headers=ADMIN).status_code == 409
+    assert len(session.exec(select(Merchant)).all()) == 1
 
 
 def test_invite_reports_a_failed_send(client, monkeypatch):

@@ -23,7 +23,7 @@ from typing import Optional
 from sqlmodel import Session, select
 
 from .cashback import APPROVED_STATUSES, _naive_utc
-from .models import Campaign, Merchant, Receipt, ReferralReward
+from .models import Campaign, Merchant, MerchantTransaction, Receipt, ReferralReward
 from .payments import PLATFORM_FEE_RATE, TIERS, month_start
 
 DEFAULT_CASHBACK_PCT = 20.0
@@ -115,6 +115,23 @@ FOUNDING_TIER = "scale"
 def effective_tier(merchant: Merchant) -> str:
     """The tier this brand is treated as on right now."""
     return FOUNDING_TIER if founding_active(merchant) else (merchant.tier or "")
+
+
+def wallet_balance(merchant_id: int, session: Session) -> float:
+    """What's left in the brand's cashback wallet: every top-up (less refunds)
+    minus every reward paid out of it, cashback and referral bonuses alike,
+    with Cirqle's fee on each. One wallet since 2026-12-13; older rows tagged
+    "referral" are simply part of the same pot now."""
+    credit = sum(t.amount for t in session.exec(select(MerchantTransaction).where(
+        MerchantTransaction.merchant_id == merchant_id,
+        MerchantTransaction.kind.in_(("topup", "refund")))).all())
+    deal_ids = session.exec(select(Campaign.id).where(Campaign.merchant_id == merchant_id)).all()
+    cashback = sum(r.amount + r.platform_fee for r in session.exec(select(Receipt).where(
+        Receipt.campaign_id.in_(deal_ids), Receipt.status.in_(APPROVED_STATUSES))).all()) if deal_ids else 0.0
+    bonuses = sum(r.amount + r.platform_fee for r in session.exec(select(ReferralReward).where(
+        ReferralReward.merchant_id == merchant_id,
+        ReferralReward.status.in_(("available", "paid")))).all())
+    return round(credit - cashback - bonuses, 2)
 
 
 def monthly_cap(merchant: Merchant) -> Optional[float]:

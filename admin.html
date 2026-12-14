@@ -584,7 +584,7 @@
     <!-- REFERRAL BONUSES -->
     <div class="card pad" id="secReferrals" style="margin-top:22px">
       <h2>Referral bonuses (<span id="refCount">0</span>)</h2>
-      <p class="muted" style="margin-top:-8px">A member who posts about a deal earns <strong>5%</strong> of a friend&rsquo;s first purchase with that brand, and the friend earns <strong>15%</strong> (the brand can change both). Both are paid by the brand, from its referral wallet, once the buyer's claim clears. Cancelling undoes both sides and returns the money to the brand - a bonus already withdrawn can't be taken back.</p>
+      <p class="muted" style="margin-top:-8px">A member who posts about a deal earns <strong>5%</strong> of a friend&rsquo;s first purchase with that brand, and the friend earns <strong>15%</strong> (the brand can change both). Both are paid by the brand, from its cashback wallet, once the buyer's claim clears. Cancelling undoes both sides and returns the money to the brand - a bonus already withdrawn can't be taken back.</p>
       <div class="rfilter">
         <button class="btn mini" data-reff="available">Paid</button>
         <button class="btn mini" data-reff="waiting">Waiting</button>
@@ -2254,21 +2254,27 @@
       const rows = visibleMerchantWaitlist();
       $('mwlBody').innerHTML = rows.length
         ? rows.map(w => `<tr><td>${esc(w.brandName)}</td><td>${esc(w.name)}</td><td>${esc(w.email)}</td>
-            <td>${fmtDate(w.createdAt)}</td><td><button class="btn mini" data-mwl-invite="${w.id}">Send invite</button></td></tr>`).join('')
+            <td>${fmtDate(w.createdAt)}</td><td style="white-space:nowrap"><label class="mini" style="display:inline-flex;align-items:center;gap:5px;font-size:.78rem;font-weight:700" title="Top plan free for 12 months"><input type="checkbox" data-mwl-founding checked> Founding</label> <button class="btn mini" data-mwl-invite="${w.id}">Send invite</button></td></tr>`).join('')
         : `<tr><td colspan="5" class="muted">${merchantWaitlist.length ? 'No matches.' : 'No brands have joined yet.'}</td></tr>`;
     }
-    // Emails the brand a link to the application on contact.html, pre-filled
-    // with their waitlist details. Not recorded anywhere: pressing it again resends.
+    // Pressing Send invite is the approval: it creates the brand's merchant
+    // login and emails them a link straight to setting a password.
     $('mwlBody').addEventListener('click', async e => {
       const btn = e.target.closest('[data-mwl-invite]');
       if (!btn) return;
       const w = merchantWaitlist.find(x => x.id === Number(btn.dataset.mwlInvite));
-      if (!w || !confirm(`Email ${w.email} an invite to apply for ${w.brandName}? The link opens the application with their details filled in.`)) return;
+      const founding = btn.closest('tr').querySelector('[data-mwl-founding]').checked;
+      if (!w || !confirm(`Invite ${w.brandName}${founding ? ' as a FOUNDING brand (top plan free for 12 months)' : ''}? This creates their merchant login and emails ${w.email} a link to set a password.`)) return;
       btn.disabled = true;
-      const res = await fetch(`${API}/merchant-waitlist/${w.id}/invite`, { method: 'POST', headers: { 'X-Admin-Key': keyInput.value } }).catch(() => null);
-      if (res && res.ok) { btn.textContent = 'Sent'; return; }
-      btn.disabled = false;
-      alert(res && res.status === 401 ? 'Invalid admin key.' : 'The invite email failed to send. Check the server logs and try again.');
+      const res = await fetch(`${API}/merchant-waitlist/${w.id}/invite?founding=${founding}`, { method: 'POST', headers: { 'X-Admin-Key': keyInput.value } }).catch(() => null);
+      if (res && res.ok) { btn.textContent = 'Invited'; loadApps(); loadAnalytics(); loadActivity(); return; }
+      const body = res ? await res.json().catch(() => ({})) : {};
+      if (!res || res.status !== 409) btn.disabled = false;
+      alert(!res ? 'Could not reach the server.'
+        : res.status === 401 ? 'Invalid admin key.'
+        : res.status === 409 ? `${w.brandName} already has a merchant login.`
+        : res.status === 502 ? 'Their login was created, but the invite email failed to send. Check the server logs, then use "Resend invite" in Merchant applications.'
+        : `Invite failed (${res.status}): ${body.detail || 'request failed'}`);
     });
     async function loadMerchantWaitlist() {
       try {

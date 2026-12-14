@@ -14,7 +14,6 @@ Nothing here ever raises. A mail outage must not turn a working signup into a
 import os
 import sys
 from html import escape as html_escape
-from urllib.parse import urlencode
 
 FROM_DEFAULT = "Cirqle <noreply@cirqle.co.uk>"
 
@@ -207,31 +206,30 @@ def send_merchant_waitlist_welcome(to: str, name: str, brand_name: str) -> bool:
     return send_email(to, "You're on the Cirqle brand waitlist", text, html)
 
 
-def send_merchant_waitlist_invite(to: str, name: str, brand_name: str) -> bool:
-    """Sent from admin.html's merchant waitlist: invites the brand to apply. The
-    link opens contact.html with their waitlist details already filled in."""
+def send_merchant_waitlist_invite(to: str, name: str, brand_name: str, token: str,
+                                  founding: bool = False) -> bool:
+    """Sent from admin.html's merchant waitlist. Their merchant login already
+    exists: the link goes straight to setting a password, like the plain invite."""
+    url = f"{site_base()}/merchant-set-password.html?token={token}"
     first = (name or "").split()[0] if (name or "").strip() else "there"
-    url = (f"{site_base()}/contact?"
-           + urlencode({"brand": brand_name, "name": first, "email": to}))
+    perk = (" As one of our founding brands, your first 12 months are free on our "
+            "top plan." if founding else "")
     text = (f"Hi {first},\n\n"
             f"Thanks for joining the Cirqle brand waitlist. We're ready to bring "
-            f"{brand_name} on board.\n\n"
-            f"We've filled in your details from the waitlist, so applying takes "
-            f"under a minute:\n\n"
+            f"{brand_name} on board, and your merchant account is set up.{perk}\n\n"
+            f"Set a password and you're in. It takes 10 seconds:\n\n"
             f"{url}\n\n"
-            f"Once we've approved your application, you'll get an email to set up "
-            f"your merchant portal and add your first deal.\n\n"
+            f"This link expires in 7 days.\n\n"
             f"The Cirqle team\n\n"
             f"If you didn't join the waitlist, you can ignore this email.")
     safe, safe_brand = html_escape(first), html_escape(brand_name)   # public form input
     html = _layout(
         f"You're invited to bring {safe_brand} to Cirqle",
         f"Hi {safe}, thanks for joining the Cirqle brand waitlist. We're ready to "
-        f"bring {safe_brand} on board. We've filled in your details from the "
-        f"waitlist, so applying takes under a minute. Once we've approved it, "
-        f"you'll get an email to set up your merchant portal and add your first deal.",
-        "Finish your application", html_escape(url),
-        "If you didn't join the waitlist, you can ignore this email.")
+        f"bring {safe_brand} on board, and your merchant account is set up.{perk} "
+        f"Set a password and you're in. It takes 10 seconds.",
+        "Set your password", url,
+        "This link expires in 7 days. If you didn't join the waitlist, you can ignore this email.")
     return send_email(to, f"You're invited to bring {brand_name} to Cirqle", text, html)
 
 

@@ -14,6 +14,7 @@ import pytest
 from sqlmodel import select
 
 from app import referrals
+from app.rewards import wallet_balance
 from app.models import (Campaign, Merchant, MerchantTransaction, Receipt,
                         ReferralReward, User)
 from app.security import create_merchant_token, create_token, hash_password
@@ -83,16 +84,12 @@ def make_claim(session, user, campaign, status="verified", days_ago=30,
     return r
 
 
-def fund_referral_wallet(session, merchant, amount=15.0):
+def fund_wallet(session, merchant, amount=15.0):
+    """Top up the brand's one cashback wallet so `amount` is left free after
+    the cashback already paid on the claims made so far."""
     session.add(MerchantTransaction(
-        merchant_id=merchant.id, kind="topup", wallet="referral", amount=amount,
-        description="Card top-up — referral wallet", created_at=LONG_AGO))
-    session.commit()
-
-
-def fund_cashback_wallet(session, merchant, amount=500.0):
-    session.add(MerchantTransaction(
-        merchant_id=merchant.id, kind="topup", wallet="cashback", amount=amount,
+        merchant_id=merchant.id, kind="topup",
+        amount=round(amount - wallet_balance(merchant.id, session), 2),
         description="Card top-up", created_at=LONG_AGO))
     session.commit()
 
@@ -104,7 +101,7 @@ def pair(session, campaign, merchant):
     referee = make_user(session, "bob")
     make_claim(session, referrer, campaign, days_ago=40)
     claim = make_claim(session, referee, campaign, days_ago=20, referred_by=referrer)
-    fund_referral_wallet(session, merchant)
+    fund_wallet(session, merchant)
     return referrer, referee, claim
 
 
@@ -133,13 +130,13 @@ def test_a_genuine_referral_pays_both_sides(session, pair, merchant):
     assert a.merchant_id == b.merchant_id == merchant.id
 
 
-def test_both_bonuses_come_out_of_the_referral_wallet(session, pair, merchant):
+def test_both_bonuses_come_out_of_the_cashback_wallet(session, pair, merchant):
     referrer, _referee, _claim = pair
-    assert referrals.referral_balance(merchant.id, session) == 15.0
+    assert wallet_balance(merchant.id, session) == 15.0
 
     referrals.settle_for_user(referrer, session)
 
-    assert referrals.referral_balance(merchant.id, session) == 6.0   # 15 - 9
+    assert wallet_balance(merchant.id, session) == 6.0   # 15 - 9
 
 
 def test_a_founding_brand_pays_no_fee_on_bonuses(session, pair, merchant):
@@ -151,7 +148,7 @@ def test_a_founding_brand_pays_no_fee_on_bonuses(session, pair, merchant):
     referrals.settle_for_user(referrer, session)
 
     assert {r.platform_fee for r in all_rewards(session)} == {0.0}
-    assert referrals.referral_balance(merchant.id, session) == 7.0   # 15 - 8
+    assert wallet_balance(merchant.id, session) == 7.0   # 15 - 8
 
 
 def test_no_bonus_while_the_friends_total_is_unreadable(session, campaign, merchant):
@@ -160,7 +157,7 @@ def test_no_bonus_while_the_friends_total_is_unreadable(session, campaign, merch
     make_claim(session, referrer, campaign, days_ago=40)
     claim = make_claim(session, referee, campaign, days_ago=20, referred_by=referrer,
                        basket_total=None)
-    fund_referral_wallet(session, merchant)
+    fund_wallet(session, merchant)
 
     referrals.settle_for_user(referrer, session)
 
@@ -189,7 +186,7 @@ def test_settling_twice_does_not_pay_twice(session, pair):
 
 # ── Who funds it ─────────────────────────────────────────────────────────────
 
-def test_an_empty_referral_wallet_blocks_both_bonuses(session, campaign, merchant):
+def test_an_empty_wallet_blocks_both_bonuses(session, campaign, merchant):
     referrer = make_user(session, "alice")
     referee = make_user(session, "bob")
     make_claim(session, referrer, campaign, days_ago=40)
@@ -207,28 +204,37 @@ def test_a_wallet_holding_one_pound_funds_no_referral_at_all(
     referee = make_user(session, "bob")
     make_claim(session, referrer, campaign, days_ago=40)
     make_claim(session, referee, campaign, days_ago=20, referred_by=referrer)
-    fund_referral_wallet(session, merchant, 1.0)
+    fund_wallet(session, merchant, 1.0)
 
     referrals.settle_for_user(referrer, session)
 
     assert all_rewards(session) == []
-    assert referrals.referral_balance(merchant.id, session) == 1.0
+    assert wallet_balance(merchant.id, session) == 1.0
 
 
-def test_a_full_cashback_wallet_does_not_pay_referral_bonuses(
-        session, campaign, merchant):
-    """The two pots are genuinely separate, not one pot shown twice."""
+def test_cashback_and_bonuses_share_one_wallet(session, campaign, merchant):
+    """One pot: the same top-ups pay the cashback and the referral bonuses."""
+    referrer = make_user(session, "alice")
+    referee = make_user(session, "bob")
+    make_claim(session, referrer, campaign, days_ago=40)
+    make_claim(session, referee, campaign, days_ago=20, referred_by=referrer)
+    session.add(MerchantTransaction(merchant_id=merchant.id, kind="topup", amount=29.0,
+                                    description="Card top-up", created_at=LONG_AGO))
+    session.commit()
+    assert wallet_balance(merchant.id, session) == 9.0     # £29 - £20 cashback
+
+    referrals.settle_for_user(referrer, session)
+
+    assert len(all_rewards(session)) == 2
+    assert wallet_balance(merchant.id, session) == 0.0     # the £9 referral
+
+
+def test_an_empty_wallet_says_so(session, campaign, merchant):
     referrer = make_user(session, "alice")
     referee = make_user(session, "bob")
     make_claim(session, referrer, campaign, days_ago=40)
     claim = make_claim(session, referee, campaign, days_ago=20, referred_by=referrer)
-    fund_cashback_wallet(session, merchant, 500.0)
-
-    referrals.settle_for_user(referrer, session)
-
-    assert all_rewards(session) == []
-    _ok, reason = referrals.check(claim, session)
-    assert "referral wallet is empty" in reason
+    assert referrals.check(claim, session)[1] == "The brand's cashback wallet is empty."
 
 
 def test_the_wallet_funds_only_as_many_referrals_as_it_holds(
@@ -238,12 +244,12 @@ def test_the_wallet_funds_only_as_many_referrals_as_it_holds(
     for i in range(3):
         friend = make_user(session, f"friend{i}")
         make_claim(session, friend, campaign, days_ago=20, referred_by=referrer)
-    fund_referral_wallet(session, merchant, 18.0)    # two referrals' worth
+    fund_wallet(session, merchant, 18.0)    # two referrals' worth
 
     referrals.settle_for_user(referrer, session)
 
     assert len(all_rewards(session)) == 4            # two referrals, two sides each
-    assert referrals.referral_balance(merchant.id, session) == 0.0
+    assert wallet_balance(merchant.id, session) == 0.0
 
 
 # ── Per-deal control ─────────────────────────────────────────────────────────
@@ -254,7 +260,7 @@ def test_a_deal_with_referrals_switched_off_pays_nothing(session, merchant):
     referee = make_user(session, "bob")
     make_claim(session, referrer, deal, days_ago=40)
     claim = make_claim(session, referee, deal, days_ago=20, referred_by=referrer)
-    fund_referral_wallet(session, merchant)
+    fund_wallet(session, merchant)
 
     referrals.settle_for_user(referrer, session)
 
@@ -359,7 +365,7 @@ def test_no_bonus_while_the_referrers_own_claim_is_still_awaiting_approval(
     referee = make_user(session, "bob")
     own = make_claim(session, referrer, campaign, status="pending", days_ago=40)
     make_claim(session, referee, campaign, days_ago=20, referred_by=referrer)
-    fund_referral_wallet(session, merchant)
+    fund_wallet(session, merchant, 25.0)   # room for `own`'s £10 once it's approved
 
     referrals.settle_for_user(referrer, session)
     assert all_rewards(session) == []
@@ -392,7 +398,7 @@ def test_no_bonus_while_the_referred_claim_is_still_clearing(
     referee = make_user(session, "bob")
     make_claim(session, referrer, campaign, days_ago=40)
     make_claim(session, referee, campaign, days_ago=1, referred_by=referrer)
-    fund_referral_wallet(session, merchant)
+    fund_wallet(session, merchant)
 
     referrals.settle_for_user(referrer, session)
 
@@ -405,7 +411,7 @@ def test_no_bonus_if_the_referrer_posted_after_the_purchase(
     referee = make_user(session, "bob")
     make_claim(session, referrer, campaign, days_ago=10)      # posted later
     make_claim(session, referee, campaign, days_ago=30, referred_by=referrer)
-    fund_referral_wallet(session, merchant)
+    fund_wallet(session, merchant)
 
     referrals.settle_for_user(referrer, session)
 
@@ -420,7 +426,7 @@ def test_no_bonus_if_the_referee_had_already_claimed_this_deal(
     make_claim(session, referee, campaign, days_ago=40, post_id="bob-first")
     make_claim(session, referee, campaign, days_ago=20, referred_by=referrer,
                post_id="bob-second")
-    fund_referral_wallet(session, merchant)
+    fund_wallet(session, merchant)
 
     referrals.settle_for_user(referrer, session)
 
@@ -436,7 +442,7 @@ def test_no_bonus_if_the_referee_had_already_bought_from_the_brand_on_another_de
     make_claim(session, referrer, campaign, days_ago=60)
     make_claim(session, referee, other_deal, days_ago=40)
     claim = make_claim(session, referee, campaign, days_ago=20, referred_by=referrer)
-    fund_referral_wallet(session, merchant)
+    fund_wallet(session, merchant)
 
     referrals.settle_for_user(referrer, session)
 
@@ -457,7 +463,7 @@ def test_buying_from_a_different_brand_first_still_counts_as_a_first_purchase(
     make_claim(session, referrer, campaign, days_ago=60)
     make_claim(session, referee, adidas, days_ago=40)
     make_claim(session, referee, campaign, days_ago=20, referred_by=referrer)
-    fund_referral_wallet(session, merchant)
+    fund_wallet(session, merchant)
 
     referrals.settle_for_user(referrer, session)
 
@@ -472,7 +478,7 @@ def test_accounts_sharing_a_bank_account_cannot_refer_each_other(
     referee = make_user(session, "bob", payout_fp="same-bank")
     make_claim(session, referrer, campaign, days_ago=40)
     make_claim(session, referee, campaign, days_ago=20, referred_by=referrer)
-    fund_referral_wallet(session, merchant)
+    fund_wallet(session, merchant)
 
     referrals.settle_for_user(referrer, session)
 
@@ -486,7 +492,7 @@ def test_accounts_sharing_a_verified_identity_cannot_refer_each_other(
     referee = make_user(session, "bob", identity_fp="same-id")
     make_claim(session, referrer, campaign, days_ago=40)
     make_claim(session, referee, campaign, days_ago=20, referred_by=referrer)
-    fund_referral_wallet(session, merchant)
+    fund_wallet(session, merchant)
 
     referrals.settle_for_user(referrer, session)
 
@@ -500,7 +506,7 @@ def test_missing_identity_data_blocks_the_bonus_rather_than_waving_it_through(
     referee = make_user(session, "bob")
     make_claim(session, referrer, campaign, days_ago=40)
     claim = make_claim(session, referee, campaign, days_ago=20, referred_by=referrer)
-    fund_referral_wallet(session, merchant)
+    fund_wallet(session, merchant)
 
     referrals.settle_for_user(referrer, session)
     assert all_rewards(session) == []
@@ -524,7 +530,7 @@ def test_the_bonus_is_held_until_both_have_verified_their_identity(
     referee = make_user(session, "bob", verified=False)
     make_claim(session, referrer, campaign, days_ago=40)
     make_claim(session, referee, campaign, days_ago=20, referred_by=referrer)
-    fund_referral_wallet(session, merchant)
+    fund_wallet(session, merchant)
 
     referrals.settle_for_user(referrer, session)
     assert all_rewards(session) == []
@@ -571,12 +577,12 @@ def test_cancelling_returns_the_full_cost_to_the_merchants_wallet(
         session, pair, merchant):
     referrer, _referee, claim = pair
     referrals.settle_for_user(referrer, session)
-    assert referrals.referral_balance(merchant.id, session) == 6.0
+    assert wallet_balance(merchant.id, session) == 6.0
 
     referrals.cancel_for_receipt(claim, session, "The claim was rejected.")
     session.commit()
 
-    assert referrals.referral_balance(merchant.id, session) == 15.0
+    assert wallet_balance(merchant.id, session) == 15.0
 
 
 # ── Per-campaign reward amounts ──────────────────────────────────────────────
@@ -598,7 +604,7 @@ def test_a_campaign_with_custom_rewards_pays_those_amounts_not_the_defaults(
     referee = make_user(session, "bob2")
     make_claim(session, referrer, expensive, days_ago=40)
     claim = make_claim(session, referee, expensive, days_ago=20, referred_by=referrer)
-    fund_referral_wallet(session, merchant, amount=20.0)
+    fund_wallet(session, merchant, amount=20.0)
 
     referrals.settle_for_user(referrer, session)
 
@@ -624,12 +630,12 @@ def test_a_wallet_that_covers_the_default_cost_can_be_short_for_a_pricier_campai
     referee = make_user(session, "bob3")
     make_claim(session, referrer, expensive, days_ago=40)
     claim = make_claim(session, referee, expensive, days_ago=20, referred_by=referrer)
-    fund_referral_wallet(session, merchant, amount=9.0)
+    fund_wallet(session, merchant, amount=9.0)
 
     ok, reason = referrals.check(claim, session)
 
     assert ok is False
-    assert reason == "The brand's referral wallet is empty."
+    assert reason == "The brand's cashback wallet is empty."
 
 
 # ── Admin oversight ──────────────────────────────────────────────────────────
@@ -655,13 +661,13 @@ def test_admin_sees_why_an_unpaid_referral_has_not_paid(client, session,
     referee = make_user(session, "bob")
     make_claim(session, referrer, campaign, days_ago=40)
     make_claim(session, referee, campaign, days_ago=20, referred_by=referrer)
-    # No referral wallet funding.
+    # No wallet funding.
 
     res = client.get("/receipts/admin/referrals", headers=ADMIN)
 
     row = res.json()[0]
     assert row["status"] == "waiting"
-    assert "referral wallet is empty" in row["reason"]
+    assert "cashback wallet is empty" in row["reason"]
 
 
 def test_admin_can_cancel_a_referral_and_the_money_goes_back(
@@ -673,7 +679,7 @@ def test_admin_can_cancel_a_referral_and_the_money_goes_back(
 
     assert res.status_code == 200
     assert {r["status"] for r in res.json()} == {"cancelled"}
-    assert referrals.referral_balance(merchant.id, session) == 15.0
+    assert wallet_balance(merchant.id, session) == 15.0
 
 
 # ── What the members see ─────────────────────────────────────────────────────
@@ -719,22 +725,21 @@ def test_an_unpaid_referral_says_what_it_is_waiting_for(client, session,
     referee = make_user(session, "bob")
     make_claim(session, referrer, campaign, days_ago=40)
     make_claim(session, referee, campaign, days_ago=20, referred_by=referrer)
-    # No referral wallet funding.
+    # No wallet funding.
 
     res = client.get("/account/referrals",
                      headers={"Authorization": f"Bearer {create_token(referrer)}"})
 
     item = res.json()[0]
     assert item["status"] == "waiting"
-    assert "referral wallet is empty" in item["reason"]
+    assert "cashback wallet is empty" in item["reason"]
     assert item["amount"] == 0
 
 
 # ── What the merchant sees ───────────────────────────────────────────────────
 
-def test_billing_reports_the_two_wallets_separately(client, session, pair, merchant):
-    referrer, _referee, _claim = pair
-    fund_cashback_wallet(session, merchant, 500.0)
+def test_billing_reports_one_wallet_paying_both(client, session, pair, merchant):
+    referrer, _referee, _claim = pair             # pair left £15 free after £20 cashback
     referrals.settle_for_user(referrer, session)
     # The merchant's bill counts claims by their STORED status, not the one that
     # clears on the clock — so bank them the way an admin approval would.
@@ -746,35 +751,8 @@ def test_billing_reports_the_two_wallets_separately(client, session, pair, merch
     res = client.get("/merchant/billing",
                      headers={"Authorization": f"Bearer {create_merchant_token(merchant)}"})
 
-    wallets = {w["wallet"]: w for w in res.json()["wallets"]}
-    assert wallets["cashback"]["toppedUp"] == 500.0
-    assert wallets["cashback"]["spent"] == 20.0
-    assert wallets["cashback"]["balance"] == 480.0
-    assert wallets["referral"]["toppedUp"] == 15.0
-    assert wallets["referral"]["spent"] == 9.0     # £8 of bonuses + £1 of fees
-    assert wallets["referral"]["balance"] == 6.0
-
-
-def test_deal_stats_show_referral_state_and_spend(client, session, pair, merchant):
-    referrer, _referee, _claim = pair
-    referrals.settle_for_user(referrer, session)
-
-    res = client.get("/merchant/stats",
-                     headers={"Authorization": f"Bearer {create_merchant_token(merchant)}"})
-
-    deal = res.json()["deals"][0]
-    assert deal["referralsEnabled"] is True
-    assert deal["referralsPaid"] == 8.0
-
-
-def test_topping_up_an_unknown_wallet_is_refused(client, session, merchant):
-    merchant.tier = "growth"
-    merchant.subscription_status = "active"
-    session.add(merchant)
-    session.commit()
-
-    res = client.get("/merchant/billing/quote?amount=50&wallet=savings",
-                     headers={"Authorization": f"Bearer {create_merchant_token(merchant)}"})
-
-    assert res.status_code == 422
-    assert res.json()["detail"] == "Unknown wallet."
+    bill = res.json()
+    assert "wallets" not in bill
+    assert bill["totalToppedUp"] == 35.0
+    assert bill["cashbackGiven"] == 20.0 and bill["referralPaid"] == 8.0
+    assert bill["balance"] == 6.0                 # 35 - 20 cashback - £9 referral pair

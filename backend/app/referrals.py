@@ -6,7 +6,7 @@ A genuine referral pays both sides:
     B buys through A's post and uploads a receipt naming @A.
     B's claim is approved and clears its 3-day hold.
       -> B (the friend) gets 15% of B's receipt total and A (the referrer) 5%,
-         by default, both from the merchant's referral wallet along with
+         by default, both from the merchant's cashback wallet along with
          Cirqle's fee on each (see app/rewards.py).
 
 Only B's FIRST purchase with the brand pays — any of the brand's deals counts.
@@ -35,45 +35,12 @@ from sqlmodel import Session, select
 
 from .cashback import (APPROVED_STATUSES, _naive_utc, effective_status,
                        parse_post_ts)
-from .models import (Campaign, Mention, Merchant, MerchantTransaction, Receipt,
-                     ReferralReward, User)
-from .rewards import fee_on, readable_total, share_of
+from .models import (Campaign, Mention, Merchant, Receipt, ReferralReward,
+                     User)
+from .rewards import fee_on, readable_total, share_of, wallet_balance
 
 # Rewards that have cost the merchant money. A cancelled one has not.
 _SPENT_STATUSES = ("available", "paid")
-
-
-# ── The merchant's referral wallet ───────────────────────────────────────────
-
-def referral_topups(merchant_id: int, session: Session) -> float:
-    """£ this merchant has put into their referral wallet."""
-    rows = session.exec(
-        select(MerchantTransaction).where(
-            MerchantTransaction.merchant_id == merchant_id,
-            MerchantTransaction.wallet == "referral",
-            MerchantTransaction.kind.in_(("topup", "refund")),
-        )
-    ).all()
-    return round(sum(t.amount for t in rows), 2)
-
-
-def referral_spend(merchant_id: int, session: Session) -> float:
-    """£ of referral bonuses this merchant has actually funded, with the fee
-    charged on each."""
-    rows = session.exec(
-        select(ReferralReward).where(
-            ReferralReward.merchant_id == merchant_id,
-            ReferralReward.status.in_(_SPENT_STATUSES),
-        )
-    ).all()
-    return round(sum(r.amount + r.platform_fee for r in rows), 2)
-
-
-def referral_balance(merchant_id: int, session: Session) -> float:
-    """What's left in the referral wallet. Separate from the cashback wallet:
-    a full cashback balance does not pay for a single referral bonus."""
-    return round(referral_topups(merchant_id, session)
-                 - referral_spend(merchant_id, session), 2)
 
 
 # ── Has this referral earned its bonuses? ────────────────────────────────────
@@ -199,11 +166,11 @@ def check(receipt: Receipt, session: Session) -> tuple[bool, str]:
     if readable_total(receipt) is None:
         return False, "We couldn't read the total on the receipt."
 
-    # Both bonuses come from the same wallet and are created together, so the
-    # wallet has to cover the pair plus Cirqle's fee on each.
+    # Both bonuses come out of the brand's cashback wallet and are created
+    # together, so it has to cover the pair plus Cirqle's fee on each.
     cost = sum(a + f for a, f in _amounts(receipt, campaign, session))
-    if referral_balance(campaign.merchant_id, session) < cost:
-        return False, "The brand's referral wallet is empty."
+    if wallet_balance(campaign.merchant_id, session) < cost:
+        return False, "The brand's cashback wallet is empty."
 
     return True, ""
 

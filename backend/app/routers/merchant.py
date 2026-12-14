@@ -40,7 +40,7 @@ from ..models import (AdminMessageIn, BillingOut, BillingTxnOut, Campaign,
                       DealReferralsIn, DealVisitsIn,
                       MerchantTransaction, Receipt,
                       ReferralReward, ReferralStat, RejectSubmissionIn,
-                      TaggedPostOut, TimePoint, TopUpIn, User, WalletOut)
+                      TaggedPostOut, TimePoint, TopUpIn, User)
 from ..activity import log_activity
 from ..benchmarks import compare
 from ..customers import (build_customers, cohorts, incrementality,
@@ -57,7 +57,8 @@ from ..payments import (BILLING_ENABLED, FOUNDING_DAYS, PLATFORM_FEE_RATE, TIERS
                         create_portal_session, create_subscription_session,
                         create_topup_session, ensure_customer,
                         payments_configured, quote_topup, refund_topup)
-from ..rewards import effective_tier, fee_rate, founding_active, month_rewards
+from ..rewards import (effective_tier, fee_rate, founding_active, month_rewards,
+                       wallet_balance)
 from .auth import SENT_MESSAGE
 from .campaigns import require_admin
 from ..cashback import APPROVED_STATUSES
@@ -384,7 +385,7 @@ def set_deal_referrals(campaign_id: int, data: DealReferralsIn,
     when turning them on — set what each side is worth, as a % of the referred
     friend's first purchase (friend 15%, referrer 5% by default).
 
-    Off by default, so funding the referral wallet never silently enrols a deal
+    Off by default, so funding the cashback wallet never silently enrols a deal
     the brand didn't choose. Switching it off stops future bonuses and leaves
     the stored amounts untouched, so turning them back on later remembers what
     was last configured rather than resetting to the defaults; ones already
@@ -519,17 +520,9 @@ def _billing(merchant: Merchant, session: Session) -> BillingOut:
         select(Receipt).where(Receipt.campaign_id.in_(campaign_ids))
     ).all() if campaign_ids else []
 
-    # Only credit rows move a balance; fees are Cirqle's revenue, not credit.
-    # Each wallet is funded and spent separately — a full cashback balance pays
-    # for no referral bonuses, and vice versa.
-    def credit(wallet: str) -> tuple[float, float]:
-        rows = [t for t in txn_rows
-                if t.kind in ("topup", "refund") and t.wallet == wallet]
-        return (round(sum(t.amount for t in rows if t.kind == "topup"), 2),
-                round(sum(t.amount for t in rows), 2))
-
-    cash_topped, cash_credit = credit("cashback")
-    ref_topped, ref_credit = credit("referral")
+    # One cashback wallet pays cashback and referral bonuses alike. Rows from
+    # before 2026-12-13 tagged "referral" are part of the same pot now.
+    topped = round(sum(t.amount for t in txn_rows if t.kind == "topup"), 2)
 
     given = [r for r in receipts if r.status in _CASHBACK_GIVEN]
     cashback_given = round(sum(r.amount for r in given), 2)
@@ -546,7 +539,7 @@ def _billing(merchant: Merchant, session: Session) -> BillingOut:
     # Cirqle's fee rides on each reward and comes out of the same wallet.
     cash_fees = round(sum(r.platform_fee for r in given), 2)
     ref_fees = round(sum(w.platform_fee for w in bonuses), 2)
-    balance = round(cash_credit - cashback_given - cash_fees, 2)
+    balance = wallet_balance(merchant.id, session)
 
     # Each historic fee has its own row; `fee` on a top-up row is context for
     # that top-up, so counting both would double it.
@@ -558,34 +551,23 @@ def _billing(merchant: Merchant, session: Session) -> BillingOut:
                "subscription": "Membership fee", "refund": "Refund to card"}
     txns = [BillingTxnOut(kind=t.kind, amount=round(t.amount, 2),
                           description=t.description or _LABELS.get(t.kind, "Charge"),
-                          date=t.created_at, wallet=t.wallet) for t in txn_rows]
+                          date=t.created_at) for t in txn_rows]
     txns += [BillingTxnOut(kind="cashback", amount=-round(r.amount, 2),
-                           description=f"Cashback - {r.brand}", date=r.uploaded_at,
-                           wallet="cashback")
+                           description=f"Cashback - {r.brand}", date=r.uploaded_at)
              for r in given]
     txns += [BillingTxnOut(kind="referral", amount=-round(w.amount, 2),
-                           description="Referral bonus", date=w.created_at,
-                           wallet="referral")
+                           description="Referral bonus", date=w.created_at)
              for w in bonuses]
     txns += [BillingTxnOut(kind="reward_fee", amount=-round(x.platform_fee, 2),
-                           description="Cirqle fee", date=date, wallet=wallet)
-             for x, date, wallet in
-             [(r, r.uploaded_at, "cashback") for r in given]
-             + [(w, w.created_at, "referral") for w in bonuses]
+                           description="Cirqle fee", date=date)
+             for x, date in
+             [(r, r.uploaded_at) for r in given] + [(w, w.created_at) for w in bonuses]
              if x.platform_fee > 0]
     txns.sort(key=lambda t: t.date, reverse=True)
 
     return BillingOut(
-        balance=balance, totalToppedUp=cash_topped, cashbackGiven=cashback_given,
-        pendingCashback=pending, feesPaid=fees_paid,
-        wallets=[
-            WalletOut(wallet="cashback", balance=balance, toppedUp=cash_topped,
-                      spent=round(cashback_given + cash_fees, 2), pending=pending),
-            WalletOut(wallet="referral",
-                      balance=round(ref_credit - referral_paid - ref_fees, 2),
-                      toppedUp=ref_topped, spent=round(referral_paid + ref_fees, 2),
-                      pending=0.0),
-        ],
+        balance=balance, totalToppedUp=topped, cashbackGiven=cashback_given,
+        referralPaid=referral_paid, pendingCashback=pending, feesPaid=fees_paid,
         subscription=_subscription_out(merchant, session), transactions=txns,
     )
 
@@ -688,20 +670,11 @@ def _validate_topup(merchant: Merchant, amount: float) -> float:
     return credit
 
 
-def _validate_wallet(wallet: str) -> str:
-    """Which pot the money is for. Rejected rather than defaulted: silently
-    crediting the wrong wallet would be a real accounting error."""
-    if wallet not in ("cashback", "referral"):
-        raise HTTPException(status_code=422, detail="Unknown wallet.")
-    return wallet
-
-
 @router.get("/billing/quote", response_model=TopUpQuote)
-def topup_quote(amount: float, wallet: str = "cashback",
+def topup_quote(amount: float,
                 merchant: Merchant = Depends(get_current_merchant),
                 session: Session = Depends(get_session)):
     """What a top-up of `amount` will cost, before the merchant commits."""
-    _validate_wallet(wallet)
     credit = _validate_topup(merchant, amount)
     return TopUpQuote(**quote_topup(credit))
 
@@ -715,13 +688,12 @@ def billing_checkout(data: TopUpIn, request: Request,
     The balance is credited by the webhook, never on the redirect.
     """
     _require_payments()
-    wallet = _validate_wallet(data.wallet)
     credit = _validate_topup(merchant, data.amount)
     quote = quote_topup(credit)
     try:
         customer_id = ensure_customer(merchant, session)
         url = create_topup_session(merchant, quote, customer_id,
-                                   request.headers.get("origin", ""), wallet)
+                                   request.headers.get("origin", ""))
     except PaymentError:
         raise HTTPException(status_code=502, detail="Could not start checkout. Please try again.")
     return CheckoutSessionOut(url=url)
@@ -1198,10 +1170,12 @@ def create_merchant(data: MerchantCreateIn, session: Session = Depends(get_sessi
 
 
 def create_login_for_application(session: Session, app: MerchantApplication,
-                                 founding: bool = False) -> MerchantCreatedOut:
+                                 founding: bool = False,
+                                 send_invite=None) -> MerchantCreatedOut:
     """Create the merchant login for an application and email the invite.
-    Shared by POST /merchant and by approving an application (partners.py),
-    which now does both in one step."""
+    Shared by POST /merchant, approving an application (partners.py) and
+    inviting from the merchant waitlist. `send_invite(merchant, raw_token)`
+    swaps in a different email; the default is the plain invite."""
     email = (app.email or "").lower().strip()
     if not email:
         raise HTTPException(status_code=400, detail="Application has no email.")
@@ -1232,8 +1206,9 @@ def create_login_for_application(session: Session, app: MerchantApplication,
             session.commit()
 
     raw = tokens.issue(session, "invite", "merchant", merchant.id)
-    delivered = mailer.send_merchant_invite(
-        merchant.email, merchant.business_name or app.first_name, raw)
+    delivered = (send_invite(merchant, raw) if send_invite else
+                 mailer.send_merchant_invite(
+                     merchant.email, merchant.business_name or app.first_name, raw))
 
     log_activity(session, "Created merchant login", merchant.business_name or merchant.email)
     return MerchantCreatedOut(
@@ -1376,26 +1351,20 @@ def refund_balance(merchant_id: int, data: RefundIn,
     merchant = session.get(Merchant, merchant_id)
     if merchant is None:
         raise HTTPException(status_code=404, detail="No such merchant.")
-    wallet = _validate_wallet(data.wallet)
     amount = round(float(data.amount), 2)
     if amount <= 0:
         raise HTTPException(status_code=422, detail="Enter an amount above £0.")
 
-    # Refund out of the wallet being refunded, against that wallet's own
-    # top-ups. Mixing them would reverse a charge for one pot while taking the
-    # credit off the other.
-    billing = _billing(merchant, session)
-    available = next(w.balance for w in billing.wallets if w.wallet == wallet)
+    available = wallet_balance(merchant.id, session)
     if amount > available:
         raise HTTPException(
             status_code=422,
-            detail=f"They only have £{available:.2f} of unused {wallet} balance.")
+            detail=f"They only have £{available:.2f} of unused balance.")
 
     topups = session.exec(
         select(MerchantTransaction)
         .where(MerchantTransaction.merchant_id == merchant_id,
-               MerchantTransaction.kind == "topup",
-               MerchantTransaction.wallet == wallet)
+               MerchantTransaction.kind == "topup")
         .order_by(MerchantTransaction.id.desc())
     ).all()
 

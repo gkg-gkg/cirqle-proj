@@ -5,14 +5,19 @@ leave their brand name, their name and an email. Same rules as the member
 waitlist: submitting is public, reading the list is admin-gated (X-Admin-Key),
 and only a new sign-up gets a confirmation email.
 """
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response
+from datetime import datetime
+
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response
 from sqlmodel import Session, select
 
 from .. import mailer
+from ..activity import log_activity
 from ..db import get_session
-from ..models import MerchantWaitlistIn, MerchantWaitlistOut, MerchantWaitlistSignup
+from ..models import (Merchant, MerchantApplication, MerchantWaitlistIn,
+                      MerchantWaitlistOut, MerchantWaitlistSignup)
 from ..ratelimit import rate_limit
 from .campaigns import require_admin
+from .merchant import create_login_for_application
 
 router = APIRouter(prefix="/merchant-waitlist", tags=["waitlist"])
 
@@ -53,13 +58,32 @@ def list_merchant_waitlist(session: Session = Depends(get_session)):
 
 @router.post("/{signup_id}/invite", status_code=204,
              dependencies=[Depends(require_admin)])
-def invite_from_merchant_waitlist(signup_id: int, session: Session = Depends(get_session)):
-    """Admin: email this brand an invite to apply, with a link that opens the
-    application on contact.html pre-filled from their waitlist details. Sent
-    inline (not in the background) so the admin page can say if it failed."""
+def invite_from_merchant_waitlist(signup_id: int, founding: bool = Query(default=True),
+                                  session: Session = Depends(get_session)):
+    """Admin: invite this brand in. Pressing the button IS the approval, so it
+    does what approving an application does: records an approved application,
+    creates the merchant login and emails a link straight to setting a
+    password. ?founding=false skips the founding year."""
     w = session.get(MerchantWaitlistSignup, signup_id)
     if w is None:
         raise HTTPException(status_code=404, detail="Waitlist sign-up not found.")
-    if not mailer.send_merchant_waitlist_invite(w.email, w.name, w.brand_name):
-        raise HTTPException(status_code=502, detail="The invite email failed to send.")
+    if session.exec(select(Merchant).where(Merchant.email == w.email)).first():
+        raise HTTPException(status_code=409, detail="This brand already has a merchant login.")
+
+    first, _, last = w.name.partition(" ")
+    app = MerchantApplication(brand=w.brand_name, first_name=first, last_name=last,
+                              email=w.email, heard="Merchant waitlist",
+                              status="approved", reviewed_at=datetime.utcnow())
+    session.add(app)
+    session.commit()
+    session.refresh(app)
+    created = create_login_for_application(
+        session, app, founding=founding,
+        send_invite=lambda m, raw: mailer.send_merchant_waitlist_invite(
+            m.email, w.name, w.brand_name, raw, founding))
+    log_activity(session, "Invited from merchant waitlist",
+                 w.brand_name + (" · founding brand" if founding else ""))
+    if not created.inviteSent:
+        raise HTTPException(status_code=502,
+                            detail="Login created, but the invite email failed to send.")
     return Response(status_code=204)
