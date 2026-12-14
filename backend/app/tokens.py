@@ -79,6 +79,21 @@ def burn_outstanding(session: Session, kind: str, subject_type: str,
         session.commit()
 
 
+def peek(session: Session, raw: str, kind: str) -> Optional[AuthToken]:
+    """Like redeem, but without consuming it: lets a page pre-fill a form from
+    the link before the user submits. Same None for every failure mode."""
+    if not raw:
+        return None
+    token = session.exec(
+        select(AuthToken).where(AuthToken.token_hash == _hash(raw))
+    ).first()
+    if token is None or token.kind != kind:
+        return None
+    if token.used_at is not None or token.expires_at < datetime.utcnow():
+        return None
+    return token
+
+
 def redeem(session: Session, raw: str, kind: str) -> Optional[AuthToken]:
     """Validate a token from a link and consume it. None if it isn't usable.
 

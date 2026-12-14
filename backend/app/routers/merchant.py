@@ -30,7 +30,8 @@ from ..models import (AdminMessageIn, BillingOut, BillingTxnOut, Campaign,
                       DealEvent, DealStat, EmailIn,
                       Mention, MessageOut, ResetPasswordIn,
                       Merchant, MerchantApplication, MerchantAuthOut,
-                      MerchantCreatedOut, MerchantCreateIn, MerchantMessage,
+                      MerchantAcceptInviteIn, MerchantCreatedOut, MerchantCreateIn,
+                      MerchantInviteOut, MerchantMessage,
                       MerchantMessageIn, MerchantMessageOut, MerchantOut,
                       MerchantProfileIn, MerchantProfileOut, MerchantSigninIn,
                       ReferenceReceiptOut,
@@ -1249,6 +1250,72 @@ def set_password(data: ResetPasswordIn, session: Session = Depends(get_session))
     session.add(merchant)
     session.commit()
     return MessageOut(message="Password set. You can now sign in to the portal.")
+
+
+def _invited_merchant(session: Session, token) -> Merchant:
+    """The merchant an unused invite link belongs to, or a 400."""
+    merchant = session.get(Merchant, token.subject_id) if token and token.subject_type == "merchant" else None
+    if merchant is None or not merchant.must_set_password:
+        raise HTTPException(
+            status_code=400,
+            detail="This link is invalid or has expired. Ask us for a new one.")
+    return merchant
+
+
+@router.get("/invite", response_model=MerchantInviteOut)
+def invite_info(token: str, session: Session = Depends(get_session)):
+    """Pre-fill the sign-up form from an invite link, without using it up."""
+    merchant = _invited_merchant(session, tokens.peek(session, token, "invite"))
+    app = session.get(MerchantApplication, merchant.application_id) if merchant.application_id else None
+    return MerchantInviteOut(
+        email=merchant.email, businessName=merchant.business_name or (app.brand if app else ""),
+        firstName=app.first_name if app else "", lastName=app.last_name if app else "",
+        phone=app.phone if app else "", heard=app.heard if app else "",
+        website=merchant.website, categories=_json_list(merchant.categories))
+
+
+@router.post("/accept-invite", response_model=MerchantAuthOut,
+             dependencies=[rate_limit("reset", limit=10, window=3600)])
+def accept_invite(data: MerchantAcceptInviteIn, session: Session = Depends(get_session)):
+    """The invited brand's one sign-up form: their details, their brand's
+    details and a password, all at once, and they're signed straight in.
+    Reaching the inbox proves the address, so this verifies it too."""
+    fields = {"businessName": "your brand name", "firstName": "your first name",
+              "phone": "a phone number", "website": "your website"}
+    for key, label in fields.items():
+        if not getattr(data, key).strip():
+            raise HTTPException(status_code=422, detail=f"Please give us {label}.")
+    cats = [c.strip() for c in data.categories if c and c.strip()]
+    if not cats:
+        raise HTTPException(status_code=422, detail="Please pick at least one category.")
+    # Check the link before the password so a bad link never reveals the rules.
+    merchant = _invited_merchant(session, tokens.peek(session, data.token, "invite"))
+    passwords.validate(data.newPassword, merchant.email)
+    _invited_merchant(session, tokens.redeem(session, data.token, "invite"))
+
+    merchant.business_name = data.businessName.strip()
+    merchant.website = data.website.strip()
+    merchant.categories = json.dumps(cats)
+    merchant.password_hash = hash_password(data.newPassword)
+    merchant.password_changed_at = datetime.utcnow()
+    merchant.email_verified_at = datetime.utcnow()
+    merchant.must_set_password = False
+    session.add(merchant)
+    # Their own details live on the application, alongside how they came in.
+    app = session.get(MerchantApplication, merchant.application_id) if merchant.application_id else None
+    if app is not None:
+        app.brand = merchant.business_name
+        app.website = merchant.website
+        app.first_name = data.firstName.strip()
+        app.last_name = data.lastName.strip()
+        app.phone = data.phone.strip()
+        if data.heard.strip():
+            app.heard = data.heard.strip()
+        session.add(app)
+    session.commit()
+    session.refresh(merchant)
+    log_activity(session, "Merchant joined", merchant.business_name)
+    return MerchantAuthOut(token=create_merchant_token(merchant), merchant=_merchant_out(merchant))
 
 
 @router.post("/forgot-password", response_model=MessageOut,

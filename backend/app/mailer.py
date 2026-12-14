@@ -80,12 +80,12 @@ def _layout(heading: str, intro: str, button: str, url: str, footer: str) -> str
     return f"""\
 <div style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;
             max-width:480px;margin:0 auto;padding:32px 24px;color:#1a1a1a">
-  <div style="font-size:20px;font-weight:600;letter-spacing:-0.02em">Cirqle</div>
+  <div style="font-size:22px;font-weight:700;letter-spacing:-0.03em;color:#38B6FF">cirqle</div>
   <h1 style="font-size:22px;font-weight:600;margin:28px 0 12px">{heading}</h1>
   <p style="font-size:15px;line-height:1.6;color:#444;margin:0 0 24px">{intro}</p>
-  <a href="{url}" style="display:inline-block;background:#1a1a1a;color:#fff;
+  <a href="{url}" style="display:inline-block;background:#38B6FF;color:#0B1220;
      text-decoration:none;padding:13px 24px;border-radius:8px;font-size:15px;
-     font-weight:500">{button}</a>
+     font-weight:700">{button}</a>
   <p style="font-size:13px;line-height:1.6;color:#888;margin:28px 0 0">
     Or paste this into your browser:<br>
     <span style="color:#555;word-break:break-all">{url}</span>
@@ -163,7 +163,7 @@ def send_waitlist_welcome(to: str, first_name: str) -> bool:
     html = f"""\
 <div style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;
             max-width:480px;margin:0 auto;padding:32px 24px;color:#1a1a1a">
-  <div style="font-size:20px;font-weight:600;letter-spacing:-0.02em">Cirqle</div>
+  <div style="font-size:22px;font-weight:700;letter-spacing:-0.03em;color:#38B6FF">cirqle</div>
   <h1 style="font-size:22px;font-weight:600;margin:28px 0 12px">You're on the waitlist</h1>
   <p style="font-size:15px;line-height:1.6;color:#444;margin:0 0 16px">
     Hi {safe}, thanks for signing up. You're on the Cirqle waitlist.</p>
@@ -191,7 +191,7 @@ def send_merchant_waitlist_welcome(to: str, name: str, brand_name: str) -> bool:
     html = f"""\
 <div style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;
             max-width:480px;margin:0 auto;padding:32px 24px;color:#1a1a1a">
-  <div style="font-size:20px;font-weight:600;letter-spacing:-0.02em">Cirqle</div>
+  <div style="font-size:22px;font-weight:700;letter-spacing:-0.03em;color:#38B6FF">cirqle</div>
   <h1 style="font-size:22px;font-weight:600;margin:28px 0 12px">You're on the waitlist</h1>
   <p style="font-size:15px;line-height:1.6;color:#444;margin:0 0 16px">
     Hi {safe}, thanks for signing up. {safe_brand} is on the Cirqle brand waitlist.</p>
@@ -349,13 +349,13 @@ def send_merchant_report(to: str, business_name: str, period: str,
     html = f"""\
 <div style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;
             max-width:480px;margin:0 auto;padding:32px 24px;color:#1a1a1a">
-  <div style="font-size:20px;font-weight:600;letter-spacing:-0.02em">Cirqle</div>
+  <div style="font-size:22px;font-weight:700;letter-spacing:-0.03em;color:#38B6FF">cirqle</div>
   <h1 style="font-size:22px;font-weight:600;margin:28px 0 6px">Your {period} summary</h1>
   <p style="font-size:15px;line-height:1.6;color:#444;margin:0 0 20px">{headline}</p>
   {_report_rows(rows)}
-  <a href="{url}" style="display:inline-block;background:#1a1a1a;color:#fff;
+  <a href="{url}" style="display:inline-block;background:#38B6FF;color:#0B1220;
      text-decoration:none;padding:13px 24px;border-radius:8px;font-size:15px;
-     font-weight:500">Open your dashboard</a>
+     font-weight:700">Open your dashboard</a>
   <p style="font-size:13px;line-height:1.6;color:#888;margin:28px 0 0;
             border-top:1px solid #eee;padding-top:20px">
     Revenue is read from the receipts shoppers uploaded, so it covers the claims

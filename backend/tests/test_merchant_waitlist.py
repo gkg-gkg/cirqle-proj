@@ -120,3 +120,65 @@ def test_invite_reports_a_failed_send(client, monkeypatch):
     import app.mailer as mailer
     monkeypatch.setattr(mailer, "send_email", lambda *a, **k: False)
     assert client.post("/merchant-waitlist/1/invite", headers=ADMIN).status_code == 502
+
+
+# ── The invited brand's one sign-up form ─────────────────────────────────────
+def _invited(client, sent):
+    """Invite Jane from the waitlist; return the raw token from her email."""
+    client.post("/merchant-waitlist", json=BODY)
+    client.post("/merchant-waitlist/1/invite", headers=ADMIN)
+    return sent[-1]["text"].split("token=")[1].split()[0]
+
+
+FORM = {"newPassword": "a-Strong-pass-91", "businessName": "Northside Coffee Co",
+        "firstName": "Jane", "lastName": "Doe", "phone": "07700 900123",
+        "heard": "An event", "website": "https://northside.example",
+        "categories": ["Food & Drink"]}
+
+
+def test_the_link_prefills_the_form_without_using_it_up(client, sent):
+    token = _invited(client, sent)
+    for _ in range(2):
+        r = client.get(f"/merchant/invite?token={token}")
+        assert r.status_code == 200
+    body = r.json()
+    assert (body["email"], body["businessName"], body["firstName"], body["lastName"]) == \
+           ("jane@example.com", "Northside Coffee", "Jane", "Doe")
+    assert client.get("/merchant/invite?token=nope").status_code == 400
+
+
+def test_accepting_saves_everything_and_signs_them_in(client, session, sent):
+    token = _invited(client, sent)
+    r = client.post("/merchant/accept-invite", json={**FORM, "token": token})
+    assert r.status_code == 200, r.text
+    auth = {"Authorization": f"Bearer {r.json()['token']}"}
+
+    profile = client.get("/merchant/profile", headers=auth).json()
+    assert profile["profileComplete"] is True            # no "Complete your account"
+    assert profile["businessName"] == "Northside Coffee Co"
+    m = session.exec(select(Merchant)).one()
+    session.refresh(m)
+    assert m.must_set_password is False and m.email_verified_at is not None
+    app = session.get(MerchantApplication, m.application_id)
+    session.refresh(app)
+    assert (app.phone, app.heard) == ("07700 900123", "An event")
+
+    # The link works once, and the password they chose now signs them in.
+    assert client.post("/merchant/accept-invite", json={**FORM, "token": token}).status_code == 400
+    assert client.post("/merchant/signin", json={"email": "jane@example.com",
+                                                 "password": FORM["newPassword"]}).status_code == 200
+
+
+@pytest.mark.parametrize("missing", ["businessName", "firstName", "phone", "website"])
+def test_accepting_needs_the_required_details(client, sent, missing):
+    token = _invited(client, sent)
+    r = client.post("/merchant/accept-invite", json={**FORM, missing: " ", "token": token})
+    assert r.status_code == 422
+    # A failed attempt doesn't burn the link.
+    assert client.get(f"/merchant/invite?token={token}").status_code == 200
+
+
+def test_accepting_needs_a_category(client, sent):
+    token = _invited(client, sent)
+    r = client.post("/merchant/accept-invite", json={**FORM, "categories": [], "token": token})
+    assert r.status_code == 422

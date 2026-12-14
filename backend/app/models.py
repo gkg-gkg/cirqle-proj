@@ -706,6 +706,32 @@ class ResetPasswordIn(BaseModel):
     newPassword: str
 
 
+class MerchantInviteOut(BaseModel):
+    """What an invite link pre-fills on merchant-set-password.html."""
+    email: str
+    businessName: str = ""
+    firstName: str = ""
+    lastName: str = ""
+    phone: str = ""
+    heard: str = ""
+    website: str = ""
+    categories: list[str] = []
+
+
+class MerchantAcceptInviteIn(BaseModel):
+    """The whole sign-up form an invited brand submits: their details, their
+    brand's details (everything "Complete your account" asks) and a password."""
+    token: str
+    newPassword: str
+    businessName: str
+    firstName: str
+    lastName: str = ""
+    phone: str
+    heard: str = ""
+    website: str
+    categories: list[str]
+
+
 class MessageOut(BaseModel):
     message: str
 
