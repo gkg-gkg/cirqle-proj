@@ -13,3 +13,4 @@ alembic
 stripe>=15,<16
 anthropic
 imagehash
+tzdata

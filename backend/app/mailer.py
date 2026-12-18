@@ -364,3 +364,149 @@ def send_merchant_report(to: str, business_name: str, period: str,
   </p>
 </div>"""
     return send_email(to, f"Cirqle - your {period} summary", text, html)
+
+
+# ── Merchant bookings (book.html) ────────────────────────────────────────────
+# `when` is always an aware UK (Europe/London) datetime from merchant_bookings.
+
+BOOKING_MINUTES = 15
+HELLO = "hello@cirqle.co.uk"
+
+
+def bookings_inbox() -> str:
+    """Where new-booking alerts go. Override with CIRQLE_BOOKINGS_EMAIL."""
+    return os.environ.get("CIRQLE_BOOKINGS_EMAIL", HELLO)
+
+
+def fmt_when(when) -> str:
+    """'Friday 19 December, 2:30pm' - how the page and emails say a slot."""
+    clock = when.strftime("%I:%M").lstrip("0") + ("am" if when.hour < 12 else "pm")
+    return f"{when:%A} {when.day} {when:%B}, {clock}"
+
+
+def _meeting(meeting_type: str) -> str:
+    return "pop-in visit" if meeting_type == "visit" else "video call"
+
+
+def _booking_html(heading: str, paras: list[str], button: str = "", url: str = "",
+                  footer: str = "") -> str:
+    """Same look as every other Cirqle email. `paras` must already be escaped."""
+    body = "".join(f'<p style="font-size:15px;line-height:1.6;color:#444;margin:0 0 16px">{p}</p>'
+                   for p in paras)
+    cta = (f'<a href="{url}" style="display:inline-block;background:#38B6FF;color:#0B1220;'
+           f'text-decoration:none;padding:13px 24px;border-radius:8px;font-size:15px;'
+           f'font-weight:700;margin-top:8px">{button}</a>') if button else ""
+    foot = (f'<p style="font-size:13px;line-height:1.6;color:#888;margin:28px 0 0;'
+            f'border-top:1px solid #eee;padding-top:20px">{footer}</p>') if footer else ""
+    return f"""\
+<div style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;
+            max-width:480px;margin:0 auto;padding:32px 24px;color:#1a1a1a">
+  <div style="font-size:22px;font-weight:700;letter-spacing:-0.03em;color:#38B6FF">cirqle</div>
+  <h1 style="font-size:22px;font-weight:600;margin:28px 0 12px">{heading}</h1>
+  {body}{cta}{foot}
+</div>"""
+
+
+def _first(name: str) -> str:
+    return name.split()[0] if (name or "").strip() else "there"
+
+
+def send_booking_received(to: str, name: str, brand_name: str, meeting_type: str,
+                          when) -> bool:
+    """Straight after book.html: we've got the request, confirmation follows."""
+    first, slot, kind = _first(name), fmt_when(when), _meeting(meeting_type)
+    text = (f"Hi {first},\n\n"
+            f"Thanks for booking a {kind} with Cirqle for {brand_name}.\n\n"
+            f"You asked for {slot} (UK time). We'll email you shortly to "
+            f"confirm it.\n\n"
+            f"Need to change anything? Email us at {HELLO}.\n\n"
+            f"The Cirqle team")
+    html = _booking_html(
+        "We've got your booking",
+        [f"Hi {html_escape(first)}, thanks for booking a {kind} with Cirqle for "
+         f"{html_escape(brand_name)}.",
+         f"You asked for <strong>{slot}</strong> (UK time). We'll email you "
+         f"shortly to confirm it."],
+        footer=f"Need to change anything? Email us at {HELLO}.")
+    return send_email(to, f"Booking received: {slot}", text, html)
+
+
+def send_booking_alert(brand_name: str, name: str, email: str, meeting_type: str,
+                       when, address: str = "", notes: str = "") -> bool:
+    """To us: a brand just booked. Respond on admin.html."""
+    slot, kind = fmt_when(when), _meeting(meeting_type)
+    url = f"{site_base()}/admin#secBookings"
+    lines = [("Company", brand_name), ("Name", name), ("Email", email),
+             ("When", f"{slot} (UK time)"), ("Type", kind.capitalize())]
+    if address:
+        lines.append(("Address", address))
+    if notes:
+        lines.append(("Notes", notes))
+    text = ("New booking request:\n\n"
+            + "\n".join(f"  {k}: {v}" for k, v in lines)
+            + f"\n\nConfirm or decline it here:\n{url}")
+    rows = "<br>".join(f"<strong>{k}:</strong> {html_escape(v)}" for k, v in lines)
+    html = _booking_html(f"{html_escape(brand_name)} booked a {kind}", [rows],
+                         "Respond in admin", url)
+    return send_email(bookings_inbox(), f"New booking: {brand_name}, {slot}", text, html)
+
+
+def _calendar_link(brand_name: str, meeting_type: str, when, address: str,
+                   link: str) -> str:
+    """Google Calendar 'add event' link; works without signing anything up."""
+    from datetime import timedelta, timezone
+    from urllib.parse import urlencode
+    start = when.astimezone(timezone.utc)
+    end = start + timedelta(minutes=BOOKING_MINUTES)
+    fmt = "%Y%m%dT%H%M%SZ"
+    params = {"action": "TEMPLATE",
+              "text": f"Cirqle x {brand_name}",
+              "dates": f"{start:{fmt}}/{end:{fmt}}",
+              "details": f"A quick {_meeting(meeting_type)} with Cirqle."
+                         + (f" Join: {link}" if link else ""),
+              "location": address if meeting_type == "visit" else link}
+    return "https://calendar.google.com/calendar/render?" + urlencode(params)
+
+
+def send_booking_confirmed(to: str, name: str, brand_name: str, meeting_type: str,
+                           when, address: str = "", link: str = "") -> bool:
+    first, slot = _first(name), fmt_when(when)
+    if meeting_type == "visit":
+        detail = f"Garv will pop in to see you at {address}."
+        detail_html = f"Garv will pop in to see you at {html_escape(address)}."
+    elif link:
+        detail = f"Join the video call here: {link}"
+        detail_html = (f'Join the video call here: <a href="{html_escape(link)}" '
+                       f'style="color:#0072D6">{html_escape(link)}</a>')
+    else:
+        detail = detail_html = "We'll send you the video call link before the call."
+    cal = _calendar_link(brand_name, meeting_type, when, address, link)
+    text = (f"Hi {first},\n\n"
+            f"You're booked in: {slot} (UK time), {BOOKING_MINUTES} minutes.\n\n"
+            f"{detail}\n\n"
+            f"Add it to your calendar:\n{cal}\n\n"
+            f"Need to change the time? Email us at {HELLO}.\n\n"
+            f"The Cirqle team")
+    html = _booking_html(
+        "You're booked in",
+        [f"Hi {html_escape(first)}, see you on <strong>{slot}</strong> (UK time) "
+         f"for {BOOKING_MINUTES} minutes.", detail_html],
+        "Add to Google Calendar", html_escape(cal),
+        f"Need to change the time? Email us at {HELLO}.")
+    return send_email(to, f"Confirmed: {slot}", text, html)
+
+
+def send_booking_declined(to: str, name: str, brand_name: str, when) -> bool:
+    from urllib.parse import urlencode
+    first, slot = _first(name), fmt_when(when)
+    url = f"{site_base()}/book?" + urlencode({"brand": brand_name, "name": name, "email": to})
+    text = (f"Hi {first},\n\n"
+            f"Sorry, we can't make {slot} after all. Could you pick another "
+            f"time that works for you?\n\n{url}\n\n"
+            f"The Cirqle team")
+    html = _booking_html(
+        "Could we find another time?",
+        [f"Hi {html_escape(first)}, sorry, we can't make <strong>{slot}</strong> "
+         f"after all. Could you pick another time that works for you?"],
+        "Pick another time", html_escape(url))
+    return send_email(to, "Could we find another time?", text, html)

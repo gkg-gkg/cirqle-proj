@@ -269,6 +269,29 @@ class MerchantWaitlistSignup(SQLModel, table=True):
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 
+class MerchantBooking(SQLModel, table=True):
+    """A brand asking for a 15-minute slot on book.html (pop in or video call).
+
+    The page is linked from outreach emails only. starts_at is UTC. active_slot
+    mirrors starts_at while the booking is pending or confirmed and is NULL once
+    declined: its unique index is what stops two brands holding the same slot,
+    while a declined slot frees up again (NULLs never clash).
+    """
+    id: Optional[int] = Field(default=None, primary_key=True)
+    brand_name: str
+    name: str
+    email: str = Field(index=True)
+    meeting_type: str                     # "visit" | "call"
+    address: str = ""                     # where to pop in (visits only)
+    notes: str = ""
+    starts_at: datetime = Field(index=True)
+    active_slot: Optional[datetime] = Field(default=None, unique=True)
+    status: str = Field(default="pending", index=True)   # pending | confirmed | declined
+    meeting_link: str = ""                # video call link, set on confirm
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    responded_at: Optional[datetime] = None
+
+
 class Receipt(SQLModel, table=True):
     """A cashback claim: a receipt a user uploaded for a deal (Phase 4 + 5).
 
@@ -1149,6 +1172,40 @@ class MerchantWaitlistOut(BaseModel):
     name: str
     email: str
     createdAt: datetime
+
+
+class MerchantBookingIn(BaseModel):
+    """What book.html sends. date + time are UK (Europe/London) wall-clock."""
+    brandName: str
+    name: str
+    email: EmailStr
+    date: str                             # "2026-12-19"
+    time: str                             # "14:30"
+    meetingType: str                      # "visit" | "call"
+    address: str = ""
+    notes: str = ""
+
+
+class MerchantBookingOut(BaseModel):
+    """One booking as the admin page renders it. date + time are UK time."""
+    id: int
+    brandName: str
+    name: str
+    email: str
+    meetingType: str
+    address: str
+    notes: str
+    date: str
+    time: str
+    startsAt: datetime
+    status: str
+    meetingLink: str
+    createdAt: datetime
+    respondedAt: Optional[datetime] = None
+
+
+class BookingConfirmIn(BaseModel):
+    meetingLink: str = ""
 
 
 # ── Merchant portal (Phase 6) ──

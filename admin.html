@@ -96,6 +96,18 @@
     .rbadge.confirmed { background: #DDF5E3; color: #1c7c3a; }
     .rbadge.paid { background: #E9E9F5; color: #4a4a7a; }
     .rbadge.rejected { background: #FBE0E0; color: #a62222; }
+    .rbadge.declined { background: #FBE0E0; color: #a62222; }
+    /* Bookings (book.html) */
+    .bk-filter { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .bk-filter .btn[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .bk-when { white-space: nowrap; }
+    .bk-when b { display: block; font-size: .9rem; }
+    .bk-when span, .bk-sub { font-size: .76rem; color: var(--ink-soft); font-weight: 600; }
+    .bk-sub { display: block; margin-top: 2px; max-width: 280px; white-space: normal; }
+    .bk-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .bk-actions input { width: 190px; padding: 6px 10px; border: var(--bw) solid var(--line); border-radius: var(--r-chip);
+      font: inherit; font-size: .78rem; background: var(--card); color: var(--ink); }
+    tr.bk-past td { opacity: .55; }
     /* Automated receipt check (advisory — the admin still decides) */
     .rcheck { margin-top: 6px; font-size: .74rem; line-height: 1.45; }
     .rcheck .score { display: inline-block; padding: 1px 7px; border-radius: 7px; font-size: .68rem; font-weight: 800; background: var(--paper-deep); color: var(--ink-soft); }
@@ -450,6 +462,24 @@
             </tr>
           </thead>
           <tbody id="coBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- BOOKINGS (book.html: standalone page linked from outreach emails, not from the site) -->
+    <div class="card pad" id="secBookings" style="margin-top:22px">
+      <h2>Bookings (<span id="bkCount">0</span> to respond to)</h2>
+      <p class="muted" style="margin-top:-8px">Brands booking a 15-minute pop-in or video call from <a href="book" target="_blank" rel="noopener">cirqle.co.uk/book</a>. Times are UK time. Confirm or decline emails the brand; declining frees the slot and sends them a link to pick another time.</p>
+      <div class="bk-filter">
+        <button class="btn mini" type="button" data-bkf="upcoming" aria-pressed="true">Upcoming</button>
+        <button class="btn mini" type="button" data-bkf="pending" aria-pressed="false">To respond to</button>
+        <button class="btn mini" type="button" data-bkf="past" aria-pressed="false">Past</button>
+        <button class="btn mini" type="button" data-bkf="all" aria-pressed="false">All</button>
+      </div>
+      <div class="table-scroll vscroll">
+        <table class="atable">
+          <thead><tr><th>When</th><th>Company</th><th>Contact</th><th>Meeting</th><th>Status</th><th></th></tr></thead>
+          <tbody id="bkBody"><tr><td colspan="6" class="muted">Enter the admin key to load bookings.</td></tr></tbody>
         </table>
       </div>
     </div>
@@ -2302,6 +2332,82 @@
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     });
 
+    // ── Bookings (book.html) ──
+    let bookings = [], bkFilter = 'upcoming';
+    const BK_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const bkClock = t => { const [h, m] = t.split(':').map(Number); return `${(h % 12) || 12}:${String(m).padStart(2, '0')}${h < 12 ? 'am' : 'pm'}`; };
+    const bkDay = d => { const x = new Date(d + 'T12:00:00Z'); return `${BK_DAYS[x.getUTCDay()]} ${x.getUTCDate()} ${x.toLocaleString('en-GB', { month: 'short', timeZone: 'UTC' })}`; };
+    const bkPast = b => new Date(b.startsAt + 'Z') < new Date();
+    function visibleBookings() {
+      if (bkFilter === 'all') return bookings;
+      if (bkFilter === 'past') return bookings.filter(bkPast).reverse();
+      if (bkFilter === 'pending') return bookings.filter(b => b.status === 'pending');
+      return bookings.filter(b => !bkPast(b) && b.status !== 'declined');
+    }
+    function renderBookings() {
+      const rows = visibleBookings();
+      $('bkBody').innerHTML = rows.length ? rows.map(b => {
+        const call = b.meetingType === 'call';
+        const where = call ? (b.meetingLink ? `<a href="${esc(b.meetingLink)}" target="_blank" rel="noopener">${esc(b.meetingLink)}</a>` : 'No link sent yet') : esc(b.address);
+        const link = call && b.status !== 'declined'
+          ? `<input type="url" data-bk-link placeholder="Video call link (optional)" value="${esc(b.meetingLink)}">` : '';
+        const actions = b.status === 'pending'
+          ? `${link}<button class="btn mini btn-lime" data-bk-confirm="${b.id}">Confirm</button><button class="btn mini" data-bk-decline="${b.id}">Decline</button>`
+          : b.status === 'confirmed' && !bkPast(b)
+          ? `${call ? link + `<button class="btn mini" data-bk-confirm="${b.id}">Resend</button>` : ''}<button class="btn mini" data-bk-decline="${b.id}">Cancel</button>`
+          : '';
+        return `<tr class="${bkPast(b) ? 'bk-past' : ''}">
+          <td class="bk-when"><b>${bkClock(b.time)}</b><span>${bkDay(b.date)}</span></td>
+          <td>${esc(b.brandName)}</td>
+          <td>${esc(b.name)}<span class="bk-sub"><a href="mailto:${esc(b.email)}">${esc(b.email)}</a></span></td>
+          <td>${call ? 'Video call' : 'Pop in'}<span class="bk-sub">${where}</span>${b.notes ? `<span class="bk-sub">"${esc(b.notes)}"</span>` : ''}</td>
+          <td><span class="rbadge ${esc(b.status)}">${esc(b.status)}</span></td>
+          <td><div class="bk-actions">${actions}</div></td></tr>`;
+      }).join('') : `<tr><td colspan="6" class="muted">${bookings.length ? 'Nothing here.' : 'No bookings yet.'}</td></tr>`;
+    }
+    async function loadBookings() {
+      try {
+        const res = await fetch(`${API}/merchant-bookings`, { headers: { 'X-Admin-Key': keyInput.value } });
+        if (!res.ok) throw new Error(res.status);
+        bookings = await res.json();
+        $('bkCount').textContent = bookings.filter(b => b.status === 'pending' && !bkPast(b)).length;
+        renderBookings();
+      } catch (_) {
+        $('bkBody').innerHTML = '<tr><td colspan="6" class="muted">Could not load bookings.</td></tr>';
+      }
+    }
+    document.querySelectorAll('[data-bkf]').forEach(b => b.addEventListener('click', () => {
+      bkFilter = b.dataset.bkf;
+      document.querySelectorAll('[data-bkf]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+      renderBookings();
+    }));
+    $('bkBody').addEventListener('click', async e => {
+      const btn = e.target.closest('[data-bk-confirm], [data-bk-decline]');
+      if (!btn) return;
+      const confirming = 'bkConfirm' in btn.dataset;
+      const b = bookings.find(x => x.id === Number(btn.dataset.bkConfirm || btn.dataset.bkDecline));
+      const linkInput = btn.closest('tr').querySelector('[data-bk-link]');
+      const meetingLink = linkInput ? linkInput.value.trim() : '';
+      const when = `${bkDay(b.date)} at ${bkClock(b.time)}`;
+      const ask = confirming
+        ? `Confirm ${b.brandName} for ${when}? This emails ${b.email}${b.meetingType === 'call' ? (meetingLink ? ' the video call link' : ' (no video link yet, they\'ll be told it follows)') : ''}.`
+        : `${b.status === 'confirmed' ? 'Cancel' : 'Decline'} ${b.brandName} for ${when}? This frees the slot and emails ${b.email} a link to pick another time.`;
+      if (!confirm(ask)) return;
+      btn.disabled = true;
+      const res = await fetch(`${API}/merchant-bookings/${b.id}/${confirming ? 'confirm' : 'decline'}`, {
+        method: 'POST', headers: { 'X-Admin-Key': keyInput.value, 'Content-Type': 'application/json' },
+        body: confirming ? JSON.stringify({ meetingLink }) : undefined,
+      }).catch(() => null);
+      if (res && res.ok) { loadBookings(); loadActivity(); return; }
+      btn.disabled = false;
+      const body = res ? await res.json().catch(() => ({})) : {};
+      if (res && res.status === 502) loadBookings();
+      alert(!res ? 'Could not reach the server.'
+        : res.status === 401 ? 'Invalid admin key.'
+        : res.status === 502 ? `${body.detail} Email ${b.email} yourself.`
+        : `Failed (${res.status}): ${body.detail || 'request failed'}`);
+    });
+
     function loadAll() {
       loadPayouts();
       loadReferrals();
@@ -2311,6 +2417,7 @@
       loadApps();
       loadWaitlist();
       loadMerchantWaitlist();
+      loadBookings();
       loadSubs();
       loadThreads();
       loadActivity();

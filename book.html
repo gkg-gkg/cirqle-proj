@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#FFFFFF" />
+  <!-- Booking page for brands. Standalone: shared from outreach emails only, never linked from the site or listed by search engines. -->
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" href="/favicon.ico" sizes="48x48" />
+  <link rel="icon" type="image/png" href="/assets/favicon.png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <title>Book a chat with Cirqle</title>
+  <meta name="description" content="Pick a time for a quick 15-minute chat with Cirqle, in person or on a video call." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Cirqle" />
+  <meta property="og:url" content="https://cirqle.co.uk/book" />
+  <meta property="og:title" content="Book a chat with Cirqle" />
+  <meta property="og:description" content="Pick a time for a quick 15-minute chat with Cirqle, in person or on a video call." />
+  <meta property="og:image" content="https://cirqle.co.uk/assets/og/cirqle-og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Cirqle logo" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://cirqle.co.uk/assets/og/cirqle-og.png" />
+  <link rel="stylesheet" href="assets/cirqle.css?v=23" />
+  <style>
+    body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column;
+      background: radial-gradient(1100px 520px at 50% -140px, var(--blue-tint), var(--paper) 70%); }
+    .book { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 40px 16px calc(40px + env(safe-area-inset-bottom)); }
+    .book-card { width: 100%; max-width: 1040px; padding: 0; display: grid;
+      grid-template-columns: 300px 1fr; overflow: clip; }
+
+    /* ── Left: who, what, and the choice so far ── */
+    .intro { padding: 34px 30px; border-right: 1px solid var(--line); background: var(--blue-pale);
+      display: flex; flex-direction: column; }
+    .intro .logo { margin-bottom: 30px; }
+    .kicker { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1.6px; color: var(--blue-deep); }
+    .intro h1 { font-family: var(--font-display); font-weight: 800; font-size: 1.85rem; line-height: 1.12;
+      letter-spacing: -.025em; margin: 8px 0 12px; }
+    .lead { font-size: .92rem; color: var(--ink-soft); line-height: 1.6; }
+    .facts { list-style: none; margin: 22px 0 0; display: grid; gap: 11px; }
+    .facts li { display: flex; align-items: center; gap: 10px; font-size: .88rem; font-weight: 600; }
+    .facts svg { width: 17px; height: 17px; flex: none; color: var(--blue); }
+    .chosen { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); display: none; }
+    .chosen.on { display: block; }
+    .chosen .when { font-size: 1.02rem; font-weight: 700; line-height: 1.4; margin-top: 6px; }
+    .chosen .how { font-size: .86rem; color: var(--ink-soft); margin-top: 2px; }
+    .offer { margin-top: auto; padding-top: 26px; font-size: .8rem; line-height: 1.55; color: var(--ink-soft); }
+    .offer strong { color: #8A6A12; }
+
+    /* ── Right: the steps ── */
+    .main { padding: 30px 32px 32px; min-width: 0; display: flex; flex-direction: column; }
+    #stepDone { margin: auto 0; }
+    .step[hidden] { display: none; }
+    .label { font-size: .82rem; font-weight: 700; margin-bottom: 10px; }
+
+    .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 26px; }
+    .seg button { text-align: left; padding: 13px 15px; border: 1px solid var(--line); border-radius: 12px;
+      background: var(--card); cursor: pointer; font: inherit; color: var(--ink);
+      transition: border-color .15s, background .15s; -webkit-tap-highlight-color: transparent; }
+    .seg button:hover { border-color: #C9D2DE; }
+    .seg button[aria-pressed="true"] { border-color: var(--blue); background: var(--blue-tint);
+      box-shadow: inset 0 0 0 1px var(--blue); }
+    .seg b { display: block; font-size: .95rem; }
+    .seg span { display: block; font-size: .8rem; color: var(--ink-soft); margin-top: 2px; }
+
+    .picker { display: grid; grid-template-columns: minmax(0, 1fr) 236px; gap: 28px; }
+    .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .cal-head h2 { font-size: 1rem; font-weight: 700; letter-spacing: -.01em; }
+    .cal-nav { display: flex; gap: 6px; }
+    .cal-nav button { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line);
+      background: var(--card); cursor: pointer; display: grid; place-items: center; color: var(--ink); }
+    .cal-nav button:hover:not(:disabled) { border-color: #C9D2DE; background: var(--paper-deep); }
+    .cal-nav button:disabled { opacity: .35; cursor: default; }
+    .cal-nav svg { width: 16px; height: 16px; }
+    .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+    .dow { font-size: .68rem; font-weight: 700; color: var(--ink-soft); text-align: center;
+      text-transform: uppercase; letter-spacing: .6px; padding: 4px 0 8px; }
+    .day { aspect-ratio: 1; max-height: 50px; border: 0; border-radius: 10px; background: none;
+      font: inherit; font-size: .92rem; font-weight: 500; color: #B4BDC9; position: relative;
+      font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent; }
+    .day.open { color: var(--ink); font-weight: 700; background: var(--blue-pale); cursor: pointer; }
+    .day.open:hover { background: var(--blue-tint); }
+    .day.today::after { content: ''; position: absolute; left: 50%; bottom: 6px; width: 4px; height: 4px;
+      margin-left: -2px; border-radius: 50%; background: currentColor; }
+    .day[aria-pressed="true"] { background: var(--neon); color: #0B1220; }
+    .day:focus-visible, .slot:focus-visible, .seg button:focus-visible, .cal-nav button:focus-visible {
+      outline: 2px solid var(--blue); outline-offset: 2px; }
+    .tz { font-size: .78rem; color: var(--ink-soft); margin-top: 14px; }
+
+    .times { display: flex; flex-direction: column; min-height: 0; }
+    .times h3 { font-size: .95rem; font-weight: 700; margin: 6px 0 12px; min-height: 1.3em; }
+    .slots { overflow-y: auto; max-height: 352px; padding-right: 4px; margin-right: -4px; }
+    .group { font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .8px;
+      color: var(--ink-soft); margin: 14px 0 8px; }
+    .group:first-child { margin-top: 0; }
+    .slot-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .slot { padding: 10px 0; border: 1px solid var(--line); border-radius: 10px; background: var(--card);
+      font: inherit; font-size: .88rem; font-weight: 600; color: var(--ink); cursor: pointer;
+      font-variant-numeric: tabular-nums; transition: border-color .15s, background .15s;
+      -webkit-tap-highlight-color: transparent; }
+    .slot:hover { border-color: var(--blue); }
+    .slot[aria-pressed="true"] { background: var(--neon); border-color: var(--neon); color: #0B1220; }
+    .empty { font-size: .88rem; color: var(--ink-soft); line-height: 1.6; padding: 18px 0; }
+
+    .next-bar { display: flex; justify-content: flex-end; margin-top: 26px; padding-top: 20px;
+      border-top: 1px solid var(--line); }
+    .next-bar .btn { min-width: 170px; min-height: 50px; }
+
+    /* ── Step 2: details ── */
+    .back { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 0;
+      font: inherit; font-size: .86rem; font-weight: 600; color: var(--blue); cursor: pointer; margin-bottom: 18px; }
+    .back svg { width: 15px; height: 15px; }
+    .summary { padding: 14px 16px; border-radius: 12px; background: var(--blue-pale); border: 1px solid #D7EBF7;
+      margin-bottom: 22px; font-size: .92rem; line-height: 1.5; }
+    .summary b { display: block; font-size: 1rem; }
+    .details, #stepDetails .summary { max-width: 520px; }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+    .main .field { margin-bottom: 14px; }
+    .main .field input, .main .field textarea { font-size: 16px; }   /* stops iPhone zoom */
+    .main .field input { min-height: 50px; }
+    .main .field textarea { min-height: 84px; resize: vertical; line-height: 1.5; }
+    .opt { font-weight: 500; color: var(--ink-soft); }
+    .details .btn { width: 100%; min-height: 54px; margin-top: 6px; }
+    .err { color: var(--red); font-size: .85rem; font-weight: 600; min-height: 1.2em; margin-top: 10px; }
+    .fine { font-size: .78rem; color: var(--ink-soft); line-height: 1.5; margin-top: 12px; }
+    .fine a { color: var(--blue); }
+
+    /* ── Step 3: done ── */
+    .done { text-align: center; max-width: 440px; margin: 0 auto; padding: 40px 0 30px; }
+    .done .tick { width: 56px; height: 56px; border-radius: 50%; margin: 0 auto 16px; display: grid; place-items: center;
+      background: var(--neon); color: #0B1220; font-size: 1.6rem; font-weight: 800; }
+    .done h2 { font-family: var(--font-display); font-weight: 800; font-size: 1.7rem; letter-spacing: -.02em; }
+    .done .lead { margin-top: 10px; }
+    .done .summary { text-align: left; margin: 22px 0 0; }
+
+    .loading, .failed { padding: 70px 0; text-align: center; color: var(--ink-soft); font-size: .92rem; }
+
+    @media (max-width: 900px) {
+      .book-card { grid-template-columns: 1fr; }
+      .intro { border-right: 0; border-bottom: 1px solid var(--line); padding: 26px 24px 22px; }
+      .intro .logo { margin-bottom: 20px; }
+      .intro h1 { font-size: 1.6rem; }
+      .facts { grid-template-columns: repeat(3, auto); justify-content: start; gap: 8px 18px; margin-top: 16px; }
+      .chosen, .offer { display: none !important; }
+      .main { padding: 24px; }
+    }
+    @media (max-width: 640px) {
+      .book { padding: calc(16px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom)); justify-content: flex-start; }
+      .intro { padding: 22px 18px 18px; }
+      .facts { grid-template-columns: 1fr; }
+      .main { padding: 20px 18px 22px; }
+      .picker { grid-template-columns: 1fr; gap: 22px; }
+      .slots { max-height: none; overflow: visible; }
+      .slot-row { grid-template-columns: repeat(3, 1fr); }
+      .row2 { grid-template-columns: 1fr; }
+      /* Continue stays in reach on a phone */
+      .next-bar { position: sticky; bottom: 0; margin: 20px -18px -22px; padding: 14px 18px calc(14px + env(safe-area-inset-bottom));
+        background: rgba(255,255,255,.94); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+      .next-bar .btn { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="book">
+    <div class="card book-card fade-up d1">
+      <aside class="intro">
+        <span class="logo">cirqle <span class="logo-tag">for brands</span></span>
+        <div class="kicker">Book a chat</div>
+        <h1>Let's find a time</h1>
+        <p class="lead">Pick a slot and we'll pop in to see you, or jump on a quick video call. Whichever is easier.</p>
+        <ul class="facts">
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>15 minutes</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-5.6-7-11a7 7 0 0 1 14 0c0 5.4-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>In person or video</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>7 days a week</li>
+        </ul>
+        <div class="chosen" id="chosen" aria-live="polite">
+          <div class="kicker">Your slot</div>
+          <div class="when" id="chosenWhen"></div>
+          <div class="how" id="chosenHow"></div>
+        </div>
+        <p class="offer"><strong>Founding offer:</strong> our first 50 brands get our top plan free for their first 12 months.</p>
+      </aside>
+
+      <section class="main">
+        <div class="loading" id="loading">Loading available times…</div>
+        <div class="failed" id="failed" hidden>Could not load available times. <button class="back" type="button" id="retry" style="margin:0">Try again</button></div>
+
+        <!-- Step 1: how + when -->
+        <div class="step" id="stepPick" hidden>
+          <div class="label" id="segLabel">How should we meet?</div>
+          <div class="seg" role="group" aria-labelledby="segLabel">
+            <button type="button" data-type="visit" aria-pressed="true"><b>Pop in</b><span>We come to you</span></button>
+            <button type="button" data-type="call" aria-pressed="false"><b>Video call</b><span>From anywhere</span></button>
+          </div>
+
+          <div class="picker">
+            <div>
+              <div class="cal-head">
+                <h2 id="month" aria-live="polite"></h2>
+                <div class="cal-nav">
+                  <button type="button" id="prev" aria-label="Previous month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+                  <button type="button" id="next" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button>
+                </div>
+              </div>
+              <div class="grid" id="dows"></div>
+              <div class="grid" id="days"></div>
+              <p class="tz">All times are UK time.</p>
+            </div>
+            <div class="times">
+              <h3 id="dayTitle"></h3>
+              <div class="slots" id="slots"></div>
+            </div>
+          </div>
+
+          <div class="next-bar">
+            <button class="btn btn-lg btn-lime" type="button" id="toDetails" disabled>Continue →</button>
+          </div>
+        </div>
+
+        <!-- Step 2: who -->
+        <div class="step" id="stepDetails" hidden>
+          <button class="back" type="button" id="backToPick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Change time</button>
+          <div class="summary" id="summary"></div>
+          <form class="details" id="form" novalidate>
+            <div class="field"><label for="bn">Company name</label><input id="bn" type="text" autocomplete="organization" autocapitalize="words" enterkeyhint="next" placeholder="Northside Coffee" maxlength="120" required /></div>
+            <div class="row2">
+              <div class="field"><label for="fn">Your name</label><input id="fn" type="text" autocomplete="name" autocapitalize="words" enterkeyhint="next" placeholder="Jane Smith" maxlength="100" required /></div>
+              <div class="field"><label for="em">Email</label><input id="em" type="email" autocomplete="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="jane@northsidecoffee.co.uk" required /></div>
+            </div>
+            <div class="field" id="addrField"><label for="ad">Where should we pop in?</label><input id="ad" type="text" autocomplete="street-address" enterkeyhint="next" placeholder="Venue address and postcode" maxlength="300" /></div>
+            <div class="field"><label for="nt">Anything we should know? <span class="opt">(optional)</span></label><textarea id="nt" maxlength="1000" placeholder="Who to ask for, what you'd like to cover…"></textarea></div>
+            <button class="btn btn-lg btn-lime" id="bookBtn" type="submit">Book this time</button>
+            <div class="err" id="err" role="alert"></div>
+            <p class="fine">We'll only use your details to arrange this chat and tell you about Cirqle. See our <a href="privacy">privacy policy</a>.</p>
+          </form>
+        </div>
+
+        <!-- Step 3: done -->
+        <div class="step" id="stepDone" hidden>
+          <div class="done">
+            <div class="tick" aria-hidden="true">✓</div>
+            <h2>You're pencilled in</h2>
+            <p class="lead" id="doneMsg"></p>
+            <div class="summary" id="doneSummary"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="assets/api.js?v=22"></script>
+  <script>
+    // GET /merchant-bookings/availability → calendar; POST /merchant-bookings →
+    // the admin page's "Bookings" section. The server works in UK time, so dates
+    // and times here are plain "YYYY-MM-DD" / "HH:MM" strings: no time zones.
+    const $ = id => document.getElementById(id);
+    const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const TYPE_LABEL = { visit: 'Pop in, 15 minutes', call: 'Video call, 15 minutes' };
+
+    const state = { type: 'visit', date: null, time: null, view: null };
+    let avail = new Map();          // "2026-12-19" → ["09:00", …]
+    let firstDay, lastDay;
+
+    // Links in emails can pre-fill: /book?brand=Tonkotsu&name=Emma&email=…&type=call
+    const qs = new URLSearchParams(location.search);
+    $('bn').value = qs.get('brand') || '';
+    $('fn').value = qs.get('name') || '';
+    $('em').value = qs.get('email') || '';
+    if (qs.get('type') === 'call') state.type = 'call';
+
+    // Dates as UTC-midnight Date objects so stepping days never trips over DST.
+    const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)); };
+    const key = d => d.toISOString().slice(0, 10);
+    const longDate = s => { const d = parse(s); return `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`; };
+    const clock = t => { const [h, m] = t.split(':').map(Number); return `${(h % 12) || 12}:${String(m).padStart(2, '0')}${h < 12 ? 'am' : 'pm'}`; };
+    const endOf = t => { const [h, m] = t.split(':').map(Number), e = h * 60 + m + 15; return `${String(Math.floor(e / 60)).padStart(2, '0')}:${String(e % 60).padStart(2, '0')}`; };
+
+    async function load() {
+      $('loading').hidden = false; $('failed').hidden = true;
+      try {
+        const res = await fetch(`${window.CIRQLE_API_BASE}/merchant-bookings/availability`);
+        if (!res.ok) throw new Error(res.status);
+        const data = await res.json();
+        avail = new Map(data.days.map(d => [d.date, d.slots]));
+        firstDay = parse(data.days[0].date);
+        lastDay = parse(data.days[data.days.length - 1].date);
+        if (!state.date || !(avail.get(state.date) || []).length) {
+          state.date = (data.days.find(d => d.slots.length) || {}).date || null;
+        }
+        if (state.time && !(avail.get(state.date) || []).includes(state.time)) state.time = null;
+        state.view = state.view || parse(state.date || data.days[0].date);
+        $('loading').hidden = true;
+        show('stepPick');
+        renderAll();
+      } catch (_) {
+        $('loading').hidden = true; $('failed').hidden = false;
+      }
+    }
+    $('retry').addEventListener('click', load);
+
+    function show(id) {
+      ['stepPick', 'stepDetails', 'stepDone'].forEach(s => { $(s).hidden = s !== id; });
+    }
+
+    function renderAll() { renderType(); renderCalendar(); renderSlots(); renderChosen(); }
+
+    function renderType() {
+      document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.type === state.type)));
+      $('addrField').hidden = state.type !== 'visit';
+    }
+
+    function renderCalendar() {
+      const y = state.view.getUTCFullYear(), m = state.view.getUTCMonth();
+      $('month').textContent = `${MONTHS[m]} ${y}`;
+      $('prev').disabled = y === firstDay.getUTCFullYear() && m === firstDay.getUTCMonth();
+      $('next').disabled = y === lastDay.getUTCFullYear() && m === lastDay.getUTCMonth();
+      const start = new Date(Date.UTC(y, m, 1));
+      const lead = (start.getUTCDay() + 6) % 7;                // Monday-first weeks
+      const count = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+      const today = key(firstDay);
+      let html = '';
+      for (let i = 0; i < lead; i++) html += '<span></span>';
+      for (let d = 1; d <= count; d++) {
+        const k = key(new Date(Date.UTC(y, m, d)));
+        const open = (avail.get(k) || []).length > 0;
+        const cls = ['day', open && 'open', k === today && 'today'].filter(Boolean).join(' ');
+        html += `<button type="button" class="${cls}" data-date="${k}" aria-pressed="${k === state.date}"
+          aria-label="${longDate(k)}${open ? '' : ', no times available'}"${open ? '' : ' disabled'}>${d}</button>`;
+      }
+      $('days').innerHTML = html;
+    }
+
+    function renderSlots() {
+      if (!state.date) {
+        $('dayTitle').textContent = '';
+        $('slots').innerHTML = '<p class="empty">We\'re fully booked for the next four weeks. Email us at <a href="mailto:hello@cirqle.co.uk">hello@cirqle.co.uk</a> and we\'ll find a time.</p>';
+        return;
+      }
+      $('dayTitle').textContent = longDate(state.date);
+      const slots = avail.get(state.date) || [];
+      const groups = [['Morning', t => t < '12:00'], ['Afternoon', t => t >= '12:00' && t < '17:00'], ['Evening', t => t >= '17:00']];
+      $('slots').innerHTML = groups.map(([name, test]) => {
+        const ts = slots.filter(test);
+        return ts.length ? `<div class="group">${name}</div><div class="slot-row">${ts.map(t =>
+          `<button type="button" class="slot" data-time="${t}" aria-pressed="${t === state.time}">${clock(t)}</button>`).join('')}</div>` : '';
+      }).join('') || '<p class="empty">No times left on this day.</p>';
+      $('toDetails').disabled = !state.time;
+    }
+
+    function renderChosen() {
+      const on = !!(state.date && state.time);
+      $('chosen').classList.toggle('on', on);
+      if (on) {
+        $('chosenWhen').textContent = `${longDate(state.date)}, ${clock(state.time)}`;
+        $('chosenHow').textContent = TYPE_LABEL[state.type];
+      }
+    }
+
+    function summaryHTML() {
+      const span = document.createElement('span');
+      span.textContent = `${clock(state.time)} to ${clock(endOf(state.time))} (UK time) · ${state.type === 'visit' ? 'Pop in' : 'Video call'}`;
+      return `<b>${longDate(state.date)}</b>${span.innerHTML}`;
+    }
+
+    document.querySelector('.seg').addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      state.type = b.dataset.type; renderType(); renderChosen();
+    });
+    $('days').addEventListener('click', e => {
+      const b = e.target.closest('.day:not(:disabled)'); if (!b) return;
+      if (b.dataset.date !== state.date) { state.date = b.dataset.date; state.time = null; }
+      renderCalendar(); renderSlots(); renderChosen();
+      if (matchMedia('(max-width: 640px)').matches) $('dayTitle').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    $('slots').addEventListener('click', e => {
+      const b = e.target.closest('.slot'); if (!b) return;
+      state.time = b.dataset.time; renderSlots(); renderChosen();
+    });
+    $('prev').addEventListener('click', () => { state.view = new Date(Date.UTC(state.view.getUTCFullYear(), state.view.getUTCMonth() - 1, 1)); renderCalendar(); });
+    $('next').addEventListener('click', () => { state.view = new Date(Date.UTC(state.view.getUTCFullYear(), state.view.getUTCMonth() + 1, 1)); renderCalendar(); });
+
+    $('toDetails').addEventListener('click', () => {
+      $('summary').innerHTML = summaryHTML();
+      $('err').textContent = '';
+      show('stepDetails');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      const empty = ['bn', 'fn', 'em', 'ad'].find(id => !$(id).value.trim() && !$(id).closest('[hidden]'));
+      if (empty && !matchMedia('(pointer: coarse)').matches) $(empty).focus();
+    });
+    $('backToPick').addEventListener('click', () => { show('stepPick'); renderAll(); });
+
+    // Enter on a text field moves to the next one instead of submitting.
+    const order = () => ['bn', 'fn', 'em', 'ad', 'nt'].filter(id => !$(id).closest('[hidden]'));
+    ['bn', 'fn', 'em', 'ad'].forEach(id => $(id).addEventListener('keydown', e => {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      const ids = order(); $(ids[ids.indexOf(id) + 1] || 'bookBtn').focus();
+    }));
+
+    const fail = (msg, focusId) => { $('err').textContent = msg; if (focusId) $(focusId).focus(); };
+    $('form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const body = {
+        brandName: $('bn').value.trim(), name: $('fn').value.trim(), email: $('em').value.trim(),
+        date: state.date, time: state.time, meetingType: state.type,
+        address: state.type === 'visit' ? $('ad').value.trim() : '', notes: $('nt').value.trim(),
+      };
+      if (!body.brandName) return fail('Please enter your company name.', 'bn');
+      if (!body.name) return fail('Please enter your name.', 'fn');
+      if (!/^\S+@\S+\.\S+$/.test(body.email)) return fail('Please enter a valid email address.', 'em');
+      if (state.type === 'visit' && !body.address) return fail('Please tell us where to pop in.', 'ad');
+      $('err').textContent = '';
+      const btn = $('bookBtn');
+      btn.disabled = true; btn.textContent = 'Booking…';
+      try {
+        const res = await fetch(`${window.CIRQLE_API_BASE}/merchant-bookings`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+        });
+        if (res.status === 201) {
+          document.activeElement.blur();
+          $('doneMsg').textContent = `Thanks, ${body.name.split(' ')[0]}. We'll email ${body.email} shortly to confirm.`;
+          $('doneSummary').innerHTML = summaryHTML();
+          show('stepDone');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+        if (res.status === 409) {
+          // Someone took the slot while they were typing: back to the times.
+          state.time = null;
+          await load();
+          $('slots').insertAdjacentHTML('afterbegin', '<p class="err" style="margin:0 0 10px">Sorry, that time was just taken. Please pick another.</p>');
+          btn.disabled = false; btn.textContent = 'Book this time';
+          return;
+        }
+        if (res.status === 422) fail('Please double-check your details, especially your email address.', 'em');
+        else if (res.status === 429) fail('Too many bookings from this connection. Please try again later.');
+        else fail('Something went wrong. Please try again.');
+      } catch (_) {
+        fail('Could not reach the server. Please check your connection and try again.');
+      }
+      btn.disabled = false; btn.textContent = 'Book this time';
+    });
+
+    $('dows').innerHTML = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => `<div class="dow">${d}</div>`).join('');
+    load();
+  </script>
+  <script src="assets/pageview.js?v=1"></script>
+</body>
+</html>
