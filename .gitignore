@@ -3,3 +3,6 @@
 assets/config.js
 __pycache__/
 *.pyc
+
+# Local-only screenshot build (invented brands, no disclaimers). Never deploy.
+marketing/
