@@ -180,13 +180,6 @@
     .community-card[hidden] { display: none; }
     .community-card:hover { border-color: #C9D2DE; }
     /* The Cirqle motif: faint concentric rings breaking out of the top corner. */
-    .cc-rings {
-      position: absolute; z-index: -1; top: -90px; right: -90px; width: 220px; height: 220px;
-      border-radius: 50%; pointer-events: none;
-      background: repeating-radial-gradient(circle, transparent 0 22px, rgba(56,182,255,.16) 22px 24px);
-      -webkit-mask-image: radial-gradient(circle, #000 35%, transparent 72%);
-              mask-image: radial-gradient(circle, #000 35%, transparent 72%);
-    }
     .cc-eyebrow {
       display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px;
       background: #fff; border: 1px solid rgba(0,114,214,.18);
@@ -998,7 +991,6 @@
         </div>
       </div>
       <a class="community-card fade-up d3" href="https://www.instagram.com/cirqle.co.uk/" target="_blank" rel="noopener" data-community hidden>
-        <span class="cc-rings" aria-hidden="true"></span>
         <span class="cc-eyebrow">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.8"/><path d="M17 14.5c2.4 0 4 1.5 4.5 4.5"/></svg>
           Join in

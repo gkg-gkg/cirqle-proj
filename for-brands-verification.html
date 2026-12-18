@@ -41,21 +41,7 @@
     /* Same closing slab as for-brands.html, whose rules are page-local.
        @keyframes spin does come from cirqle.css. */
     .cta-box { text-align: center; padding: 44px 30px; margin-top: 60px; position: relative; overflow: hidden; }
-    .cta-box > :not(.cta-ring) { position: relative; z-index: 1; }
-    .cta-ring {
-      position: absolute; width: 520px; height: 520px;
-      top: 50%; left: 50%; margin: -260px 0 0 -260px;
-      border-radius: 50%;
-      border: 1.5px dashed rgba(255,255,255,.13);
-      animation: spin 70s linear infinite;
-      pointer-events: none;
-    }
-    .cta-ring::before {
-      content: ''; position: absolute; inset: 64px;
-      border-radius: 50%;
-      border: 1.5px dashed rgba(255,255,255,.09);
-      animation: spin 50s linear infinite reverse;
-    }
+    .cta-box > * { position: relative; z-index: 1; }
     /* ── Verification timeline ──
        Not another grid of cards: the receipt being scanned sits on the left
        (sticky on desktop) and the six checks run down a line on the right,
@@ -225,7 +211,6 @@
     </div>
 
     <div class="card card-ink cta-box reveal">
-      <span class="cta-ring" aria-hidden="true"></span>
       <h2 style="color:var(--paper); font-size:clamp(1.6rem,3.4vw,2.2rem)">Ready to turn customers <span class="hl hl-lime" style="color:var(--neon)">into sales?</span></h2>
       <p style="color:rgba(255,255,255,.66); margin:12px 0 26px">It takes a minute to apply, and a real person reviews every application.</p>
       <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap">

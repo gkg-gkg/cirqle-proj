@@ -40,17 +40,7 @@
     .value-title { font-family: var(--font-display); font-weight: 800; font-size: .95rem; }
     .value-text { font-size: .82rem; color: var(--ink-soft); line-height: 1.5; margin-top: 2px; }
     .cta-box { text-align: center; padding: 44px 30px; margin-top: 60px; overflow: hidden; }
-    .cta-box > :not(.cta-orbit) { position: relative; z-index: 1; }
-    .cta-orbit {
-      position: absolute; top: 50%; left: 50%;
-      width: 480px; height: 480px;
-      transform: translate(-50%, -50%);
-      border-radius: 50%;
-      background: repeating-radial-gradient(circle at center, rgba(255,255,255,.07) 0 1px, transparent 1px 46px);
-      -webkit-mask-image: radial-gradient(circle at center, #000 25%, transparent 70%);
-      mask-image: radial-gradient(circle at center, #000 25%, transparent 70%);
-      pointer-events: none;
-    }
+    .cta-box > * { position: relative; z-index: 1; }
     @media(max-width:700px){
       .story { grid-template-columns: 1fr; gap: 10px; }
       .beat { padding: 16px 18px; }
@@ -113,7 +103,6 @@
 
 
     <div class="card card-ink cta-box reveal">
-      <div class="cta-orbit" aria-hidden="true"></div>
       <h2 style="color:var(--paper); font-size:clamp(1.6rem,3.4vw,2.2rem)">Ready to start <span class="hl hl-lime" style="color:var(--neon)">earning?</span></h2>
       <p style="color:rgba(255,255,255,.66); margin:12px 0 26px">Free to join, and your cashback goes straight to your bank.</p>
       <a href="signup" class="btn btn-lg btn-lime">Create a free account →</a>

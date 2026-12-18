@@ -505,13 +505,6 @@
       .shot .community-card { position: relative; right: auto; top: auto; margin: 0 auto 16px; }  /* relative keeps the rings clipped */
     }
     .community-card[hidden] { display: none; }
-    .cc-rings {   /* neon bloom + Cirqle rings, top right */
-      position: absolute; z-index: -1; top: -80px; right: -80px; width: 180px; height: 180px; border-radius: 50%; pointer-events: none;
-      background: repeating-radial-gradient(circle, transparent 0 16px, rgba(56,182,255,.14) 16px 18px),
-                  radial-gradient(circle, rgba(56,182,255,.30), transparent 65%);
-      -webkit-mask-image: radial-gradient(circle, #000 35%, transparent 72%);
-              mask-image: radial-gradient(circle, #000 35%, transparent 72%);
-    }
     .cc-eyebrow { padding: 6px 12px; border-radius: 99px; background: rgba(56,182,255,.16); border: 1px solid rgba(56,182,255,.35);
       font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #7DD3FC; white-space: nowrap; }
     .cc-lead { margin-top: 14px; font-size: 15px; font-weight: 600; color: #CBD5E1; line-height: 1.3; }
@@ -561,7 +554,6 @@
     <div class="hero-art">
       <div class="shot">
         <div class="community-card" data-community>
-          <span class="cc-rings" aria-hidden="true"></span>
           <span class="cc-eyebrow">Your new audience</span>
           <span class="cc-lead">Get access to</span>
           <b class="cc-num" data-community-num>87</b>

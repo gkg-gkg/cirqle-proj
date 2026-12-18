@@ -203,21 +203,7 @@
     .why-grid > :nth-child(1) .why-title, .why-grid > :nth-child(4) .why-title { margin-top: auto; }
 
     .cta-box { text-align: center; padding: 44px 30px; margin-top: 60px; position: relative; overflow: hidden; }
-    .cta-box > :not(.cta-ring) { position: relative; z-index: 1; }
-    .cta-ring {
-      position: absolute; width: 520px; height: 520px;
-      top: 50%; left: 50%; margin: -260px 0 0 -260px;
-      border-radius: 50%;
-      border: 1.5px dashed rgba(255,255,255,.13);
-      animation: spin 70s linear infinite;
-      pointer-events: none;
-    }
-    .cta-ring::before {
-      content: ''; position: absolute; inset: 64px;
-      border-radius: 50%;
-      border: 1.5px dashed rgba(255,255,255,.09);
-      animation: spin 50s linear infinite reverse;
-    }
+    .cta-box > * { position: relative; z-index: 1; }
 
     /* ── subtle life: glow drift, marker-sweep highlight, CTA pulse ── */
     /* The mosaic is a desktop idea: six columns of card don't survive a narrow
@@ -573,14 +559,13 @@
     .fb-dash figcaption { font-size: .72rem; color: var(--ink-soft); text-align: right; padding: 0 14px 10px; }
 
     /* ── Photo mosaic behind the closing box ── */
-    /* ".cta-box > :not(.cta-ring)" makes every child position:relative, so
+    /* ".cta-box > *" makes every child position:relative, so
        this needs the child combinator too to stay a full-cover background. */
     .cta-box > .fb-mosaic { position: absolute; inset: 0; z-index: 0; display: grid;
       grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(2, 1fr); opacity: .45; }
     .fb-mosaic img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .cta-box::after { content: ''; position: absolute; inset: 0; z-index: 0;
       background: radial-gradient(70% 90% at 50% 50%, rgba(11,18,32,.72), rgba(11,18,32,.92)); }
-    .cta-box > .cta-ring { z-index: 1; }
 
     @media (max-width: 900px) {
       .fb-hero { grid-template-columns: 1fr; text-align: center; }
@@ -801,7 +786,7 @@
           <div class="fb-found-count"><span><b data-founding-taken>3</b> of <span data-founding-spots>50</span> brands onboarded</span><span>Spots are limited</span></div>
           <div class="fb-found-bar" role="progressbar" aria-label="Founding spots taken" aria-valuemin="0" aria-valuemax="50" aria-valuenow="3" data-founding-bar><i style="width:6%"></i></div>
         </div>
-        <a href="contact" class="btn btn-lg btn-lime">Become a founding partner →</a>
+        <a href="contact" class="btn btn-lg btn-ink">Become a founding partner →</a>
       </div>
       <div class="community-card" data-community>
         <span class="cc-eyebrow">Your new audience</span>
@@ -1104,7 +1089,6 @@
 
     <div class="card card-ink cta-box reveal">
       <div class="fb-mosaic" aria-hidden="true"><img src="assets/brands/pool.jpg" alt=""><img src="assets/brands/teddy.jpg" alt=""><img src="assets/brands/pizza.jpg" alt=""><img src="assets/brands/knitwear.jpg" alt=""><img src="assets/brands/puppy.jpg" alt=""><img src="assets/brands/headphones.jpg" alt=""><img src="assets/brands/cinema.jpg" alt=""><img src="assets/brands/bathbombs.jpg" alt=""></div>
-      <span class="cta-ring" aria-hidden="true"></span>
       <h2 style="color:var(--paper); font-size:clamp(1.6rem,3.4vw,2.2rem)">Ready to turn customers <span class="hl hl-lime" style="color:var(--neon)">into sales?</span></h2>
       <p style="color:rgba(255,255,255,.66); margin:12px 0 26px">It takes a minute to apply, and a real person reviews every application.</p>
       <a href="contact" class="btn btn-lg btn-lime">Apply to partner →</a>
