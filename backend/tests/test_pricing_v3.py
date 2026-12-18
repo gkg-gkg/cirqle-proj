@@ -202,48 +202,78 @@ def test_the_cap_counts_only_this_months_rewards(session):
     assert rewards.month_rewards(m.id, session) == 100.0    # fee doesn't count
 
 
-def test_a_capped_brand_takes_no_new_receipts(client, session):
+def test_a_brand_past_its_cap_still_takes_receipts(client, session):
     m = _merchant(session, tier="starter")                  # £300 cap
     c = _campaign(session, m)
     _approved(session, _member(session, 1), c, 300.0)
 
-    res = _upload(client, _member(session, 2), c)
-
-    assert res.status_code == 422
-    assert "reached its cashback limit" in res.json()["detail"]
-    assert session.exec(select(Receipt).where(Receipt.post_id == "ig-1")).first() is None
+    assert _upload(client, _member(session, 2), c).status_code == 201
 
 
-def test_receipts_uploaded_before_the_cap_still_get_approved(client, session):
+def test_rewards_within_the_cap_pay_the_plan_fee(session):
     m = _merchant(session, tier="starter")
     c = _campaign(session, m)
-    early = _upload(client, _member(session, 2), c).json()["id"]
-    _approved(session, _member(session, 1), c, 300.0)       # cap hit afterwards
+    _approved(session, _member(session, 1), c, 100.0)
 
-    client.post(f"/receipts/{early}/total", json={"total": 50.0}, headers=ADMIN)
-    assert client.post(f"/receipts/{early}/verify", headers=ADMIN).status_code == 200
+    assert rewards.fee_for(m, 20.0, session) == 2.5          # 12.5%
 
 
-def test_scale_has_no_cap(client, session):
+def test_rewards_past_the_cap_pay_the_pay_as_you_go_fee(session):
+    m = _merchant(session, tier="starter")
+    c = _campaign(session, m)
+    _approved(session, _member(session, 1), c, 300.0)
+
+    assert rewards.fee_for(m, 20.0, session) == 5.0          # 25%
+
+
+def test_a_reward_crossing_the_cap_is_split(session):
+    m = _merchant(session, tier="starter")
+    c = _campaign(session, m)
+    _approved(session, _member(session, 1), c, 290.0)
+
+    # £10 inside at 12.5% (£1.25) + £10 above at 25% (£2.50)
+    assert rewards.fee_for(m, 20.0, session) == 3.75
+
+
+def test_repricing_an_approved_claim_does_not_count_it_twice(session):
+    m = _merchant(session, tier="starter")
+    c = _campaign(session, m)
+    r = _approved(session, _member(session, 1), c, 300.0)
+
+    assert rewards.fee_for(m, 300.0, session, exclude_receipt_id=r.id) == 37.5
+
+
+def test_approving_past_the_cap_charges_the_higher_fee(client, session):
+    m = _merchant(session, tier="starter")
+    c = _campaign(session, m)                                # 20% cashback
+    late = _upload(client, _member(session, 2), c).json()["id"]
+    _approved(session, _member(session, 1), c, 300.0)
+
+    client.post(f"/receipts/{late}/total", json={"total": 50.0}, headers=ADMIN)
+    assert client.post(f"/receipts/{late}/verify", headers=ADMIN).status_code == 200
+    r = session.get(Receipt, late)
+    session.refresh(r)
+    assert (r.amount, r.platform_fee) == (10.0, 2.5)
+
+
+def test_scale_has_no_cap(session):
     m = _merchant(session, tier="scale")
     c = _campaign(session, m)
     _approved(session, _member(session, 1), c, 50000.0)
 
-    assert _upload(client, _member(session, 2), c).status_code == 201
+    assert rewards.fee_for(m, 20.0, session) == 2.5
 
 
-def test_deal_listing_and_portal_show_the_pause(client, session):
+def test_portal_shows_when_a_brand_is_past_its_cap(client, session):
     m = _merchant(session, tier="starter")
     c = _campaign(session, m)
     _approved(session, _member(session), c, 320.0)
 
-    deal = client.get(f"/campaigns/{c.id}").json()
     sub = client.get("/merchant/billing", headers=_mauth(m)).json()["subscription"]
 
-    assert deal["paused"] is True
-    assert client.get("/campaigns").json()[0]["paused"] is True
-    assert (sub["cap"], sub["capUsed"], sub["paused"]) == (300.0, 320.0, True)
-    assert sub["feeRate"] == 0.125
+    assert (sub["cap"], sub["capUsed"], sub["overCap"]) == (300.0, 320.0, True)
+    assert sub["feeRate"] == 0.125 and sub["overFeeRate"] == 0.25
+    assert "paused" not in client.get(f"/campaigns/{c.id}").json()
 
 
 # ── Plans and launching a deal ───────────────────────────────────────────────

@@ -857,7 +857,7 @@
       <!-- No plan yet: choose one (this is where the card is first collected) -->
       <div class="card pad plan-picker hidden" id="planPicker">
         <div class="panel-title" id="planPickerTitle">Choose your membership</div>
-        <div class="panel-sub" id="planPickerSub">Each plan sets how much you can pay out in rewards each month. You'll enter your card securely on Stripe.</div>
+        <div class="panel-sub" id="planPickerSub">Pay as you go needs no card. Each monthly plan covers a set amount of rewards each month at its lower fee, and you'll enter your card securely on Stripe.</div>
         <div class="plans-grid" id="mPlansGrid"><p class="muted">Loading plans…</p></div>
         <p class="muted" id="mPlansNote" style="margin-top:14px"></p>
       </div>
@@ -2542,10 +2542,13 @@
         const feeNote = sub.feeRate
           ? `Cirqle adds ${feeHtml(sub.feeRate, sub.listFeeRate)} on top of each reward${sub.listFeeRate ? ' (launch offer)' : ''}.`
           : 'No Cirqle fee during your founding year.';
-        document.getElementById('allowNote').innerHTML = sub.paused
-          ? `Limit reached - your deals are paused for new receipts until the 1st. Upgrade to reopen them now. ${feeNote}`
+        // Past the cap nothing pauses: the rest of the month's rewards carry
+        // the Pay as you go fee instead.
+        const overFee = feeHtml(sub.overFeeRate, sub.overListFeeRate);
+        document.getElementById('allowNote').innerHTML = sub.overCap
+          ? `Past your ${gbp(sub.cap)} this month - your deals keep running, and rewards carry a ${overFee} Cirqle fee until the 1st. Upgrade to bring it back to ${pctOf(sub.feeRate)}.`
           : sub.cap
-            ? `${gbp(Math.max(0, sub.cap - sub.capUsed))} left before your deals pause until the 1st. ${feeNote}`
+            ? `${gbp(Math.max(0, sub.cap - sub.capUsed))} left at ${pctOf(sub.feeRate)} this month. After that your deals keep running, and rewards carry a ${overFee} Cirqle fee until the 1st.`
             : feeNote;
         if (!choosingPlan) return;
       }
@@ -2566,7 +2569,9 @@
         sub.founding ? `Choose your plan for after ${until}` : 'Choose your membership';
       document.getElementById('planPickerSub').textContent = sub.founding
         ? `You're on Scale for free until ${until}. Pick the plan to move to after that. Pay as you go needs no card; for a monthly plan, add your card on Stripe - you won't be charged until ${until}.`
-        : "Pay as you go needs no card. Each monthly plan sets how much you can pay out in rewards each month, and you'll enter your card securely on Stripe.";
+        : "Pay as you go needs no card. Each monthly plan covers a set amount of rewards each month at its lower fee, and you'll enter your card securely on Stripe.";
+      const paygPlan = plans.find(p => p.id === 'payg');
+      const overFee = paygPlan ? feeHtml(paygPlan.feeRate, paygPlan.listFeeRate) : '';
       document.getElementById('mPlansGrid').innerHTML = plans.map(p => {
         const payg = p.id === 'payg';
         const trial = !payg && freeMonth;
@@ -2579,20 +2584,21 @@
           <div class="mplan-name">${p.name}</div>
           <div class="mplan-price">${gbp(p.fee)}</div>
           <div class="mplan-per">${payg ? 'per month · no card needed' : trial ? 'per month after the free trial' : 'per month'}</div>
-          <div class="mplan-allow">${p.cap ? `Up to <strong>${gbp(p.cap)}</strong> of rewards paid each month.` : '<strong>No limit</strong> on rewards paid each month.'}</div>
-          <div class="mplan-fee">Cirqle fee: <strong>${feeHtml(p.feeRate, p.listFeeRate)}</strong> of each reward</div>
+          <div class="mplan-allow"><strong>No limit</strong> on rewards paid each month.</div>
+          <div class="mplan-fee">${p.cap
+            ? `Cirqle fee: <strong>${pctOf(p.feeRate)}</strong> on the first ${gbp(p.cap)} of rewards each month, then <strong>${overFee}</strong>`
+            : `Cirqle fee: <strong>${feeHtml(p.feeRate, p.listFeeRate)}</strong> of each reward`}</div>
           <button type="button" class="btn btn-lime" data-sub="${p.id}"${p.id === current || pending ? ' disabled' : ''}>${
             p.id === current ? 'Your plan' : pending ? `Starts ${when}` : trial ? 'Start free trial' : 'Choose ' + p.name}</button>
         </div>`;
       }).join('');
       const paid = plans.find(p => p.id !== 'payg');
-      const payg = plans.find(p => p.id === 'payg');
       const fees = `Cirqle adds ${pctOf(paid?.feeRate || 0)} on top of each reward on a monthly plan` +
-        (payg ? `, or ${feeHtml(payg.feeRate, payg.listFeeRate)} on Pay as you go` : '') + '.';
+        (paygPlan ? `, or ${overFee} on Pay as you go` : '') + '.';
       document.getElementById('mPlansNote').innerHTML = sub.founding
         ? `Nothing is charged until ${until}. After that, ${fees.charAt(0).toLowerCase() + fees.slice(1)} Cancel any time.`
         : (freeMonth ? `Your first ${trialDays} days on a monthly plan are free - we take your card now and the first payment comes after that. ` : '') +
-          `${fees} Reach a monthly plan's limit and your deals pause until the 1st. Cancel any time.`;
+          `${fees} Deals never pause: past a monthly plan's amount, rewards carry the Pay as you go fee until the 1st. Cancel any time.`;
       document.querySelectorAll('[data-sub]').forEach(b => b.addEventListener('click', () =>
         b.dataset.sub === 'payg' ? choosePayg(b)
           // A paid plan Stripe already bills is switched in Stripe's portal,

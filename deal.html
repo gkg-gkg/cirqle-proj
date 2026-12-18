@@ -288,13 +288,6 @@
       document.getElementById('expiry').innerHTML = `<i class="ico ico-clock"></i>` + esc(
         /ongoing/i.test(c.expiry) ? 'Ongoing' : /members/i.test(c.expiry) ? c.expiry : `Ends ${c.expiry}`);
 
-      // The brand has paid out its plan's monthly cashback limit: say so before
-      // anyone shops, rather than at the receipt upload.
-      if (c.paused) {
-        document.getElementById('actionNote').textContent =
-          `${c.brand} has reached its cashback limit for this month. New receipts open again on the 1st.`;
-      }
-
       // The two ways to earn, at equal weight.
       document.getElementById('rateVal').textContent = c.rate + '%';
       document.getElementById('earnDesc').innerHTML = c.earn && c.spendDesc

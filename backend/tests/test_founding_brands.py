@@ -111,7 +111,7 @@ def test_founding_brand_is_on_scale_for_free(client, session):
     sub = client.get("/merchant/billing", headers=_auth(m)).json()["subscription"]
     assert sub["tier"] == "scale" and sub["status"] == "active" and sub["canTopUp"] is True
     assert sub["founding"] is True and sub["foundingUntil"]
-    assert sub["fee"] == 99 and sub["cap"] is None and sub["paused"] is False
+    assert sub["fee"] == 99 and sub["cap"] is None and sub["overCap"] is False
     assert sub["feeRate"] == 0     # no Cirqle fee on rewards during the free year
 
     # Top-ups are not free: the quote is for real money, with no fee on top.

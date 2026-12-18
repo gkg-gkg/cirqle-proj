@@ -12,10 +12,10 @@ On top of each reward the merchant pays Cirqle's fee
 (payments.PLATFORM_FEE_RATE, 12.5%; 25% on Pay as you go), taken from the same
 wallet as the reward itself. Founding brands don't pay it during their free year.
 
-Each membership tier caps the rewards a brand can pay out in one calendar
-month. Once the cap is reached the brand's deals stop taking NEW receipts until
-the 1st (or an upgrade). Receipts already uploaded are still paid in full — a
-member who did everything right is never left out of pocket by our limit.
+Starter and Growth each cover a set amount of rewards per calendar month at
+their 12.5% fee (the "cap"). Past it nothing pauses: deals keep running and the
+rest of that month's rewards carry the Pay as you go fee instead. A reward that
+crosses the cap is split, each part at its own rate. The cap resets on the 1st.
 """
 from datetime import datetime
 from typing import Optional
@@ -24,7 +24,7 @@ from sqlmodel import Session, select
 
 from .cashback import APPROVED_STATUSES, _naive_utc
 from .models import Campaign, Merchant, MerchantTransaction, Receipt, ReferralReward
-from .payments import PLATFORM_FEE_RATE, TIERS, month_start, tier_fee_rate
+from .payments import PAYG_FEE_RATE, PLATFORM_FEE_RATE, TIERS, month_start, tier_fee_rate
 
 DEFAULT_CASHBACK_PCT = 20.0
 DEFAULT_REFEREE_PCT = 15.0     # to the friend who bought
@@ -82,13 +82,16 @@ def price_claim(receipt: Receipt, session: Session) -> bool:
     pct = campaign.visit_pct if receipt.claim_kind == "visit" else campaign.rate
     receipt.amount = share_of(total, pct)
     merchant = session.get(Merchant, campaign.merchant_id) if campaign.merchant_id else None
-    receipt.platform_fee = fee_on(merchant, receipt.amount)
+    # Re-pricing a claim already approved this month mustn't count it twice.
+    receipt.platform_fee = fee_for(merchant, receipt.amount, session,
+                                   exclude_receipt_id=receipt.id)
     return True
 
 
 # ── The monthly cap ──────────────────────────────────────────────────────────
 
-def month_rewards(merchant_id: int, session: Session, now: Optional[datetime] = None) -> float:
+def month_rewards(merchant_id: int, session: Session, now: Optional[datetime] = None,
+                  exclude_receipt_id: Optional[int] = None) -> float:
     """£ of rewards (cashback + referral bonuses) this brand has paid out since
     the 1st. Fees don't count towards the cap — it's about what members get."""
     start = month_start(now)
@@ -101,7 +104,8 @@ def month_rewards(merchant_id: int, session: Session, now: Optional[datetime] = 
                 Receipt.status.in_(APPROVED_STATUSES))).all():
             # When it was approved; rows from before decision_at existed fall
             # back to the upload.
-            if _naive_utc(r.decision_at or r.uploaded_at) >= start:
+            if (r.id != exclude_receipt_id
+                    and _naive_utc(r.decision_at or r.uploaded_at) >= start):
                 cashback += r.amount
     bonuses = sum(w.amount for w in session.exec(select(ReferralReward).where(
         ReferralReward.merchant_id == merchant_id,
@@ -142,8 +146,16 @@ def monthly_cap(merchant: Merchant) -> Optional[float]:
     return tier["cap"] if tier else None
 
 
-def cap_reached(merchant: Optional[Merchant], session: Session) -> bool:
-    if merchant is None:
-        return False
+def fee_for(merchant: Optional[Merchant], amount: float, session: Session,
+            already: float = 0.0, exclude_receipt_id: Optional[int] = None) -> float:
+    """Cirqle's fee on a reward paid now. Within this month's cap it's the
+    plan's rate; any part above it is charged at the Pay as you go rate.
+    `already` is rewards being paid alongside this one but not yet stored."""
+    if merchant is None or not fee_rate(merchant):
+        return fee_on(merchant, amount)
     cap = monthly_cap(merchant)
-    return cap is not None and month_rewards(merchant.id, session) >= cap
+    if cap is None:
+        return fee_on(merchant, amount)
+    used = month_rewards(merchant.id, session, exclude_receipt_id=exclude_receipt_id) + already
+    within = max(0.0, min(amount, cap - used))
+    return round(within * fee_rate(merchant) + (amount - within) * PAYG_FEE_RATE, 2)

@@ -910,8 +910,6 @@ class CampaignOut(BaseModel):
     referralsEnabled: bool = False   # does this deal pay a referral bonus on top of cashback?
     referralPctReferrer: float = 5.0    # % of the friend's purchase to the referrer
     referralPctReferee: float = 15.0    # % of the friend's purchase to the friend
-    # The brand has hit its monthly rewards cap: no new receipts until the 1st.
-    paused: bool = False
 
 
 class PostCampaignsOut(BaseModel):
@@ -1669,7 +1667,9 @@ class SubscriptionOut(BaseModel):
     fee: float = 0
     cap: Optional[float] = None                 # £ of rewards per month; None = no cap
     capUsed: float = 0                          # £ of rewards paid so far this month
-    paused: bool = False                        # cap reached: deals closed till the 1st
+    overCap: bool = False                       # past the cap: rewards carry overFeeRate till the 1st
+    overFeeRate: float = 0                      # fee above the cap (Pay as you go's)
+    overListFeeRate: Optional[float] = None     # its crossed-out launch-offer rate
     feeRate: float = 0                          # fee on rewards; 0 while founding
     renewsAt: Optional[datetime] = None
     canTopUp: bool = False                      # false without an active plan

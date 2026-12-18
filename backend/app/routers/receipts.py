@@ -26,7 +26,7 @@ from ..db import get_session
 from ..handles import normalize_handle
 from ..models import (AdminBulkVerifyIn, AdminBulkVerifyOut, AdminCheckBucket,
                       AdminCheckCalibration, AdminReceiptOut, AdminReferralOut,
-                      AdminVerificationReceiptOut, Campaign, Mention, Merchant,
+                      AdminVerificationReceiptOut, Campaign, Mention,
                       Receipt, ReceiptOut, ReceiptTotalIn, ReferralReward, User)
 from ..ratelimit import rate_limit
 from ..receipt_verification import (AUTO_APPROVAL_ENABLED,
@@ -166,15 +166,6 @@ def create_receipt(
                 status_code=422,
                 detail=("This deal doesn't accept repeat visits yet - share a "
                         "post to claim it."))
-
-    # The brand has paid out its plan's monthly rewards cap: its deals take no
-    # new receipts until the 1st. Checked before anything is stored.
-    if campaign is not None and campaign.merchant_id and rewards.cap_reached(
-            session.get(Merchant, campaign.merchant_id), session):
-        raise HTTPException(
-            status_code=422,
-            detail=f"{campaign.brand or 'This brand'} has reached its cashback limit "
-                   f"for this month. Their deals reopen on the 1st.")
 
     # Does the post actually tag the brand whose deal this claims? Tagging
     # @cirqle.co.uk is what got the post scraped; it says nothing about which

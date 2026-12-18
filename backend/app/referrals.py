@@ -37,7 +37,7 @@ from .cashback import (APPROVED_STATUSES, _naive_utc, effective_status,
                        parse_post_ts)
 from .models import (Campaign, Mention, Merchant, Receipt, ReferralReward,
                      User)
-from .rewards import fee_on, readable_total, share_of, wallet_balance
+from .rewards import fee_for, readable_total, share_of, wallet_balance
 
 # Rewards that have cost the merchant money. A cancelled one has not.
 _SPENT_STATUSES = ("available", "paid")
@@ -180,10 +180,12 @@ def _amounts(receipt: Receipt, campaign: Campaign, session: Session) -> list:
     share of the FRIEND's receipt total at this deal's own percentages."""
     total = readable_total(receipt) or 0.0
     merchant = session.get(Merchant, campaign.merchant_id) if campaign.merchant_id else None
-    out = []
+    out, already = [], 0.0
     for pct in (campaign.referral_pct_referrer, campaign.referral_pct_referee):
         amount = share_of(total, pct)
-        out.append((amount, fee_on(merchant, amount)))
+        # The pair are paid together, so the second counts the first.
+        out.append((amount, fee_for(merchant, amount, session, already=already)))
+        already += amount
     return out
 
 
