@@ -46,34 +46,27 @@
     .chosen.on { display: block; }
     .chosen .when { font-size: 1.02rem; font-weight: 700; line-height: 1.4; margin-top: 6px; }
     .chosen .how { font-size: .86rem; color: var(--ink-soft); margin-top: 2px; }
-    /* Founding offer: the For Brands hero badge (for-brands.html .fb-found-tag).
-       Numbers come from assets/community.js like the rest of the site. */
+    /* Founding offer: the For Brands hero badge (for-brands.html .fb-found-tag),
+       gold like every founding mention. Numbers come from assets/community.js. */
     .offer { margin-top: auto; padding-top: 26px; }
     .fb-found-tag {
-      position: relative; overflow: hidden; isolation: isolate;
       display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 12px 18px 12px 12px; border-radius: 18px;
-      background: linear-gradient(135deg, #0F172A 0%, #16233A 100%); color: #fff;
-      box-shadow: 0 14px 34px rgba(15,23,42,.22), 0 0 0 1px rgba(56,182,255,.25) inset;
-    }
-    .fb-found-tag::before {   /* Cirqle rings, faint, behind the right edge */
-      content: ""; position: absolute; z-index: -1; right: -60px; top: 50%; width: 150px; height: 150px; margin-top: -75px; border-radius: 50%;
-      background: repeating-radial-gradient(circle, transparent 0 14px, rgba(56,182,255,.16) 14px 15.5px);
-      -webkit-mask-image: radial-gradient(circle, #000 30%, transparent 70%);
-              mask-image: radial-gradient(circle, #000 30%, transparent 70%);
+      border: 2px solid #A67C00; background: linear-gradient(135deg, #FDF1C4 0%, #F3D27A 22%, #FFF4D2 42%, #E2B53E 62%, #F8E39C 80%, #D9A82E 100%); color: #5C4300;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.7), inset 0 -1px 0 rgba(120,85,0,.25);
     }
     .ft-ico { width: 44px; height: 44px; flex: none; border-radius: 13px; display: grid; place-items: center;
-      background: linear-gradient(135deg, #66D4FF, var(--neon) 55%, #0090E8); }
-    .ft-ico .ico { width: 22px; height: 22px; background: var(--ink); }
+      background: linear-gradient(180deg, #C9971C, #8A6300); }
+    .ft-ico .ico { width: 22px; height: 22px; background: #fff; }
     .ft-text { display: flex; flex-direction: column; gap: 3px; text-align: left; }
-    .ft-kicker { font-size: .68rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--neon); }
+    .ft-kicker { font-size: .68rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #8A6300; }
     .ft-main { font-size: 1.12rem; font-weight: 800; letter-spacing: -.01em; line-height: 1.15; }
     /* Sidebar is narrow: spots + bar go on their own row under the title */
     .ft-side { flex-basis: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 11px 2px 0; border-top: 1px solid rgba(255,255,255,.14); }
-    .ft-spots { font-size: .76rem; color: #CBD5E1; white-space: nowrap; }
-    .ft-spots b { color: #fff; font-variant-numeric: tabular-nums; }
-    .ft-bar { width: 84px; height: 5px; border-radius: 99px; background: rgba(255,255,255,.14); overflow: hidden; }
-    .ft-bar i { display: block; height: 100%; min-width: 6px; border-radius: 99px; background: var(--neon); }
+      padding: 11px 2px 0; border-top: 1px solid rgba(120,85,0,.3); }
+    .ft-spots { font-size: .76rem; color: #7A5A0E; white-space: nowrap; }
+    .ft-spots b { color: #4F3A00; font-variant-numeric: tabular-nums; }
+    .ft-bar { width: 84px; height: 5px; border-radius: 99px; background: rgba(120,85,0,.18); overflow: hidden; }
+    .ft-bar i { display: block; height: 100%; min-width: 6px; border-radius: 99px; background: linear-gradient(180deg, #C9971C, #8A6300); }
 
     /* ── Right: the steps ── */
     .main { padding: 30px 32px 32px; min-width: 0; display: flex; flex-direction: column; }
@@ -174,7 +167,7 @@
       .offer { padding-top: 18px; }
       .fb-found-tag { display: inline-flex; flex-wrap: nowrap; max-width: 100%; }
       .ft-side { flex-basis: auto; flex-direction: column; align-items: flex-end; gap: 6px; margin-left: 10px;
-        padding: 0 0 0 16px; border-top: 0; border-left: 1px solid rgba(255,255,255,.14); }
+        padding: 0 0 0 16px; border-top: 0; border-left: 1px solid rgba(120,85,0,.3); }
       .main { padding: 24px; }
     }
     @media (max-width: 640px) {

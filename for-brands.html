@@ -302,33 +302,28 @@
        FOUNDING_TAKEN, FOUNDING_SPOTS); the markup holds the same values as a
        no-JS fallback. */
     .fb-hero-tags { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
-    /* Founding-offer badge under the "For brands" eyebrow: jumps to #founding. */
+    /* Founding-offer badge under the "For brands" eyebrow: jumps to #founding.
+       Founding = gold everywhere: the metallic gold of the Scale plan tile
+       (and the portal's merchant.html .plan-summary.founding). */
     .fb-found-tag {
-      position: relative; overflow: hidden; isolation: isolate;
       display: inline-flex; align-items: center; gap: 14px; padding: 12px 18px 12px 12px; border-radius: 18px;
-      background: linear-gradient(135deg, #0F172A 0%, #16233A 100%); color: #fff; text-decoration: none;
-      box-shadow: 0 14px 34px rgba(15,23,42,.22), 0 0 0 1px rgba(56,182,255,.25) inset;
-      transition: translate .2s var(--snap), box-shadow .2s var(--snap);
+      border: 2px solid #A67C00; background: linear-gradient(135deg, #FDF1C4 0%, #F3D27A 22%, #FFF4D2 42%, #E2B53E 62%, #F8E39C 80%, #D9A82E 100%); color: #5C4300; text-decoration: none;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.7), inset 0 -1px 0 rgba(120,85,0,.25);
+      transition: translate .2s var(--snap);
     }
-    .fb-found-tag::before {   /* Cirqle rings, faint, behind the right edge */
-      content: ""; position: absolute; z-index: -1; right: -60px; top: 50%; width: 150px; height: 150px; margin-top: -75px; border-radius: 50%;
-      background: repeating-radial-gradient(circle, transparent 0 14px, rgba(56,182,255,.16) 14px 15.5px);
-      -webkit-mask-image: radial-gradient(circle, #000 30%, transparent 70%);
-              mask-image: radial-gradient(circle, #000 30%, transparent 70%);
-    }
-    .fb-found-tag:hover { translate: 0 -2px; box-shadow: 0 18px 40px rgba(15,23,42,.28), 0 0 0 1px rgba(56,182,255,.5) inset; }
+    .fb-found-tag:hover { translate: 0 -2px; }
     .ft-ico { width: 44px; height: 44px; flex: none; border-radius: 13px; display: grid; place-items: center;
-      background: linear-gradient(135deg, #66D4FF, var(--neon) 55%, #0090E8); box-shadow: none; }
-    .ft-ico .ico { width: 22px; height: 22px; background: var(--ink); }
+      background: linear-gradient(180deg, #C9971C, #8A6300); box-shadow: none; }
+    .ft-ico .ico { width: 22px; height: 22px; background: #fff; }
     .ft-text { display: flex; flex-direction: column; gap: 3px; text-align: left; }
-    .ft-kicker { font-size: .68rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--neon); }
+    .ft-kicker { font-size: .68rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #8A6300; }
     .ft-main { font-size: 1.12rem; font-weight: 800; letter-spacing: -.01em; line-height: 1.15; }
-    .ft-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; margin-left: 10px; padding-left: 16px; border-left: 1px solid rgba(255,255,255,.14); }
-    .ft-spots { font-size: .76rem; color: #CBD5E1; white-space: nowrap; }
-    .ft-spots b { color: #fff; font-variant-numeric: tabular-nums; }
-    .ft-bar { width: 84px; height: 5px; border-radius: 99px; background: rgba(255,255,255,.14); overflow: hidden; }
-    .ft-bar i { display: block; height: 100%; min-width: 6px; border-radius: 99px; background: var(--neon); }
-    .ft-go { font-size: 1.1rem; font-weight: 700; color: var(--neon); transition: translate .2s var(--snap); }
+    .ft-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; margin-left: 10px; padding-left: 16px; border-left: 1px solid rgba(120,85,0,.3); }
+    .ft-spots { font-size: .76rem; color: #7A5A0E; white-space: nowrap; }
+    .ft-spots b { color: #4F3A00; font-variant-numeric: tabular-nums; }
+    .ft-bar { width: 84px; height: 5px; border-radius: 99px; background: rgba(120,85,0,.18); overflow: hidden; }
+    .ft-bar i { display: block; height: 100%; min-width: 6px; border-radius: 99px; background: linear-gradient(180deg, #C9971C, #8A6300); }
+    .ft-go { font-size: 1.1rem; font-weight: 700; color: #8A6300; transition: translate .2s var(--snap); }
     .fb-found-tag:hover .ft-go { translate: 3px 0; }
     @media (max-width: 420px) { .ft-side { display: none; } }
     @media (prefers-reduced-motion: reduce) { .fb-found-tag, .fb-found-tag:hover, .ft-go { transition: none; translate: none; } }
@@ -337,34 +332,29 @@
     .fb-found-panel {
       position: relative; overflow: hidden; isolation: isolate;
       display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: clamp(28px, 5vw, 64px); align-items: center;
-      padding: clamp(28px, 4.5vw, 56px); border-radius: 28px; background: var(--ink); color: #CBD5E1;
-      box-shadow: 0 30px 70px rgba(15,23,42,.22);
+      padding: clamp(28px, 4.5vw, 56px); border-radius: 28px; border: 2px solid #A67C00;
+      background: linear-gradient(135deg, #FDF1C4 0%, #F3D27A 22%, #FFF4D2 42%, #E2B53E 62%, #F8E39C 80%, #D9A82E 100%); color: #4F3A00;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.7), inset 0 -1px 0 rgba(120,85,0,.25);
     }
-    .fb-found-panel::before {   /* neon bloom + Cirqle rings, top left */
-      content: ""; position: absolute; z-index: -1; top: -180px; left: -140px; width: 460px; height: 460px; border-radius: 50%;
-      background: repeating-radial-gradient(circle, transparent 0 34px, rgba(56,182,255,.10) 34px 36px),
-                  radial-gradient(circle, rgba(56,182,255,.28), transparent 65%);
-      -webkit-mask-image: radial-gradient(circle, #000 30%, transparent 70%);
-              mask-image: radial-gradient(circle, #000 30%, transparent 70%);
-    }
-    .fb-found-kicker { font-size: .74rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--neon); }
-    .fb-found-panel h2 { margin: 12px 0 0; color: #fff; font-family: var(--font-display); font-weight: 800;
+    .fb-found-kicker { font-size: .74rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #8A6300; }
+    .fb-found-panel h2 { margin: 12px 0 0; color: #5C4300; font-family: var(--font-display); font-weight: 800;
       font-size: clamp(2rem, 4.2vw, 3.2rem); line-height: 1.05; letter-spacing: -.03em; }
-    .fb-found-panel h2 em { font-style: normal; color: var(--neon); }
+    .fb-found-panel h2 em { font-style: normal; color: #8A6300; }
     .fb-found-panel p { margin: 16px 0 0; max-width: 34em; font-size: 1.02rem; line-height: 1.65; }
     .fb-found-meter { margin-top: 26px; max-width: 420px; }
     .fb-found-count { display: flex; justify-content: space-between; align-items: baseline; font-size: .9rem; margin-bottom: 9px; }
-    .fb-found-count b { color: #fff; font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; }
-    .fb-found-bar { height: 10px; border-radius: 99px; background: rgba(255,255,255,.12); overflow: hidden; }
-    .fb-found-bar i { display: block; height: 100%; min-width: 10px; border-radius: 99px; background: linear-gradient(90deg, var(--neon), #7DD3FC); box-shadow: none; }
+    .fb-found-count b { color: #5C4300; font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .fb-found-bar { height: 10px; border-radius: 99px; background: rgba(120,85,0,.18); overflow: hidden; }
+    .fb-found-bar i { display: block; height: 100%; min-width: 10px; border-radius: 99px; background: linear-gradient(180deg, #C9971C, #8A6300); box-shadow: none; }
     .fb-found-panel .btn { margin-top: 28px; }
 
     /* Membership plans. Prices mirror TIERS in backend/app/payments.py. */
     .fb-plans-found { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 22px; padding: 12px 18px; border-radius: 14px;
-      background: var(--ink); color: #CBD5E1; font-size: .92rem; }
-    .fb-plans-found b { color: #fff; }
-    .fb-plans-found em { font-style: normal; color: var(--neon); font-weight: 800; }
-    .fb-plans-found a { margin-left: auto; color: var(--neon); font-weight: 800; text-decoration: none; }
+      border: 2px solid #A67C00; background: linear-gradient(135deg, #FDF1C4 0%, #F3D27A 22%, #FFF4D2 42%, #E2B53E 62%, #F8E39C 80%, #D9A82E 100%); color: #4F3A00; font-size: .92rem;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.7), inset 0 -1px 0 rgba(120,85,0,.25); }
+    .fb-plans-found b { color: #5C4300; }
+    .fb-plans-found em { font-style: normal; color: #8A6300; font-weight: 800; }
+    .fb-plans-found a { margin-left: auto; color: #5C4300; font-weight: 800; text-decoration: none; }
     .fb-plans { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(14px, 2vw, 20px); margin-top: 16px; }
     .fb-plan { padding: 24px 22px; display: flex; flex-direction: column; }
     .fb-plan-name { font-family: var(--font-display); font-weight: 800; font-size: 1.1rem; letter-spacing: -.02em; }
@@ -412,12 +402,6 @@
       box-shadow: 0 24px 60px rgba(0,0,0,.30);
     }
     .community-card[hidden] { display: none; }
-    .cc-rings {
-      position: absolute; z-index: -1; top: -90px; right: -90px; width: 220px; height: 220px; border-radius: 50%;
-      background: repeating-radial-gradient(circle, transparent 0 22px, rgba(56,182,255,.16) 22px 24px);
-      -webkit-mask-image: radial-gradient(circle, #000 35%, transparent 72%);
-              mask-image: radial-gradient(circle, #000 35%, transparent 72%);
-    }
     .cc-eyebrow { padding: 6px 12px; border-radius: 99px; background: #fff; border: 1px solid rgba(0,114,214,.18);
       font-size: .7rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--blue); }
     .cc-num {
@@ -820,7 +804,6 @@
         <a href="contact" class="btn btn-lg btn-lime">Become a founding partner →</a>
       </div>
       <div class="community-card" data-community>
-        <span class="cc-rings" aria-hidden="true"></span>
         <span class="cc-eyebrow">Your new audience</span>
         <span class="cc-lead">Get access to</span>
         <b class="cc-num" data-community-num>87</b>
