@@ -37,7 +37,7 @@
     .intro .logo { margin-bottom: 30px; }
     .kicker { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1.6px; color: var(--blue-deep); }
     .intro h1 { font-family: var(--font-display); font-weight: 800; font-size: 1.85rem; line-height: 1.12;
-      letter-spacing: -.025em; margin: 8px 0 12px; }
+      letter-spacing: -.025em; margin: 0 0 12px; }
     .lead { font-size: .92rem; color: var(--ink-soft); line-height: 1.6; }
     .facts { list-style: none; margin: 22px 0 0; display: grid; gap: 11px; }
     .facts li { display: flex; align-items: center; gap: 10px; font-size: .88rem; font-weight: 600; }
@@ -46,8 +46,34 @@
     .chosen.on { display: block; }
     .chosen .when { font-size: 1.02rem; font-weight: 700; line-height: 1.4; margin-top: 6px; }
     .chosen .how { font-size: .86rem; color: var(--ink-soft); margin-top: 2px; }
-    .offer { margin-top: auto; padding-top: 26px; font-size: .8rem; line-height: 1.55; color: var(--ink-soft); }
-    .offer strong { color: #8A6A12; }
+    /* Founding offer: the For Brands hero badge (for-brands.html .fb-found-tag).
+       Numbers come from assets/community.js like the rest of the site. */
+    .offer { margin-top: auto; padding-top: 26px; }
+    .fb-found-tag {
+      position: relative; overflow: hidden; isolation: isolate;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 12px 18px 12px 12px; border-radius: 18px;
+      background: linear-gradient(135deg, #0F172A 0%, #16233A 100%); color: #fff;
+      box-shadow: 0 14px 34px rgba(15,23,42,.22), 0 0 0 1px rgba(56,182,255,.25) inset;
+    }
+    .fb-found-tag::before {   /* Cirqle rings, faint, behind the right edge */
+      content: ""; position: absolute; z-index: -1; right: -60px; top: 50%; width: 150px; height: 150px; margin-top: -75px; border-radius: 50%;
+      background: repeating-radial-gradient(circle, transparent 0 14px, rgba(56,182,255,.16) 14px 15.5px);
+      -webkit-mask-image: radial-gradient(circle, #000 30%, transparent 70%);
+              mask-image: radial-gradient(circle, #000 30%, transparent 70%);
+    }
+    .ft-ico { width: 44px; height: 44px; flex: none; border-radius: 13px; display: grid; place-items: center;
+      background: linear-gradient(135deg, #66D4FF, var(--neon) 55%, #0090E8); }
+    .ft-ico .ico { width: 22px; height: 22px; background: var(--ink); }
+    .ft-text { display: flex; flex-direction: column; gap: 3px; text-align: left; }
+    .ft-kicker { font-size: .68rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--neon); }
+    .ft-main { font-size: 1.12rem; font-weight: 800; letter-spacing: -.01em; line-height: 1.15; }
+    /* Sidebar is narrow: spots + bar go on their own row under the title */
+    .ft-side { flex-basis: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 11px 2px 0; border-top: 1px solid rgba(255,255,255,.14); }
+    .ft-spots { font-size: .76rem; color: #CBD5E1; white-space: nowrap; }
+    .ft-spots b { color: #fff; font-variant-numeric: tabular-nums; }
+    .ft-bar { width: 84px; height: 5px; border-radius: 99px; background: rgba(255,255,255,.14); overflow: hidden; }
+    .ft-bar i { display: block; height: 100%; min-width: 6px; border-radius: 99px; background: var(--neon); }
 
     /* ── Right: the steps ── */
     .main { padding: 30px 32px 32px; min-width: 0; display: flex; flex-direction: column; }
@@ -143,13 +169,19 @@
       .intro .logo { margin-bottom: 20px; }
       .intro h1 { font-size: 1.6rem; }
       .facts { grid-template-columns: repeat(3, auto); justify-content: start; gap: 8px 18px; margin-top: 16px; }
-      .chosen, .offer { display: none !important; }
+      .chosen { display: none !important; }
+      /* Full width again: same layout as the For Brands hero */
+      .offer { padding-top: 18px; }
+      .fb-found-tag { display: inline-flex; flex-wrap: nowrap; max-width: 100%; }
+      .ft-side { flex-basis: auto; flex-direction: column; align-items: flex-end; gap: 6px; margin-left: 10px;
+        padding: 0 0 0 16px; border-top: 0; border-left: 1px solid rgba(255,255,255,.14); }
       .main { padding: 24px; }
     }
     @media (max-width: 640px) {
       .book { padding: calc(16px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom)); justify-content: flex-start; }
       .intro { padding: 22px 18px 18px; }
       .facts { grid-template-columns: 1fr; }
+      .ft-side { display: none; }
       .main { padding: 20px 18px 22px; }
       .picker { grid-template-columns: 1fr; gap: 22px; }
       .slots { max-height: none; overflow: visible; }
@@ -167,7 +199,6 @@
     <div class="card book-card fade-up d1">
       <aside class="intro">
         <span class="logo">cirqle <span class="logo-tag">for brands</span></span>
-        <div class="kicker">Book a chat</div>
         <h1>Let's find a time</h1>
         <p class="lead">Pick a slot and we'll pop in to see you, or jump on a quick video call. Whichever is easier.</p>
         <ul class="facts">
@@ -180,7 +211,16 @@
           <div class="when" id="chosenWhen"></div>
           <div class="how" id="chosenHow"></div>
         </div>
-        <p class="offer"><strong>Founding offer:</strong> our first 50 brands get our top plan free for their first 12 months.</p>
+        <div class="offer">
+          <div class="fb-found-tag">
+            <span class="ft-ico" aria-hidden="true"><i class="ico ico-tag"></i></span>
+            <span class="ft-text"><span class="ft-kicker">Founding offer</span><span class="ft-main">First 12 months free</span></span>
+            <span class="ft-side">
+              <span class="ft-spots"><b data-founding-taken>3</b> of <b data-founding-spots>50</b> spots taken</span>
+              <span class="ft-bar" role="progressbar" aria-label="Founding spots taken" aria-valuemin="0" aria-valuemax="50" aria-valuenow="3" data-founding-bar><i style="width:6%"></i></span>
+            </span>
+          </div>
+        </div>
       </aside>
 
       <section class="main">
@@ -447,6 +487,7 @@
     $('dows').innerHTML = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => `<div class="dow">${d}</div>`).join('');
     load();
   </script>
+  <script src="assets/community.js?v=13"></script>
   <script src="assets/pageview.js?v=1"></script>
 </body>
 </html>
