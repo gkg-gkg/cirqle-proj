@@ -179,8 +179,8 @@ class Campaign(SQLModel, table=True):
     # What THIS deal's referral bonus pays each side. Referral
     # bonuses are now a % of the referred friend's receipt total, on their FIRST
     # purchase with the brand. The FRIEND (referee) gets the bigger share and
-    # the REFERRER the smaller one — 15% and 5% by default. Don't swap them.
-    referral_pct_referrer: float = 5.0
+    # the REFERRER the smaller one — 15% and 10% by default. Don't swap them.
+    referral_pct_referrer: float = 10.0
     referral_pct_referee: float = 15.0
     bg: str = "var(--paper-deep)"
     tags: str = "[]"           # JSON-encoded list[str]
@@ -544,7 +544,7 @@ class ReferralReward(SQLModel, table=True):
     """One side's bonus for a referral (Phase 8).
 
     A genuine referral pays twice: a share of the referred friend's purchase to
-    the referrer (5% by default) and to the friend (15%). Both are created together once the REFERRED claim has cleared and
+    the referrer (10% by default) and to the friend (15%). Both are created together once the REFERRED claim has cleared and
     every check in app/referrals.py has passed, and both come out of the
     merchant's cashback wallet.
 
@@ -637,7 +637,7 @@ class CampaignSubmission(SQLModel, table=True):
     rate: float = 20             # cashback %
     earn: str = ""               # e.g. "£10.00"
     # Referral bonus %s of the friend's first purchase; 0 on both = no referrals.
-    referral_pct_referrer: float = 5.0
+    referral_pct_referrer: float = 10.0
     referral_pct_referee: float = 15.0
     spend_desc: str = ""         # e.g. "on a £50 spend"
     expiry: str = ""
@@ -908,7 +908,7 @@ class CampaignOut(BaseModel):
     budgetTotal: Optional[float] = None
     budgetRemaining: Optional[float] = None
     referralsEnabled: bool = False   # does this deal pay a referral bonus on top of cashback?
-    referralPctReferrer: float = 5.0    # % of the friend's purchase to the referrer
+    referralPctReferrer: float = 10.0    # % of the friend's purchase to the referrer
     referralPctReferee: float = 15.0    # % of the friend's purchase to the friend
 
 
@@ -1020,7 +1020,7 @@ class ReferralItemOut(BaseModel):
     so a bonus that hasn't arrived can say what it's waiting for."""
     receiptId: int
     brand: str
-    role: str            # referrer (earns 5%) | referee (earns 15%), by default
+    role: str            # referrer (earns 10%) | referee (earns 15%), by default
     handle: str          # the other member's Instagram handle
     amount: float
     status: str          # earned | waiting | cancelled
@@ -1250,7 +1250,7 @@ class DealStat(BaseModel):
     claims: int
     cashback: float
     referralsEnabled: bool = False   # does this deal pay referral bonuses?
-    referralPctReferrer: float = 5.0    # % of the friend's purchase to the referrer
+    referralPctReferrer: float = 10.0    # % of the friend's purchase to the referrer
     referralPctReferee: float = 15.0    # % of the friend's purchase to the friend
     referralsPaid: float = 0         # £ of bonuses it has paid out
     revenue: float = 0               # £ shoppers spent on this deal (read off receipts)
@@ -1265,11 +1265,11 @@ class DealReferralsIn(BaseModel):
     referred friend's first purchase.
 
     The percentages are ignored when enabled is False, and range-checked by the
-    endpoint when it's True. The friend (referee) gets 15% and the referrer 5%
+    endpoint when it's True. The friend (referee) gets 15% and the referrer 10%
     by default.
     """
     enabled: bool
-    referrerPct: float = 5.0
+    referrerPct: float = 10.0
     refereePct: float = 15.0
 
 
@@ -1531,7 +1531,7 @@ class CampaignSubmissionIn(BaseModel):
     expiry: str = ""
     brandUrl: str = ""
     terms: str = ""
-    referralPctReferrer: float = 5.0    # 0 on both = no referral bonuses
+    referralPctReferrer: float = 10.0    # 0 on both = no referral bonuses
     referralPctReferee: float = 15.0
 
 
@@ -1549,7 +1549,7 @@ class CampaignSubmissionOut(BaseModel):
     location: str
     brandUrl: str
     terms: str
-    referralPctReferrer: float = 5.0
+    referralPctReferrer: float = 10.0
     referralPctReferee: float = 15.0
     status: str
     rejectionReason: str

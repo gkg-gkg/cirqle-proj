@@ -6,7 +6,7 @@ Since 2026-12 every reward is a percentage of what the member actually spent:
   • referral bonus  = the FRIEND's receipt total × a share,
                       on the friend's first purchase with the brand:
                         friend (referee)  15%   ← the bigger share
-                        referrer           5%
+                        referrer          10%
 
 On top of each reward the merchant pays Cirqle's fee
 (payments.PLATFORM_FEE_RATE, 12.5%; 25% on Pay as you go), taken from the same
@@ -28,7 +28,7 @@ from .payments import PAYG_FEE_RATE, PLATFORM_FEE_RATE, TIERS, month_start, tier
 
 DEFAULT_CASHBACK_PCT = 20.0
 DEFAULT_REFEREE_PCT = 15.0     # to the friend who bought
-DEFAULT_REFERRER_PCT = 5.0     # to the member who referred them
+DEFAULT_REFERRER_PCT = 10.0    # to the member who referred them
 
 
 def founding_active(merchant: Optional[Merchant], now: Optional[datetime] = None) -> bool:

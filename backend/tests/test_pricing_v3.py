@@ -286,7 +286,7 @@ def test_the_plans(client):
     assert [p["feeRate"] for p in plans.values()] == [0.25, 0.125, 0.125, 0.125]
 
 
-def test_a_new_deal_defaults_to_20_percent_and_15_5_referrals(client, session):
+def test_a_new_deal_defaults_to_20_percent_and_15_10_referrals(client, session):
     m = _merchant(session)
     m.website, m.categories, m.reference_status = "https://shop.example", '["Food"]', "ready"
     session.add(m)
@@ -296,14 +296,14 @@ def test_a_new_deal_defaults_to_20_percent_and_15_5_referrals(client, session):
     assert res.status_code == 201, res.text
     body = res.json()
     assert (body["rate"], body["referralPctReferee"], body["referralPctReferrer"]) == \
-        (20, 15, 5)
+        (20, 15, 10)
 
     client.post(f"/merchant/campaigns/{body['id']}/approve", headers=ADMIN)
     sub = session.get(CampaignSubmission, body["id"])
     session.refresh(sub)
     deal = session.get(Campaign, sub.campaign_id)
     assert deal.rate == 20
-    assert (deal.referral_pct_referee, deal.referral_pct_referrer) == (15, 5)
+    assert (deal.referral_pct_referee, deal.referral_pct_referrer) == (15, 10)
     assert deal.referrals_enabled is True
 
 

@@ -386,7 +386,7 @@ def set_deal_referrals(campaign_id: int, data: DealReferralsIn,
                        session: Session = Depends(get_session)):
     """Turn referral bonuses on or off for one of this merchant's deals, and —
     when turning them on — set what each side is worth, as a % of the referred
-    friend's first purchase (friend 15%, referrer 5% by default).
+    friend's first purchase (friend 15%, referrer 10% by default).
 
     Off by default, so funding the cashback wallet never silently enrols a deal
     the brand didn't choose. Switching it off stops future bonuses and leaves

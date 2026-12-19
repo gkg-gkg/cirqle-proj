@@ -139,10 +139,10 @@ def test_the_whole_referral_journey(client, session, brand):
 
     # ── 5. Alice looks at her dashboard — the bonuses are banked ─────────────
     stats = client.get("/account/stats", headers=auth(alice)).json()
-    # Both shares are of BOB's £50: the friend gets 15%, the referrer 5%.
-    assert stats["referralEarnings"] == 2.5
+    # Both shares are of BOB's £50: the friend gets 15%, the referrer 10%.
+    assert stats["referralEarnings"] == 5.0
     assert stats["referralCount"] == 1
-    assert stats["wallet"] == 12.5                 # £10 cashback + £2.50 bonus
+    assert stats["wallet"] == 15.0                 # £10 cashback + £5 bonus
 
     bob_stats = client.get("/account/stats", headers=auth(bob)).json()
     assert bob_stats["referralEarnings"] == 7.5
@@ -152,19 +152,19 @@ def test_the_whole_referral_journey(client, session, brand):
     a = client.get("/account/referrals", headers=auth(alice)).json()[0]
     b = client.get("/account/referrals", headers=auth(bob)).json()[0]
     assert (a["role"], a["handle"], a["amount"], a["status"]) == \
-           ("referrer", "bob", 2.5, "earned")
+           ("referrer", "bob", 5.0, "earned")
     assert (b["role"], b["handle"], b["amount"], b["status"]) == \
            ("referee", "alice", 7.5, "earned")
 
-    # ── 7. The brand has been charged £10 of bonuses + Cirqle's fee, from the
+    # ── 7. The brand has been charged £12.50 of bonuses + Cirqle's fee, from the
     #       same cashback wallet as the cashback itself ─────────────────────
     billing = client.get("/merchant/billing",
                          headers={"Authorization": f"Bearer {create_merchant_token(merchant)}"}).json()
-    assert billing["referralPaid"] == 10.0
+    assert billing["referralPaid"] == 12.5
     assert billing["totalToppedUp"] == 515.0
     # £515 - £22.50 (both receipts' £10 cashback, approved, £1.25 fee each:
-    # owed from the moment of approval) - £11.25 (bonuses + 31p + 94p fees).
-    assert billing["balance"] == 481.25
+    # owed from the moment of approval) - £14.06 (bonuses + 62p + 94p fees).
+    assert billing["balance"] == 478.44
 
     # ── 8. The admin can see both sides ──────────────────────────────────────
     rows = {r["kind"]: r for r in client.get("/receipts/admin/referrals",
@@ -202,7 +202,7 @@ def test_withdrawing_marks_the_bonus_paid(client, session, brand, monkeypatch):
     res = client.post("/account/withdraw", headers=auth(alice))
 
     assert res.status_code == 200
-    assert sent["amount"] == 12.5            # £10 cashback + the £2.50 bonus
+    assert sent["amount"] == 15.0            # £10 cashback + the £5 bonus
     reward = session.exec(select(ReferralReward).where(
         ReferralReward.user_id == alice.id)).first()
     session.refresh(reward)
@@ -211,7 +211,7 @@ def test_withdrawing_marks_the_bonus_paid(client, session, brand, monkeypatch):
     # And it can't be withdrawn a second time.
     after = res.json()
     assert after["wallet"] == 0.0
-    assert after["paidOut"] == 12.5
+    assert after["paidOut"] == 15.0
 
 
 def test_an_admin_cancel_undoes_both_sides_and_refunds_the_brand(
@@ -238,7 +238,7 @@ def test_an_admin_cancel_undoes_both_sides_and_refunds_the_brand(
     billing = client.get("/merchant/billing",
                          headers={"Authorization": f"Bearer {create_merchant_token(merchant)}"}).json()
     assert billing["referralPaid"] == 0.0
-    assert billing["balance"] == 492.5             # the £11.25 of bonuses is back
+    assert billing["balance"] == 492.5             # the £14.06 of bonuses is back
 
 
 def test_rejecting_the_buyers_claim_takes_both_bonuses_back(client, session, brand):

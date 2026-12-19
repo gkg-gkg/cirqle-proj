@@ -5,7 +5,7 @@ A genuine referral pays both sides:
     A posts about a deal and their own claim is approved.
     B buys through A's post and uploads a receipt naming @A.
     B's claim is approved and clears its 3-day hold.
-      -> B (the friend) gets 15% of B's receipt total and A (the referrer) 5%,
+      -> B (the friend) gets 15% of B's receipt total and A (the referrer) 10%,
          by default, both from the merchant's cashback wallet along with
          Cirqle's fee on each (see app/rewards.py).
 
