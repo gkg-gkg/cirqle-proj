@@ -31,211 +31,220 @@
   <link rel="stylesheet" href="assets/cirqle.css?v=23" />
   <link rel="stylesheet" href="assets/video.css?v=1" />
   <style>
-    /* ── HERO ── */
-    .hero {
-      position: relative; z-index: 1;
-      /* Wide enough that "Shop. Share." still holds one line at the
-         larger size — the markup's <br> is what sets the two-line shape. */
-      max-width: 980px; margin: 0 auto;
-      /* The band bottom-aligns its contents, so this bottom padding is the only
-         thing holding the copy off the band's own foot — a fixed distance
-         from the band's bottom edge, not from the page. Padding-top plays no
-         part in that (flex-end anchors .hero's box to the band's foot, so top
-         padding only pads space inside the box, above the copy), which is why
-         weight moves between the two instead of just changing one: adding to
-         the bottom alone grows .hero's total height, and whenever that height
-         is what .hero-band's min-height is actually binding against (see
-         below), a taller .hero grows the band — and the wall — right along
-         with it, not just the gap under the copy. Trading it off the top
-         keeps .hero's total height fixed, so only the copy moves.
-         Successive -10px then -20px trims to the bottom (each asked for on
-         its own, after the wall was fixed to exactly one screen) move the
-         copy down — and only ever help the one-screen guarantee rather than
-         risking it, since less bottom padding means a shorter .hero, further
-         from .hero-band's floor rather than closer to it. The scrim's bright
-         pool has to travel with the copy or near-black type drifts off it
-         onto darker photography, so the radial below is re-centred whenever
-         this number moves, and the contrast re-measured. */
-      padding: calc(clamp(36px, calc(10vw - 36px), 94px) + 16px) clamp(20px, 4vw, 44px) calc(clamp(186px, 16.5vw, 252px) + 8vh - 60px);
-      text-align: center;
+    /* ── HERO: receipt to balance ──
+       Copy on white on the left. On the right, three restaurant photos, an
+       example receipt that prints down from under the nav, and the Cirqle
+       balance it pays into. Everything in the hero is sized in --u, one pixel
+       of a 1440 × 832 design (390 wide below 1100px), so the scene scales as
+       one piece and nothing drifts out of place. On a laptop --u is also held
+       to the screen's height, so the whole scene sits above the fold. */
+    .hx { container-type: inline-size; position: relative; overflow: hidden; background: var(--paper); }
+    .hx-in {
+      --u: max(.62px, min(calc(100cqw / 1440), calc((100vh - 70px) / 832), 1.06px));
+      position: relative; width: calc(1440 * var(--u)); height: calc(832 * var(--u)); margin: 0 auto;
     }
-    .hero > div { position: relative; z-index: 3; }
-    /* ── Hero photo wall ──
-       The band is the full-width element, so the wall needs no 100vw trick —
-       which would otherwise overflow by the scrollbar's width. Sits under a
-       scrim strong enough to keep near-black type readable over any frame. */
-    .hero-band {
-      position: relative; overflow: hidden;
-      /* Exactly one screen, so the wall is what's there at load and the very
-         first scroll clears it straight into the next section — no leftover
-         sliver of photography still hanging around after. That only holds if
-         .hero's own height fits under it; see the padding split above, tuned
-         to leave room at the widest case rather than sit exactly on the line. */
-      min-height: 100vh;
-      display: flex; flex-direction: column; justify-content: flex-end;
-      /* Secondary copy sits over photography here, not flat white. The default
-         --ink-soft (#64748B) measures 3.98:1 against the scrimmed wall, which
-         fails AA, so the token is darkened for this band only. Since the copy
-         moved down onto the livelier part of the wall, #455668 was itself
-         bottoming out at 4.27:1 on the darkest frames — hence one step further.
-         2026-09-26: the wall was made more vibrant (saturation, less white and
-         blue over the outer photos) and #3B4A58 then sat under AA at 1280px,
-         so one more step. Re-measure if the scrim changes. */
-      --ink-soft: #2F3D4A;
+    @supports (height: 100svh) {
+      .hx-in { --u: max(.62px, min(calc(100cqw / 1440), calc((100svh - 70px) / 832), 1.06px)); }
     }
-    .hero-wall, .hero-scrim { position: absolute; inset: 0; pointer-events: none; }
-    .hero-wall { z-index: 0; }
-    /* The number of tracks and the number of .hw-col children have to agree at
-       every width. A surplus column wraps onto a second implicit grid row, which
-       halves every image's height and leaves the last cell of the row empty —
-       so each breakpoint below hides the columns its track count can't hold. */
-    .hw-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; height: 100%; padding: 0 8px; }
-    .hw-col { display: flex; flex-direction: column; gap: 12px; }
-    /* Tilted and drifting, like the phone strip. The grid is scaled up so the
-       rotated corners and the ±24px drift never show the band's edge. The drift
-       uses the separate `translate` property so it stacks on the per-column
-       offsets below instead of replacing them. */
-    .hw-grid { transform: rotate(-6deg) scale(1.25); transform-origin: 50% 50%; }
-    .hw-col { animation: hwDriftD 18s ease-in-out infinite alternate; }
-    .hw-col:nth-child(even) { animation-direction: alternate-reverse; }
-    @keyframes hwDriftD { from { translate: 0 24px; } to { translate: 0 -24px; } }
-    /* Desktop only: a touch more colour in the photos (phones keep the base). */
-    @media (min-width: 601px) { .hw-col img { filter: saturate(1.8) contrast(1.1); } }
-    .hw-col:nth-child(2n) { transform: translateY(-7%); }
-    .hw-col:nth-child(3n) { transform: translateY(4%); }
-    /* object-position nudged above center: shifts which part of each source
-       photo shows through the fixed-height crop, pushing the wall's imagery
-       up slightly without changing the band's height or the wall's length. */
-    .hw-col img { width: 100%; flex: 1 1 0; min-height: 0; object-fit: cover; object-position: 50% 35%; border-radius: 12px; display: block; filter: saturate(1.6) contrast(1.07); }
-    .hero-scrim {
-      z-index: 1;
-      /* A real vignette: a bright pool behind the copy falling off to a dark
-         edge. The photos keep their colour — the vignette and the scrim are
-         what hold them back, rather than draining them. */
-      background:
-        /* Topmost layer, and the reason it is first: the vignette below ends on
-           rgba(18,28,42,.16), so it darkens the foot of the band and the linear
-           fade underneath can never reach the page colour. Without this the join
-           to the section below steps by ~29 levels — a visible seam. */
-        linear-gradient(180deg, rgba(255,255,255,0) 94%, rgba(255,255,255,.92) 99%, #FFFFFF 100%),
-        radial-gradient(105% 64% at 40% 53%, rgba(255,255,255,.90) 0%, rgba(255,255,255,.78) 40%, rgba(255,255,255,.22) 68%, rgba(18,28,42,.12) 100%),
-        linear-gradient(180deg, rgba(18,28,42,.10) 0%, rgba(255,255,255,.10) 45%, rgba(255,255,255,.16) 88%, rgba(255,255,255,.86) 98%, #FFFFFF 100%),
-        /* The phone band's neon bloom brought over the photography. Last in the
-           stack, so it sits directly on the wall and the white vignette above it
-           still clears the copy — tint the photos, not the words. Desktop only:
-           the ≤900px rule replaces this whole background, and phones have no
-           scrim at all. */
-        radial-gradient(132% 58% at 50% 0%, rgba(56,182,255,.16) 0%, rgba(56,182,255,.06) 46%, rgba(56,182,255,0) 78%),
-        linear-gradient(180deg, rgba(56,182,255,.08) 0%, rgba(56,182,255,.05) 42%, rgba(56,182,255,.02) 72%, rgba(56,182,255,0) 92%);
+    .hx-copy {
+      position: absolute; z-index: 2; left: calc(120 * var(--u)); top: 50%; translate: 0 -50%; width: calc(480 * var(--u));
+      display: flex; flex-direction: column; gap: calc(26 * var(--u));
     }
-    @media (max-width: 900px) {
-      .hw-grid { grid-template-columns: repeat(4, 1fr); }
-      .hw-col:nth-child(n+5) { display: none; }
-      /* The bright pool over the copy is unchanged — it is what keeps the
-         near-black headline readable over photography. Only the bottom fade
-         moves: in a taller band the old 88% stop whited out a big block of
-         wall, so it starts later and lighter and the photos hold on further. */
-      .hero-scrim { background:
-        linear-gradient(180deg, rgba(255,255,255,0) 94%, rgba(255,255,255,.92) 99%, #FFFFFF 100%),
-        radial-gradient(130% 66% at 50% 56%, rgba(255,255,255,.93) 0%, rgba(255,255,255,.84) 56%, rgba(18,28,42,.16) 100%),
-        linear-gradient(180deg, rgba(18,28,42,.08) 0%, rgba(255,255,255,.26) 45%, rgba(255,255,255,.30) 88%, rgba(255,255,255,.86) 98%, #FFFFFF 100%); }
-    }
-    .hero-h {
-      font-family: var(--font-display); font-weight: 700;
-      font-size: clamp(3.5rem, 8.2vw, 6.6rem); line-height: 1.02;
-      letter-spacing: -0.035em; margin: 22px 0 26px;
-    }
-    /* 26px under the headline and 26px under the sub: the three blocks in front
-       of the wall are set to one interval so the run down to the buttons reads
-       as evenly spaced rather than tightening at the end. */
-    .hero-sub { font-size: clamp(1.02rem, 1.7vw, 1.18rem); color: var(--ink-soft); max-width: 700px; margin: 0 auto 26px; line-height: 1.7; }
+    .hx-h { font-family: var(--font-display); font-weight: 700; font-size: calc(86 * var(--u)); line-height: 1.02; letter-spacing: -0.035em; margin: 0; }
+    .hx-sub { font-size: max(15px, calc(18.9 * var(--u))); line-height: 1.7; color: #475569; margin: 0; }
+    .hx .hero-actions { justify-content: flex-start; }
     /* "real cash" used to be underlined (.squiggle) two words before an actual
        underlined link — same blue, same underline, so the eye couldn't tell
-       which one was clickable. Script and italic both still read as
-       handwriting to some degree, which is the opposite of what's needed
-       here — upright serif, bold, and a touch larger reads as deliberate
-       emphasis without any of that: a heavier, bigger word set apart by
-       weight and size alone, nothing connecting its letterforms the way
-       cursive or italic both do. */
+       which one was clickable. Upright serif, bold and a touch larger sets it
+       apart by weight and size alone. */
     .cash-script { font-family: 'Playfair Display', Georgia, serif; font-weight: 800; font-size: 1.15em; color: var(--blue); }
     /* --blue is the only blue that passes as text (4.80:1); --neon would not. */
     .hero-jump { color: var(--blue); font-weight: 600; text-decoration: none; border-bottom: 1.5px solid rgba(0,114,214,.38); transition: border-color .18s var(--snap); }
     .hero-jump:hover { border-bottom-color: var(--blue); }
-    /* "N people in the Cirqle community": the hand-updated sign-up count in
-       assets/community.js. Sits right of the copy above 900px, under the
-       buttons below it. */
-    .community-card {
-      position: relative; overflow: hidden; isolation: isolate;
-      display: flex; flex-direction: column; align-items: center;
-      width: fit-content; max-width: 100%; margin: 30px auto 0; padding: 26px 36px 28px;
-      border-radius: 28px; text-decoration: none; color: var(--ink); text-align: center;
-      /* white face, gradient rim: two backgrounds, the rim one clipped to the border */
-      border: 2px solid transparent;
-      background:
-        linear-gradient(180deg, #FFFFFF 0%, var(--blue-tint) 100%) padding-box,
-        linear-gradient(135deg, var(--neon) 0%, rgba(56,182,255,.15) 45%, var(--blue) 100%) border-box;
-      box-shadow: 0 4px 12px rgba(15,23,42,.06);
-      transition: translate .2s var(--snap), box-shadow .2s var(--snap);
+
+    /* "N people in the Cirqle community", as one row under the buttons. The
+       number is the hand-set count in assets/community.js, which unhides this
+       and rolls the digits. */
+    .hx-cm {
+      align-self: flex-start; display: inline-flex; align-items: center; gap: calc(16 * var(--u));
+      padding: calc(12 * var(--u)) calc(12 * var(--u)) calc(12 * var(--u)) calc(20 * var(--u));
+      border-radius: calc(18 * var(--u)); border: 1.5px solid transparent; text-decoration: none; color: var(--ink);
+      background: linear-gradient(180deg, #FFFFFF 0%, var(--blue-tint) 100%) padding-box,
+                  linear-gradient(135deg, var(--neon) 0%, rgba(56,182,255,.15) 45%, var(--blue) 100%) border-box;
     }
-    .community-card[hidden] { display: none; }
-    .community-card:hover { border-color: #C9D2DE; }
-    /* The Cirqle motif: faint concentric rings breaking out of the top corner. */
-    .cc-eyebrow {
-      display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px;
-      background: #fff; border: 1px solid rgba(0,114,214,.18);
-      font-size: .72rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--blue);
+    .hx-cm[hidden] { display: none; }
+    .hx-cm-num {
+      flex: none; white-space: nowrap;
+      font-family: var(--font-display); font-size: calc(48 * var(--u)); font-weight: 800; line-height: 1; letter-spacing: -0.05em; font-variant-numeric: tabular-nums;
+      background: linear-gradient(160deg, var(--ink) 25%, var(--blue) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: .06em;
     }
-    .cc-eyebrow svg { width: 14px; height: 14px; }
-    .cc-num {
-      margin-top: 14px;
-      font-family: var(--font-display); font-weight: 800; font-size: 4.6rem; line-height: 1;
-      letter-spacing: -0.05em; font-variant-numeric: tabular-nums;
-      background: linear-gradient(160deg, var(--ink) 25%, var(--blue) 100%);
-      -webkit-background-clip: text; background-clip: text; color: transparent;
-      padding: 0 .04em .06em; /* room so the clipped gradient doesn't shave the glyph edges */
+    .hx-cm-txt { display: flex; flex-direction: column; gap: 2px; text-align: left; min-width: 0; }
+    .hx-cm-eb { font-size: max(10px, calc(10.5 * var(--u))); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--blue); }
+    .hx-cm-label { font-size: max(12.5px, calc(14.5 * var(--u))); font-weight: 600; line-height: 1.3; }
+    .hx-cm-cta { display: inline-flex; align-items: center; gap: 6px; margin-left: calc(6 * var(--u)); padding: 9px 15px; border-radius: 999px; background: var(--ink); color: #fff; font-size: .82rem; font-weight: 600; white-space: nowrap; transition: background .2s var(--snap); }
+    .hx-cm-cta svg { width: 14px; height: 14px; transition: translate .2s var(--snap); }
+    .hx-cm:hover .hx-cm-cta { background: var(--blue-deep); }
+    .hx-cm:hover .hx-cm-cta svg { translate: 3px 0; }
+
+    /* The scene: an illustration, hidden from screen readers */
+    .hx-scene { position: absolute; inset: 0; }
+    .hx-ph { position: absolute; z-index: 0; margin: 0; border-radius: calc(20 * var(--u)); overflow: hidden; background: #E9EEF3; }
+    .hx-ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .hx-p1 { left: calc(900 * var(--u)); top: calc(24 * var(--u)); width: calc(516 * var(--u)); height: calc(420 * var(--u)); }
+    .hx-p2 { left: calc(900 * var(--u)); top: calc(460 * var(--u)); width: calc(250 * var(--u)); height: calc(348 * var(--u)); }
+    .hx-p3 { left: calc(1166 * var(--u)); top: calc(460 * var(--u)); width: calc(250 * var(--u)); height: calc(348 * var(--u)); }
+
+    /* The receipt hangs from the bottom edge of the nav, as if it were printing
+       out of it. Its shadow is a blurred layer inside the moving element, so the
+       print is one composited slide — no shadow repainted every frame. */
+    .hx-till { position: absolute; z-index: 2; left: calc(690 * var(--u)); top: 0; width: calc(250 * var(--u)); }
+    .hx-till::before {
+      content: ""; position: absolute; z-index: 3; top: 0; left: calc(-12 * var(--u)); right: calc(-12 * var(--u)); height: calc(10 * var(--u));
+      background: linear-gradient(180deg, rgba(15,23,42,.16), rgba(15,23,42,0));
     }
-    .cc-label { margin-top: 4px; font-weight: 600; font-size: 1.08rem; line-height: 1.35; color: var(--ink); }
-    .cc-rule { width: 48px; height: 3px; margin: 18px 0; border-radius: 3px; background: linear-gradient(90deg, var(--neon), var(--blue)); }
-    .cc-cta {
-      display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; border-radius: 999px;
-      background: var(--ink); color: #fff; font-weight: 600; font-size: .92rem; white-space: nowrap;
-      transition: background .2s var(--snap);
+    .hx-rc { position: relative; isolation: isolate; }
+    .hx-rc::before {
+      content: ""; position: absolute; z-index: -1; left: calc(6 * var(--u)); right: calc(6 * var(--u)); top: calc(10 * var(--u)); bottom: calc(-8 * var(--u));
+      background: rgba(15,23,42,.20); filter: blur(calc(14 * var(--u))); border-radius: calc(6 * var(--u));
     }
-    .cc-cta svg { width: 16px; height: 16px; transition: translate .2s var(--snap); }
-    .community-card:hover .cc-cta { background: var(--blue-deep); }
-    .community-card:hover .cc-cta svg { translate: 3px 0; }
-    @media (min-width: 901px) {
-      /* Two columns only once a real count has loaded; until then (or if the
-         API is down) the hero stays centred exactly as before. */
-      .hero:has(.community-card:not([hidden])) {
-        max-width: 1200px;
-        /* Centred in the visible screen rather than sat at the band's foot.
-         The sticky nav (~70px) sits above the band, so the bottom padding
-         carries 70px more than the top to centre the copy in what's visible. */
-        padding-top: 40px; padding-bottom: 110px;
+    .hx-paper {
+      position: relative; background: #FFFFFF;
+      padding: calc(24 * var(--u)) calc(20 * var(--u)) calc(62 * var(--u));
+      font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: calc(12.2 * var(--u)); line-height: 1.65; color: #1E293B;
+      -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(14 * var(--u)) 100%;
+              mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(14 * var(--u)) 100%;
+    }
+    .hx-p-head { text-align: center; }
+    .hx-p-brand { font-weight: 800; letter-spacing: .16em; font-size: calc(14.5 * var(--u)); }
+    .hx-p-kind { font-size: calc(10.5 * var(--u)); letter-spacing: .2em; color: #475569; }
+    .hx-p-meta { color: #64748B; font-size: calc(10.5 * var(--u)); margin-top: calc(2 * var(--u)); }
+    .hx-p-rule { border-top: calc(1.4 * var(--u)) dashed #CBD5E1; margin: calc(9 * var(--u)) 0; }
+    .hx-p-row { display: flex; justify-content: space-between; gap: calc(10 * var(--u)); white-space: nowrap; }
+    .hx-p-total { font-weight: 800; font-size: calc(14 * var(--u)); }
+    .hx-p-logo { font-family: var(--font-display); font-weight: 700; font-size: calc(19 * var(--u)); letter-spacing: -0.03em; color: var(--blue); text-align: center; line-height: 1.2; margin-bottom: calc(4 * var(--u)); }
+    .hx-p-ok { color: var(--blue); font-weight: 700; }
+    .hx-p-cash { color: var(--blue); font-weight: 800; font-size: calc(14.5 * var(--u)); margin-top: calc(2 * var(--u)); }
+    .hx-stamp {
+      position: absolute; right: calc(46 * var(--u)); bottom: calc(20 * var(--u)); rotate: -7deg;
+      border: calc(2.2 * var(--u)) solid var(--blue); color: var(--blue); border-radius: calc(6 * var(--u));
+      font: 800 calc(13 * var(--u)) / 1 var(--font-display); letter-spacing: .2em; padding: calc(7 * var(--u)) calc(8 * var(--u)) calc(6 * var(--u)) calc(11 * var(--u));
+      opacity: .86;
+    }
+
+    /* The Cirqle balance, laid out like a banking app */
+    .hx-acct {
+      position: absolute; z-index: 3; left: calc(656 * var(--u)); top: calc(512 * var(--u)); width: calc(344 * var(--u));
+      background: #fff; border: 1px solid #E3E8EF; border-radius: calc(18 * var(--u));
+      padding: calc(18 * var(--u)) calc(18 * var(--u)) calc(16 * var(--u));
+      box-shadow: 0 calc(24 * var(--u)) calc(48 * var(--u)) calc(-20 * var(--u)) rgba(15,23,42,.30), 0 calc(2 * var(--u)) calc(6 * var(--u)) rgba(15,23,42,.06);
+    }
+    .hx-a-top { display: flex; justify-content: space-between; align-items: baseline; }
+    .hx-a-logo { font-weight: 700; font-size: calc(17 * var(--u)); letter-spacing: -0.03em; color: var(--neon); }
+    .hx-a-lab { font-size: calc(12 * var(--u)); font-weight: 600; color: #64748B; }
+    .hx-num { display: block; width: fit-content; margin-top: calc(10 * var(--u)); font-size: calc(38 * var(--u)); font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+    .hx-txn { display: grid; grid-template-columns: calc(36 * var(--u)) minmax(0, 1fr) auto; gap: calc(10 * var(--u)); align-items: center; margin-top: calc(12 * var(--u)); padding-top: calc(12 * var(--u)); border-top: 1px solid #EEF1F5; }
+    .hx-ico { width: calc(36 * var(--u)); height: calc(36 * var(--u)); border-radius: calc(10 * var(--u)); background: #3C4630; color: #F1E9D6; display: grid; place-items: center; font: 700 calc(11 * var(--u)) / 1 Georgia, 'Times New Roman', serif; letter-spacing: .02em; }
+    .hx-tiles { width: calc(36 * var(--u)); height: calc(36 * var(--u)); display: grid; grid-template-columns: 1fr 1fr; gap: calc(2 * var(--u)); }
+    .hx-tiles i { border-radius: calc(5 * var(--u)); display: grid; place-items: center; font-style: normal; font-size: calc(9 * var(--u)); font-weight: 700; }
+    .hx-tiles i:nth-child(1) { background: #E4ECF7; color: #1F3A60; }
+    .hx-tiles i:nth-child(2) { background: #F4E6DC; color: #6B3A1F; }
+    .hx-tiles i:nth-child(3) { background: #E3EFE6; color: #24533A; }
+    .hx-tiles i:nth-child(4) { background: #F1E4F0; color: #5B2A57; }
+    .hx-who { display: flex; flex-direction: column; min-width: 0; }
+    .hx-who b { font-size: calc(13.5 * var(--u)); font-weight: 600; }
+    .hx-who small { font-size: calc(11.5 * var(--u)); color: #64748B; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hx-amt { font-size: calc(13.5 * var(--u)); font-weight: 700; color: var(--blue-deep); font-variant-numeric: tabular-nums; }
+    .hx-btn { display: block; margin-top: calc(14 * var(--u)); text-align: center; padding: calc(11 * var(--u)) 0; border-radius: calc(12 * var(--u)); background: var(--ink); color: #fff; font-size: calc(13.5 * var(--u)); font-weight: 600; }
+
+    /* The cashback, on its way from the receipt to the balance */
+    .hx-chip {
+      position: absolute; z-index: 5; left: 0; top: 0; opacity: 0; pointer-events: none; white-space: nowrap;
+      padding: calc(6 * var(--u)) calc(11 * var(--u)); border-radius: 999px; background: var(--ink); color: #fff;
+      font-weight: 700; font-size: calc(13.5 * var(--u)); font-variant-numeric: tabular-nums;
+      box-shadow: 0 calc(8 * var(--u)) calc(16 * var(--u)) rgba(15,23,42,.25);
+    }
+
+    /* The sequence, in seconds from page load (the script under the hero adds
+       .play, then .fly once the receipt is down and the pill can be aimed):
+       receipt prints .5-3.1 · stamp 3.25 · £20.80 travels 3.7-4.65 ·
+       cashback line + balance to £20.80 4.6-5.35 · friends line 5.6 ·
+       one friend at a time, +£2.08 each, 5.75 / 6.15 / 6.55 / 6.95 · withdraw 7.45 */
+    .hx.play .hx-rc { will-change: transform; animation: hxPrint 2.6s cubic-bezier(.45, .05, .25, 1) .5s both; }
+    .hx.play .hx-stamp { animation: hxStamp .45s cubic-bezier(.2,.7,.3,1) 3.25s both; }
+    .hx.fly .hx-chip { animation: hxFly .95s both; }
+    .hx.play .hx-cb { animation: hxLand .45s cubic-bezier(.2,.7,.3,1) 4.6s both; }
+    .hx.play .hx-ref { animation: hxLand .45s cubic-bezier(.2,.7,.3,1) 5.6s both; }
+    .hx.play .hx-tiles i { animation: hxPop .35s cubic-bezier(.2,.7,.3,1) both; }
+    .hx.play .hx-tiles i:nth-child(1) { animation-delay: 5.75s; }
+    .hx.play .hx-tiles i:nth-child(2) { animation-delay: 6.15s; }
+    .hx.play .hx-tiles i:nth-child(3) { animation-delay: 6.55s; }
+    .hx.play .hx-tiles i:nth-child(4) { animation-delay: 6.95s; }
+    .hx.play .hx-btn { animation: hxArm .35s ease 7.45s both; }
+    @keyframes hxPrint { from { transform: translate3d(0, -100%, 0); } to { transform: translate3d(0, 0, 0); } }
+    @keyframes hxStamp { from { opacity: 0; scale: 1.8; } }
+    @keyframes hxFly {
+      0% { opacity: 0; scale: .5; translate: calc(var(--x0) - 50%) calc(var(--y0) - 50%); animation-timing-function: cubic-bezier(.2,.7,.3,1); }
+      20% { opacity: 1; scale: 1; translate: calc(var(--x0) - 50%) calc(var(--y0) - 50% - 16 * var(--u)); animation-timing-function: cubic-bezier(.5,0,.25,1); }
+      88% { opacity: 1; scale: 1; translate: calc(var(--x1) - 50%) calc(var(--y1) - 50%); }
+      100% { opacity: 0; scale: .85; translate: calc(var(--x1) - 50%) calc(var(--y1) - 50%); }
+    }
+    @keyframes hxLand { from { opacity: 0; translate: 0 calc(-8 * var(--u)); } }
+    @keyframes hxPop { from { opacity: 0; scale: .4; } }
+    @keyframes hxArm { from { background: #E6EAF0; color: #94A3B8; } }
+
+    /* ── Below 1100px: one column, the scene above the headline ──
+       The scene keeps its own proportions (a 390-wide design, scaled), so the
+       receipt, the stamp and the balance always land in the same places. The
+       receipt's foot is pinned 14 units above the balance card, so the card can
+       never cover the stamp. */
+    @container (max-width: 1099px) {
+      .hx-in {
+        --u: min(calc(100cqw / 390), 1.5px);
+        width: calc(390 * var(--u)); height: auto; padding: calc(8 * var(--u)) calc(16 * var(--u)) calc(44 * var(--u));
+        display: flex; flex-direction: column; align-items: center; text-align: center;
       }
-      .hero-band:has(.community-card:not([hidden])) { justify-content: center; }
-      .hero > div:has(> .community-card:not([hidden])) {
-        display: grid; grid-template-columns: minmax(0, 1fr) auto;
-        align-items: center; gap: clamp(32px, 5vw, 72px); text-align: left;
-      }
-      /* Smaller cap than the centred hero, so "Shop. Share." holds one line
-         beside the card. */
-      .hero:has(.community-card:not([hidden])) .hero-h { font-size: clamp(3.4rem, 6vw, 5.8rem); }
-      .hero:has(.community-card:not([hidden])) .hero-sub { margin-left: 0; margin-right: 0; }
-      .hero:has(.community-card:not([hidden])) .hero-actions { justify-content: flex-start; }
-      .community-card { margin: 0; min-width: 290px; padding: 32px 40px 34px; }
-      .cc-num { font-size: clamp(4.8rem, 6.6vw, 6.4rem); }
+      .hx-scene { order: -1; position: relative; inset: auto; width: 100%; height: calc(400 * var(--u)); margin-bottom: calc(22 * var(--u)); text-align: left; }
+      .hx-copy { position: static; translate: none; width: 100%; align-items: center; gap: calc(16 * var(--u)); }
+      .hx-h { font-size: calc(54 * var(--u)); }
+      .hx-sub { font-size: max(14.5px, calc(15.2 * var(--u))); line-height: 1.6; }
+      .hx .hero-actions { justify-content: center; }
+      .hx-cm { align-self: center; }
+      .hx-cm-num { font-size: calc(38 * var(--u)); }
+      .hx-ph { border-radius: calc(16 * var(--u)); }
+      .hx-p1 { left: calc(134 * var(--u)); top: calc(10 * var(--u)); width: calc(224 * var(--u)); height: calc(182 * var(--u)); }
+      .hx-p2 { left: calc(134 * var(--u)); top: calc(200 * var(--u)); width: calc(108 * var(--u)); height: calc(196 * var(--u)); }
+      .hx-p3 { left: calc(250 * var(--u)); top: calc(200 * var(--u)); width: calc(108 * var(--u)); height: calc(196 * var(--u)); }
+      /* foot of the receipt at 200 of the 400-unit scene; the card starts at 214 */
+      .hx-till { left: calc(4 * var(--u)); top: auto; bottom: calc(200 * var(--u)); width: calc(170 * var(--u)); }
+      .hx-till::before { display: none; }
+      .hx-paper { font-size: calc(8.6 * var(--u)); padding: calc(16 * var(--u)) calc(12 * var(--u)) calc(44 * var(--u)); }
+      .hx-p-brand { font-size: calc(10.5 * var(--u)); }
+      .hx-p-kind, .hx-p-meta { font-size: calc(7.5 * var(--u)); }
+      .hx-p-total { font-size: calc(10 * var(--u)); }
+      .hx-p-cash { font-size: calc(10.5 * var(--u)); }
+      .hx-p-logo { font-size: calc(14 * var(--u)); }
+      .hx-stamp { font-size: calc(9.5 * var(--u)); right: calc(28 * var(--u)); bottom: calc(14 * var(--u)); }
+      .hx-acct { left: 0; top: calc(214 * var(--u)); width: calc(208 * var(--u)); padding: calc(11 * var(--u)) calc(12 * var(--u)) calc(10 * var(--u)); border-radius: calc(14 * var(--u)); }
+      .hx-a-logo { font-size: calc(13 * var(--u)); }
+      .hx-a-lab { font-size: calc(9.5 * var(--u)); }
+      .hx-num { font-size: calc(24 * var(--u)); margin-top: calc(5 * var(--u)); }
+      .hx-txn { grid-template-columns: calc(24 * var(--u)) minmax(0, 1fr) auto; gap: calc(7 * var(--u)); margin-top: calc(7 * var(--u)); padding-top: calc(7 * var(--u)); }
+      .hx-ico, .hx-tiles { width: calc(24 * var(--u)); height: calc(24 * var(--u)); }
+      .hx-ico { border-radius: calc(7 * var(--u)); font-size: calc(7.5 * var(--u)); }
+      .hx-tiles { gap: calc(1.5 * var(--u)); }
+      .hx-tiles i { border-radius: calc(3 * var(--u)); font-size: calc(6 * var(--u)); }
+      .hx-who b { font-size: calc(10 * var(--u)); }
+      .hx-who small { display: none; }
+      .hx-amt { font-size: calc(10 * var(--u)); }
+      .hx-btn { margin-top: calc(8 * var(--u)); padding: calc(7 * var(--u)) 0; border-radius: calc(9 * var(--u)); font-size: calc(10 * var(--u)); }
+      .hx-chip { font-size: calc(10 * var(--u)); padding: calc(4 * var(--u)) calc(8 * var(--u)); }
     }
-    @media (max-width: 600px) {
-      .community-card { margin-top: 24px; padding: 22px 30px 24px; }
-      .cc-num { font-size: 3.8rem; margin-top: 12px; }
-      .cc-label { font-size: 1rem; }
-      .cc-rule { margin: 14px 0 0; }
-      .cc-cta { display: none; }
+    @container (max-width: 600px) {
+      .hx-cm-cta { display: none; }
     }
     @media (prefers-reduced-motion: reduce) {
-      .community-card, .community-card:hover, .cc-cta svg { transition: none; translate: none; }
+      .hx *, .hx *::before { animation: none !important; }
+      .hx-cm-cta, .hx-cm-cta svg { transition: none; }
     }
     .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; justify-content: center; }
     .hero-actions .btn-lg { font-size: .94rem; padding: 12px 24px; }
@@ -671,7 +680,6 @@
          scroll at the speed it reads at now that each loop is shorter. */
       .pwall.run .pw-col.k1 { animation-duration: 28s; }
       .pwall.run .pw-col.k2 { animation-duration: 34s; }
-      .hero { padding-top: clamp(48px, 8vw, 80px); padding-bottom: clamp(92px, 12vw, 140px); }
       .steps { grid-template-columns: 1fr; gap: 30px; }
       .features-grid { grid-template-columns: 1fr; }
       /* One column, and the note moves below the sliders and the category
@@ -729,29 +737,6 @@
       .rv-who { font-size: .72rem; }
       .rv-where { font-size: .64rem; }
       .rv-amt { font-size: .76rem; }
-      /* "Shop. Share." has to hold one line for the markup's <br> to give the
-         two-line shape, and at 390px the old 15vw was already within 10px of
-         wrapping — there was no room to grow the type without also giving it
-         room to sit in. Hence the narrower side padding: 12px a side buys 16px
-         of line, which is what pays for the step up. Measured across the range,
-         line one against the room it has: 290/296 at 320px, 353/366 at 390,
-         390/406 at 430. The margin is thinnest on a 320px screen, which is what
-         keeps this at 15.6vw rather than the 16.2 it would otherwise take. */
-      .hero-h { font-size: clamp(3rem, 15.6vw, 5rem); margin-top: 10px; margin-bottom: 30px; }
-      /* Same single interval as the desktop rule, one step wider: 30px under the
-         headline and 30px under the sub. */
-      .hero-sub { font-size: 1rem; margin-bottom: 30px; }
-      /* Copy rides near the top of the band on a phone, not the foot of it, so
-         the wall reads as something the page opens onto rather than a slab the
-         text is buried in. The band bottom-aligns by default — that is what the
-         flex-start below is undoing, and it is why the top padding is what sets
-         the copy's position: it is the "shift it down" control, and the bottom
-         padding is the strip of wall left under the buttons. */
-      /* padding-bottom is the strip of band under the buttons, and so it is
-         also the gap between them and the closing rule — see .band's padding
-         below, which sets the other half. 112px put the rule 105px under the
-         buttons and only 22px over the next heading. */
-      .hero { padding-top: 52px; padding-bottom: 70px; padding-left: 12px; padding-right: 12px; }
       /* Stacked, full width: Browse deals on top, Sign up under it. The
          closing CTA gets the same treatment — side by side, "Find out more →"
          was squeezed to half a slab and clipped. flex:none undoes .btn-row's
@@ -759,18 +744,6 @@
       .hero-actions, #cta .btn-row { flex-direction: column; align-items: stretch; width: 100%; max-width: 360px; margin: 0 auto; }
       .hero-actions .btn-lg, #cta .btn-row .btn-lg,
       .hero-actions .btn-xl, #cta .btn-row .btn-xl { flex: none; width: 100%; font-size: .95rem; padding: 14px 20px; }
-      /* ── Phones get a gradient band, not the photo wall ──
-         The wall and the scrim go together: the scrim existed only to hold
-         photography back, and there is none here. Neon carries fills and glows
-         in this system and never text, which is exactly what this is — a bloom
-         off the top edge washing down through --blue-tint to the white the page
-         carries on in, so the band ends on a join rather than an edge.
-         The copy now sits on a known background instead of whatever frame
-         happened to land behind it, which is what lets the band drop the extra
-         ink darkening it needed over photography and go back to its own
-         --ink-soft. Sampled off the composited band: headline 10.66:1, sub
-         7.47:1, buttons 17.50:1, against 3.45 / 4.60 / 11.41 over the frames. */
-      .hero-wall, .hero-scrim { display: none; }
       /* This was 16px, cut down from 60 back when the hero's tail was a
          near-white gradient and the two stacked into one 196px block of empty
          white before the next heading. The tail is no longer invisible: the
@@ -785,82 +758,11 @@
          rule 586, heading 608. Total space 127px, so the rule wants to sit at
          544.5, which is 63-64px each side. */
       .band { padding-top: 58px; }
-      /* --blue is 4.80:1 on white, which is the whole of its margin — any tint
-         behind it drops it under AA, and on this gradient it measures 3.93:1.
-         --blue-deep is the palette's next step and clears 5.45:1 in the same
-         place. Scoped to the band so the rest of the site keeps the one blue
-         that is allowed to be text on white. Over the photo wall this link was
-         1.7:1 and no scrim could reach it — the gradient is what makes it
-         fixable with a colour. */
-      /* --blue-deep measures 5.16:1 on this panel. It briefly needed stepping
-         to an off-palette #00457F when the tint was two shades deeper (4.80:1
-         there, only 1.07x the floor); lightening the panel gave that back, so
-         the band is on the palette's own blue again. Deepen the tint past
-         roughly #C6E2F5 and this is the first thing that breaks. */
-      .hero-band .hero-jump, .hero-band .cash-script { color: var(--blue-deep); }
-      .hero-band .hero-jump { border-bottom-color: rgba(0,92,176,.45); }
-      .hero-band .squiggle::after { background: var(--blue-deep); }
-      .hero-band {
-        /* A viewport minimum ran the band on for half a screen after the
-           buttons, so there is none: it is the copy plus the strip of gradient
-           under it, set by .hero's bottom padding above. */
-        min-height: 0;
-        justify-content: flex-start;
-        /* The same treatment as the review wall below (.band-soft), which is
-           a calm tinted panel rather than anything shaped: a soft vertical
-           tint that is deepest through the middle and eases off at both ends,
-           closed with a hairline blue rule.
-
-           This band went through blooms, a scatter and a field of circles
-           first. All three were more interesting than the page wanted at the
-           very top of it — the hero's job is to put the headline and the two
-           buttons in front of you, and a busy ground competed with them. The
-           tint is a few steps deeper than .band-soft because this is the hero
-           and it has to register as blue, not merely off-white — but only a
-           few: past roughly #C6E2F5 the --blue-deep link drops under 1.1x its
-           contrast floor and needs an off-palette colour to survive.
-
-           The tail to --paper is what hands the band over to the white section
-           under it, so the hairline reads as the panel's own edge rather than
-           as a seam between two different colours. */
-        background: linear-gradient(180deg, #EAF4FB 0%, #D3E9F7 38%, #D3E9F7 62%, #E5F1FB 88%, var(--paper) 100%);
-        border-bottom: 1px solid rgba(56,182,255,.16);
-      }
       /* box-shadow cannot be composited, so this repainted the button on the
          main thread every frame for as long as the page was open — competing
          with the carousel for the same budget. */
       .hero-actions .btn-lime { animation: none; }
     }
-    /* ── Phones: the photo wall comes back, as a strip across the top ──
-       2026-09-28, Garv's pick. Three tilted columns drift slowly and fade into
-       white, and the copy sits on plain white below them — so the text keeps
-       the contrast the gradient band gave it (the reason the wall was hidden
-       here before), and the page still opens on photography. Overrides the
-       gradient band above; later in the file, same specificity. */
-    @media (max-width: 600px) {
-      .hero-band { background: var(--paper); border-bottom: 0; }
-      .hero-wall { display: block; bottom: auto; height: 560px; overflow: hidden; }
-      .hero-wall .hw-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; height: auto;
-        transform: rotate(-6deg) scale(1.2); transform-origin: 50% 20%; }
-      /* The same six columns as desktop: 4–6 wrap under 1–3, so each phone
-         column is one desktop column with the next one below it. Columns that
-         stack move together, so the stagger rides on `translate`. */
-      .hero-wall .hw-col { gap: 8px; transform: none; animation: hwDrift 16s ease-in-out infinite alternate; }
-      .hero-wall .hw-col:nth-child(3n+2) { translate: 0 -48px; animation-direction: alternate-reverse; }
-      .hero-wall .hw-col img { flex: none; height: auto; aspect-ratio: 3 / 4; border-radius: 10px; }
-      /* Clear photography down to ~60% of the strip, then a short fade that is
-         white by the time the headline starts, so the type stays on white. */
-      /* One long, even fade: clear photography at the top, whitening steadily
-         through the headline (~.45–.72) and the subtitle (~.72–.9), solid white
-         only by the buttons (~540px down the band). No step at the subtitle. */
-      .hero-scrim { display: block; bottom: auto; height: 562px;
-        background: linear-gradient(180deg, rgba(255,255,255,0) 26%, rgba(255,255,255,.45) 48%, rgba(255,255,255,.72) 66%, rgba(255,255,255,.9) 80%, var(--paper) 92%); }
-      .hero { padding-top: 255px; }
-      /* Smaller sub, and tighter gaps: headline → sub → buttons. */
-      .hero-h { margin-bottom: 14px; }
-      .hero-sub { font-size: .88rem; line-height: 1.6; margin-bottom: 18px; }
-    }
-    @keyframes hwDrift { to { transform: translateY(-40px); } }
 
     /* ══ Share how you want ══ */
     .sw { display: grid; grid-template-columns: 1fr auto 1fr; gap: clamp(14px, 2.4vw, 28px); align-items: stretch; max-width: 980px; margin: 0 auto; }
@@ -938,7 +840,6 @@
     }
     @media (prefers-reduced-motion: reduce) { .sw-heart, .sw-sticker, .sw-thread { animation: none; } }
     @media (prefers-reduced-motion: reduce) {
-      .hero-wall .hw-col { animation: none !important; }
       /* Reduced motion gets the swipe strip too — handled by the script, which
          reads the same preference. Wrapping the rows into a grid, as this used
          to, just clipped them inside the fixed-height box. */
@@ -963,24 +864,16 @@
     </div>
   </nav>
 
-  <!-- ══ HERO ══ -->
-  <div class="hero-band">
-    <div class="hero-wall" aria-hidden="true">
-      <div class="hw-grid">
-        <div class="hw-col"><img src="assets/wall-hd/h1.jpg" alt="" decoding="async" fetchpriority="low"><img src="assets/wall-hd/h7.jpg" alt="" decoding="async" fetchpriority="low"><img src="assets/wall-hd/h13.jpg" alt="" decoding="async" fetchpriority="low"></div>
-        <div class="hw-col"><img src="assets/wall-hd/h2.jpg" alt="" decoding="async" fetchpriority="low"><img src="assets/wall-hd/h19.jpg" alt="" decoding="async" fetchpriority="low"><img src="assets/wall-hd/h14.jpg" alt="" decoding="async" fetchpriority="low"></div>
-        <div class="hw-col"><img src="assets/wall-hd/h3.jpg" alt="" decoding="async" fetchpriority="low"><img src="assets/wall-hd/h9.jpg" alt="" decoding="async" fetchpriority="low"><img src="assets/wall-hd/h15.jpg" alt="" decoding="async" fetchpriority="low"></div>
-        <div class="hw-col"><img src="assets/wall-hd/h4.jpg" alt="" decoding="async" fetchpriority="low"><img src="assets/wall-hd/h10.jpg" alt="" decoding="async" fetchpriority="low"><img src="assets/wall-hd/h16.jpg" alt="" decoding="async" fetchpriority="low"></div>
-        <div class="hw-col"><img src="assets/wall-hd/h5.jpg" alt="" decoding="async" fetchpriority="low"><img src="assets/wall-hd/h11.jpg" alt="" decoding="async" fetchpriority="low"><img src="assets/wall-hd/h17.jpg" alt="" decoding="async" fetchpriority="low"></div>
-        <div class="hw-col"><img src="assets/wall-hd/h6.jpg" alt="" decoding="async" fetchpriority="low"><img src="assets/wall-hd/h12.jpg" alt="" decoding="async" fetchpriority="low"><img src="assets/wall-hd/h18.jpg" alt="" decoding="async" fetchpriority="low"></div>
-      </div>
-    </div>
-    <div class="hero-scrim" aria-hidden="true"></div>
-  <header class="hero">
-    <div>
-      <div class="hero-copy">
-        <h1 class="hero-h fade-up d1">Shop. Share.<br>Get <span class="hl">Paid</span>.</h1>
-        <p class="hero-sub fade-up d2">Shop from brands you love, share with your friends, on Instagram or in-person, and earn <span class="cash-script">real cash</span>, straight to your wallet. <a href="#calculator" class="hero-jump">Find out how much you could earn</a></p>
+  <!-- ══ HERO ══
+       Copy on the left; on the right an example receipt (a made-up restaurant)
+       prints down, the £20.80 cashback travels into the Cirqle balance, then
+       four friends you recommended add £2.08 each. The scene is illustration
+       only, so it's hidden from screen readers. -->
+  <header class="hx">
+    <div class="hx-in">
+      <div class="hx-copy">
+        <h1 class="hx-h fade-up d1">Shop. Share.<br>Get <span class="hl">Paid</span>.</h1>
+        <p class="hx-sub fade-up d2">Shop from brands you love, share with your friends, on Instagram or in-person, and earn <span class="cash-script">real cash</span>, straight to your wallet. <a href="#calculator" class="hero-jump">Find out how much you could earn</a></p>
         <div class="hero-actions btn-row fade-up d3">
           <a href="browse" class="btn btn-lg btn-lime">Browse deals</a>
           <!-- Signing up is dead weight once you're already a member — swap it
@@ -989,23 +882,87 @@
           <a href="signup" class="btn btn-lg" data-auth="out">Sign up</a>
           <a href="how-it-works" class="btn btn-lg" data-auth="in" style="display:none">Find out more</a>
         </div>
+        <a class="hx-cm fade-up d3" href="https://www.instagram.com/cirqle.co.uk/" target="_blank" rel="noopener" data-community hidden>
+          <b class="hx-cm-num" data-community-num>0</b>
+          <span class="hx-cm-txt"><span class="hx-cm-eb">Join in</span><span class="hx-cm-label">people in the Cirqle community</span></span>
+          <span class="hx-cm-cta">Follow us <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </a>
       </div>
-      <a class="community-card fade-up d3" href="https://www.instagram.com/cirqle.co.uk/" target="_blank" rel="noopener" data-community hidden>
-        <span class="cc-eyebrow">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.8"/><path d="M17 14.5c2.4 0 4 1.5 4.5 4.5"/></svg>
-          Join in
-        </span>
-        <b class="cc-num" data-community-num>0</b>
-        <span class="cc-label">people in the<br>Cirqle community</span>
-        <span class="cc-rule" aria-hidden="true"></span>
-        <span class="cc-cta">Follow us
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-        </span>
-      </a>
-    </div>
 
+      <div class="hx-scene" aria-hidden="true">
+        <figure class="hx-ph hx-p1"><img src="assets/hero/dinner.jpg" alt="" width="1032" height="840" decoding="async" fetchpriority="high"></figure>
+        <figure class="hx-ph hx-p2"><img src="assets/hero/burrata.jpg" alt="" width="500" height="696" decoding="async"></figure>
+        <figure class="hx-ph hx-p3"><img src="assets/hero/pasta.jpg" alt="" width="500" height="696" decoding="async"></figure>
+        <div class="hx-till">
+          <div class="hx-rc">
+            <div class="hx-paper">
+              <div class="hx-p-head"><div class="hx-p-brand">OLIVE &amp; EMBER</div><div class="hx-p-kind">KITCHEN · BAR</div><div class="hx-p-meta">Made-up restaurant · Example</div></div>
+              <div class="hx-p-rule"></div>
+              <div class="hx-p-row"><span>Table 7</span><span>2 guests</span></div><div class="hx-p-row"><span>18/12/2026</span><span>20:14</span></div>
+              <div class="hx-p-rule"></div>
+              <div class="hx-p-row"><span>2 Burrata</span><span>19.00</span></div><div class="hx-p-row"><span>2 Rigatoni ragù</span><span>31.00</span></div><div class="hx-p-row"><span>1 Sea bass</span><span>24.00</span></div><div class="hx-p-row"><span>2 Tiramisu</span><span>16.00</span></div><div class="hx-p-row"><span>2 Lemonade</span><span>14.00</span></div>
+              <div class="hx-p-rule"></div>
+              <div class="hx-p-row hx-p-total"><span>TOTAL</span><span>£104.00</span></div>
+              <div class="hx-p-rule"></div>
+              <div class="hx-p-logo">cirqle</div>
+              <div class="hx-p-row"><span>Shared with 4 friends</span><span><span class="hx-p-ok">✓</span></span></div><div class="hx-p-row"><span>Receipt uploaded</span><span><span class="hx-p-ok">✓</span></span></div>
+              <div class="hx-p-row hx-p-cash"><span>Cashback 20%</span><span class="hx-p-amt">£20.80</span></div>
+              <span class="hx-stamp">APPROVED</span>
+            </div>
+          </div>
+        </div>
+        <div class="hx-acct">
+          <div class="hx-a-top"><span class="hx-a-logo">cirqle</span><span class="hx-a-lab">Example</span></div>
+          <b class="hx-num">£29.12</b>
+          <div class="hx-txn hx-cb"><span class="hx-ico">O&amp;E</span><span class="hx-who"><b>Olive &amp; Ember</b><small>Cashback 20% · Just now</small></span><span class="hx-amt">+£20.80</span></div>
+          <div class="hx-txn hx-ref"><span class="hx-tiles"><i>M</i><i>T</i><i>P</i><i>J</i></span><span class="hx-who"><b>You recommended 4 friends</b><small>£2.08 per friend</small></span><span class="hx-amt hx-refamt">+£8.32</span></div>
+          <span class="hx-btn">Withdraw to bank</span>
+        </div>
+        <span class="hx-chip">+£20.80</span>
+      </div>
+    </div>
   </header>
-  </div>
+  <script>
+    // Plays the hero once per page load. Without this (or with reduced motion)
+    // the scene simply shows its finished state: printed, approved, £29.12.
+    (function () {
+      var hx = document.querySelector('.hx');
+      if (!hx || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+      var bal = hx.querySelector('.hx-num'), ref = hx.querySelector('.hx-refamt');
+      bal.textContent = '£0.00'; ref.textContent = '+£0.00';
+      hx.classList.add('play');
+
+      // Once the receipt is down, aim the £20.80 pill from the receipt's
+      // cashback figure to the balance, then send it.
+      setTimeout(function () {
+        var box = hx.querySelector('.hx-scene').getBoundingClientRect();
+        var a = hx.querySelector('.hx-p-amt').getBoundingClientRect();
+        var b = bal.getBoundingClientRect();
+        var chip = hx.querySelector('.hx-chip');
+        chip.style.setProperty('--x0', (a.left + a.width / 2 - box.left) + 'px');
+        chip.style.setProperty('--y0', (a.top + a.height / 2 - box.top) + 'px');
+        chip.style.setProperty('--x1', (b.left + b.width / 2 - box.left) + 'px');
+        chip.style.setProperty('--y1', (b.top + b.height / 2 - box.top) + 'px');
+        chip.addEventListener('animationend', function () { chip.style.visibility = 'hidden'; }, { once: true });
+        hx.classList.add('fly');
+      }, 3700);
+
+      // The balance counts up as each payment lands: the £20.80 cashback, then
+      // £2.08 for each of the four friends. The friends' line keeps its own total.
+      [[4650, 0, 20.80, 700], [5750, 20.80, 22.88, 300], [6150, 22.88, 24.96, 300],
+       [6550, 24.96, 27.04, 300], [6950, 27.04, 29.12, 300]].forEach(function (st) {
+        setTimeout(function () {
+          var t0 = performance.now();
+          (function step() {
+            var p = Math.max(0, Math.min(1, (performance.now() - t0) / st[3])), v = st[1] + (st[2] - st[1]) * (1 - Math.pow(1 - p, 3));
+            bal.textContent = '£' + v.toFixed(2);
+            if (st[1] > 0) ref.textContent = '+£' + (v - 20.80).toFixed(2);
+            if (p < 1) requestAnimationFrame(step);
+          })();
+        }, st[0]);
+      });
+    })();
+  </script>
 
   <!-- ══ SHARE → PAID CAROUSEL ══ -->
   <section class="section band" id="flow">
