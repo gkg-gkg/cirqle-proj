@@ -160,9 +160,9 @@ def pence(v):
 
 
 # The rewards every demo shows (mirror backend/app/rewards.py defaults): 20%
-# cashback, and referral bonuses of the friend's purchase at 5% to the referrer
+# cashback, and referral bonuses of the friend's purchase at 10% to the referrer
 # and 15% to the friend. The demos never mention Cirqle's fee (Garv, 2026-12-13).
-CASHBACK, REFERRER, REFEREE = 0.20, 0.05, 0.15
+CASHBACK, REFERRER, REFEREE = 0.20, 0.10, 0.15
 
 
 def slugify(name):
@@ -226,21 +226,21 @@ def render(master, b, k, story):
         ("That's up to you. Your existing offers, like your student cut, can stay as they are.",
          f"That's up to you. Your existing offers, like your {e(b['offer'])}, can stay as they are." if b['offer']
          else "That's up to you. Any offers you run now can stay as they are.", None),
-        ('£30 in sales. You gave £6,', f'{money(spend * 2)} in sales. You gave {money(gave)},', None),
-        ('From your referral budget: 75p to Maya, £2.25 to her friend.',
-         f'From your referral budget: {pence(spend * REFERRER)} to Maya, '
-         f'{pence(spend * REFEREE)} to her friend.', 1),
-        # Before the generic £15 swaps below — '£135.00' would otherwise be safe,
-        # but any cost starting '£15' wouldn't be.
-        ('£135.00', money2(cost), None),
+        # Worked-out amounts go in as placeholders and are filled in last, so the
+        # generic '£15' swaps below can't rewrite one that happens to start with
+        # £15 (a £15.75 gave turned into £35.75 before this).
+        ('£30 in sales. You gave £6.75,', '\x00SALES2\x00 in sales. You gave \x00GAVE\x00,', None),
+        ('From your referral budget: £1.50 to Maya, £2.25 to her friend.',
+         'From your referral budget: \x00REFA\x00 to Maya, \x00REFB\x00 to her friend.', 1),
+        ('£143.25', '\x00COST\x00', None),
         ('£15.00', money2(spend), None),
         ('£15', money(spend), None),
         ('£510', money(sales), None),
         ('data-to="510"', f'data-to="{sales:g}"', None),
-        ('data-to="135"', f'data-to="{cost:g}"', None),
+        ('data-to="143.25"', f'data-to="{cost:g}"', None),
         ('{ sales: 15,', f'{{ sales: {spend:g},', None),
         ('{ sales: 30,', f'{{ sales: {spend * 2:g},', None),
-        ('gave: 6 }', f'gave: {gave:g} }}', None),
+        ('gave: 6.75 }', f'gave: {gave:g} }}', None),
     ]
     if b['followers'] >= BIG_IG:
         R.append(('<details><summary>My Instagram is quite small. Does that matter?</summary><p>No. Customers share you with their own friends, on Instagram or in-person, so you reach people who don\'t follow you yet.</p></details>',
@@ -250,6 +250,9 @@ def render(master, b, k, story):
         if n is not None and c != n:
             raise SystemExit(f'{b["slug"]}{"-demo" if story else ""}: expected {n}× {old!r}, found {c}')
         t = t.replace(old, new)
+    for ph, v in (('SALES2', money(spend * 2)), ('GAVE', money(gave)), ('COST', money2(cost)),
+                  ('REFA', pence(spend * REFERRER)), ('REFB', pence(spend * REFEREE))):
+        t = t.replace(f'\x00{ph}\x00', v)
     left = re.findall(r'[Bb]oswell' if k['key'] == 'barber' else r'[Bb]oswell|barber|haircut', t)
     if left:
         raise SystemExit(f'{b["slug"]}: leftover Boswell text {left[:5]}')

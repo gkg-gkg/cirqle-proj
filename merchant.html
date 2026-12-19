@@ -959,7 +959,7 @@
       <div id="rewardFieldsWrap">
         <div class="field">
           <label for="rewardReferrer" id="rewardReferrerLabel">Customer who told them (%)</label>
-          <input id="rewardReferrer" type="number" min="0" step="0.5" placeholder="5" />
+          <input id="rewardReferrer" type="number" min="0" step="0.5" placeholder="10" />
           <div class="topup-chips" id="rewardReferrerChips"></div>
         </div>
         <div class="field" id="rewardRefereeField">
@@ -1053,7 +1053,7 @@
           </div>
           <div class="field">
             <label for="cRefReferrer">Referral bonus to the referrer (%)</label>
-            <input id="cRefReferrer" type="number" step="0.5" min="0" max="50" value="5" />
+            <input id="cRefReferrer" type="number" step="0.5" min="0" max="50" value="10" />
           </div>
         </div>
         <p class="muted" style="margin:-4px 0 12px">Both are a share of the friend&rsquo;s first purchase with you. Set both to 0 for no referral bonuses. Cirqle adds <span data-fee-pct>12.5%</span> on top of every reward paid.</p>
@@ -1567,7 +1567,7 @@
         document.getElementById('rewardReferrerLabel').textContent = 'Customer who told them (%)';
         referrerInput.min = '0';
         referrerInput.max = '50';
-        referrerInput.value = btn.dataset.referrer ?? 5;
+        referrerInput.value = btn.dataset.referrer ?? 10;
         document.getElementById('rewardReferee').value = btn.dataset.referee ?? 15;
         document.getElementById('rewardReferrerChips').innerHTML = chipsHtml('rewardReferrer', PCT_PRESETS, true);
         document.getElementById('rewardRefereeChips').innerHTML = chipsHtml('rewardReferee', PCT_PRESETS, true);
