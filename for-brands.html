@@ -512,7 +512,10 @@
     .fb-wall-head { max-width: 880px; margin: 0 auto 26px; padding: 0 clamp(20px, 4vw, 44px); text-align: center; }
     .fb-wall-head h2 { font-family: var(--font-display); font-weight: 800; letter-spacing: -.03em; font-size: clamp(1.6rem, 3.4vw, 2.3rem); margin: 0; }
     .fb-wall-head p { color: var(--ink-soft); margin: 10px 0 0; }
+    .page > .fb-head-in { margin-top: var(--gap); margin-bottom: 22px; padding: 0; scroll-margin-top: 90px; }
     .fb-note-inline { font-size: .86em; opacity: .8; white-space: nowrap; }
+    .fb-sec + .fb-wall { padding-top: 34px; }
+    .fb-wall-lead { margin: 0 auto 18px; padding: 0 20px; text-align: center; font-weight: 600; color: #334155; }
     .fb-wall-cap { margin: 4px 0 0; text-align: center; font-size: .78rem; color: var(--ink-soft); }
     .fb-marquee { overflow: hidden; padding: 6px 0 14px;
       -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
@@ -802,7 +805,7 @@
 
     /* How Cirqle works: heading on top, then steps | video. The steps
        column stretches to the video's height and spaces itself out. */
-    .fb-how-head { max-width: 640px; margin-bottom: 28px; }
+    .fb-how-head { max-width: 640px; margin: 0 auto 28px; text-align: center; }
     .fb-how-head h2 { margin: 0; font-family: var(--font-display); font-weight: 800; letter-spacing: -.03em; font-size: clamp(1.6rem, 3.4vw, 2.3rem); }
     .fb-how-head p { margin: 10px 0 0; color: var(--ink-soft); font-size: 1.02rem; line-height: 1.6; }
     .fb-how { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr); gap: 12px clamp(28px, 4vw, 52px); align-items: stretch; }
@@ -979,23 +982,24 @@
   <section class="fb-sec">
     <div class="fb-wall-head reveal">
       <h2>What Cirqle does</h2>
+      <p>Your happiest customers become your marketing.</p>
     </div>
     <div class="fb-gets">
       <div class="card fb-get reveal">
-        <img class="fb-get-img" src="assets/demo/bookshop.jpg" alt="A shop front on a street" loading="lazy">
-        <div class="fb-get-body"><h3>Puts you in front of new people</h3><p>Your deal is listed on Cirqle, where shoppers look for places to buy from.</p></div>
+        <img class="fb-get-img" src="assets/wall/w1.jpg" alt="A shopper out with her shopping bags" loading="lazy">
+        <div class="fb-get-body"><h3>Puts you in front of new people</h3><p>Your deal goes in front of the Cirqle community: local shoppers looking for somewhere new to spend. No ad budget, no listing fee.</p></div>
       </div>
       <div class="card fb-get reveal reveal-delay-1">
         <img class="fb-get-img" src="assets/steps/post.jpg" alt="A phone showing an Instagram feed" loading="lazy">
-        <div class="fb-get-body"><h3>Gets you posts on Instagram</h3><p>Customers post what they bought and tag you, in front of their followers.</p></div>
+        <div class="fb-get-body"><h3>Gets you posts on Instagram</h3><p>Real customers post real photos of what they bought, tagging you. Free content and reach, from people who actually paid.</p></div>
       </div>
       <div class="card fb-get reveal reveal-delay-2">
         <img class="fb-get-img" src="assets/demo/bubble-tea.jpg" alt="Two friends holding up drinks they bought" loading="lazy">
-        <div class="fb-get-body"><h3>Turns friends into customers</h3><p>When a friend buys because of them, that&rsquo;s a new customer for you.</p></div>
+        <div class="fb-get-body"><h3>Turns friends into customers</h3><p>Customers bring their friends, and you only pay when that friend buys. Word of mouth you can finally see and track.</p></div>
       </div>
       <div class="card fb-get reveal reveal-delay-3">
-        <img class="fb-get-img" src="assets/hero/dinner.jpg" alt="Customers eating at a restaurant table" loading="lazy">
-        <div class="fb-get-body"><h3>Brings customers back</h3><p>Reward repeat visits if you want to, so first-timers become regulars.</p></div>
+        <img class="fb-get-img" src="assets/demo/barber-pole.jpg" alt="A barber&rsquo;s pole outside a local barbershop" loading="lazy">
+        <div class="fb-get-body"><h3>Brings customers back</h3><p>Reward repeat visits so first-timers become regulars. You choose the rate, and only pay on real receipts.</p></div>
       </div>
     </div>
   </section>
@@ -1037,7 +1041,8 @@
        = £60. Total rewards £68 on £280; founding brand, so no Cirqle fee. -->
   <section class="fb-sec">
     <div class="fb-wall-head reveal">
-      <h2>What one happy customer is worth</h2>
+      <h2>Your customers share you with their network</h2>
+      <p>One happy customer tells their friends, and they tell theirs. Here&rsquo;s what that&rsquo;s worth to you.</p>
     </div>
     <div class="card fb-tree-card reveal">
       <div class="fb-tree">
@@ -1064,9 +1069,7 @@
 
   <!-- ══ POST WALL ══ What a brand actually gets. Illustrative, and says so. -->
   <section class="fb-wall">
-    <div class="fb-wall-head reveal">
-      <h2>Your customers share you with their network</h2>
-    </div>
+    <p class="fb-wall-lead reveal">And here&rsquo;s what their sharing looks like, on Instagram and in person.</p>
     <div class="fb-marquee" aria-hidden="true"><div class="fb-track"><figure class="fb-post"><header><img class="fb-av" src="assets/photos/p1.jpg" alt="" loading="lazy"><b>@emma.walks</b></header><img class="fb-ph" src="assets/brands/trainers.jpg" alt="" loading="lazy"><figcaption>Fresh pair for the weekend <span class="fb-tag">@yourbrand</span> <span class="fb-tag">@cirqle.co.uk</span></figcaption></figure><figure class="fb-post"><header><img class="fb-av" src="assets/photos/p4.jpg" alt="" loading="lazy"><b>@mia.eats</b></header><img class="fb-ph" src="assets/brands/latte.jpg" alt="" loading="lazy"><figcaption>Monday fuel <span class="fb-tag">@yourbrand</span> <span class="fb-tag">@cirqle.co.uk</span></figcaption></figure><figure class="fb-talk"><span class="fb-inp"><i class="ico ico-users"></i> In person</span><div class="fb-chat"><div class="fb-msg me"><img src="assets/photos/p2.jpg" alt=""><p>These trainers are the comfiest I&rsquo;ve ever owned.</p></div><div class="fb-msg you"><p>Ooh, where are they from?</p><img src="assets/photos/p6.jpg" alt=""></div><div class="fb-msg me"><img src="assets/photos/p2.jpg" alt=""><p>Add my handle when you upload your receipt, we both get a bonus.</p></div></div><figcaption><b>Maya bought</b> and entered <span class="fb-tag">@emma.walks</span> with their receipt<span class="fb-talk-pay"><em>+10% sharer</em><em>+15% friend</em></span></figcaption></figure><figure class="fb-post"><header><img class="fb-av" src="assets/photos/p7.jpg" alt="" loading="lazy"><b>@ollie.style</b></header><img class="fb-ph" src="assets/brands/rail.jpg" alt="" loading="lazy"><figcaption>Wardrobe refresh done <span class="fb-tag">@yourbrand</span> <span class="fb-tag">@cirqle.co.uk</span></figcaption></figure><figure class="fb-post"><header><img class="fb-av" src="assets/photos/p2.jpg" alt="" loading="lazy"><b>@sam.bites</b></header><img class="fb-ph" src="assets/brands/burger.jpg" alt="" loading="lazy"><figcaption>Best lunch this week <span class="fb-tag">@yourbrand</span> <span class="fb-tag">@cirqle.co.uk</span></figcaption></figure><figure class="fb-talk"><span class="fb-inp"><i class="ico ico-users"></i> In person</span><div class="fb-chat"><div class="fb-msg me"><img src="assets/photos/p9.jpg" alt=""><p>Best coffee on the high street, honestly.</p></div><div class="fb-msg you"><p>Is it far from you?</p><img src="assets/photos/p1.jpg" alt=""></div><div class="fb-msg me"><img src="assets/photos/p9.jpg" alt=""><p>Round the corner. Pop my handle in when you upload your receipt.</p></div></div><figcaption><b>Tom bought</b> and entered <span class="fb-tag">@mia.eats</span> with their receipt<span class="fb-talk-pay"><em>+10% sharer</em><em>+15% friend</em></span></figcaption></figure><figure class="fb-post"><header><img class="fb-av" src="assets/photos/p9.jpg" alt="" loading="lazy"><b>@the.parkers</b></header><img class="fb-ph" src="assets/brands/teddy.jpg" alt="" loading="lazy"><figcaption>Birthday sorted <span class="fb-tag">@yourbrand</span> <span class="fb-tag">@cirqle.co.uk</span></figcaption></figure><figure class="fb-post"><header><img class="fb-av" src="assets/photos/p5.jpg" alt="" loading="lazy"><b>@dan.and.biscuit</b></header><img class="fb-ph" src="assets/brands/puppy.jpg" alt="" loading="lazy"><figcaption>New toys day <span class="fb-tag">@yourbrand</span> <span class="fb-tag">@cirqle.co.uk</span></figcaption></figure><figure class="fb-talk"><span class="fb-inp"><i class="ico ico-users"></i> In person</span><div class="fb-chat"><div class="fb-msg me"><img src="assets/photos/p5.jpg" alt=""><p>I love that jacket!</p></div><div class="fb-msg you"><p>Thanks, got it last week.</p><img src="assets/photos/p12.jpg" alt=""></div><div class="fb-msg me"><img src="assets/photos/p5.jpg" alt=""><p>Put my handle in if you buy one.</p></div></div><figcaption><b>Priya bought</b> and entered <span class="fb-tag">@ollie.style</span> with their receipt<span class="fb-talk-pay"><em>+10% sharer</em><em>+15% friend</em></span></figcaption></figure><figure class="fb-post"><header><img class="fb-av" src="assets/photos/p11.jpg" alt="" loading="lazy"><b>@aisha.glow</b></header><img class="fb-ph" src="assets/brands/brushes.jpg" alt="" loading="lazy"><figcaption>Restocked everything <span class="fb-tag">@yourbrand</span> <span class="fb-tag">@cirqle.co.uk</span></figcaption></figure><figure class="fb-talk"><span class="fb-inp"><i class="ico ico-users"></i> In person</span><div class="fb-chat"><div class="fb-msg me"><img src="assets/photos/p11.jpg" alt=""><p>You&rsquo;d love the place we stayed.</p></div><div class="fb-msg you"><p>Send me the name!</p><img src="assets/photos/p3.jpg" alt=""></div><div class="fb-msg me"><img src="assets/photos/p11.jpg" alt=""><p>Done. Add my handle when you upload your receipt.</p></div></div><figcaption><b>Leo bought</b> and entered <span class="fb-tag">@freya.away</span> with their receipt<span class="fb-talk-pay"><em>+10% sharer</em><em>+15% friend</em></span></figcaption></figure></div></div>
     <p class="fb-wall-cap">Examples shown are illustrative.</p>
   </section>
@@ -1079,8 +1082,9 @@
          Founding brands: on Scale (rewards.FOUNDING_TIER), no membership fee
          and no Cirqle fee for 12 months
          (the rewards themselves are still paid). -->
-    <div class="prose reveal" id="pricing">
+    <div class="fb-wall-head fb-head-in reveal" id="pricing">
       <h2>Pricing</h2>
+      <p>You fund the cashback you offer. Cirqle&rsquo;s fee is only charged on approved receipts.</p>
     </div>
   </div>
 
@@ -1143,7 +1147,7 @@
   <div class="page fb-after-plans">
     <!-- ══ FAQ ══ The six things brands ask before signing up. Shared
          .faq-item styles from cirqle.css (same as help.html). -->
-    <div class="prose reveal" id="faq"><h2>Quick questions</h2></div>
+    <div class="fb-wall-head fb-head-in reveal" id="faq"><h2>Quick questions</h2></div>
     <div class="faq-section reveal" style="margin-top:18px">
       <div class="faq-item">
         <button class="faq-q" type="button">What happens after I sign up? <span class="faq-chevron">&#9660;</span></button>
