@@ -115,6 +115,11 @@ def signin(data: MerchantSigninIn, session: Session = Depends(get_session)):
         # Keep the timing the same as a real account — see auth.py signin.
         hash_password(data.password)
         raise HTTPException(status_code=401, detail="Incorrect email or password.")
+    if awaiting_approval(session, m):
+        raise HTTPException(
+            status_code=403,
+            detail=("Your account is waiting for approval. We'll email you a link "
+                    "to set your password as soon as it's approved."))
     if m.must_set_password:
         raise HTTPException(
             status_code=403,
@@ -1218,11 +1223,13 @@ def create_login_for_application(session: Session, app: MerchantApplication,
     email = (app.email or "").lower().strip()
     if not email:
         raise HTTPException(status_code=400, detail="Application has no email.")
-    if session.exec(select(Merchant).where(Merchant.email == email)).first():
+    existing = session.exec(select(Merchant).where(Merchant.email == email)).first()
+    # A sign-up already has its (locked) account: approving just sends the way in.
+    if existing and not (existing.application_id == app.id and existing.must_set_password):
         raise HTTPException(status_code=409,
                             detail="A merchant login already exists for this email.")
 
-    merchant = Merchant(
+    merchant = existing or Merchant(
         application_id=app.id, email=email,
         # Unusable until they set their own via the invite link. Random rather
         # than blank so no crafted input can ever match it.
@@ -1230,8 +1237,8 @@ def create_login_for_application(session: Session, app: MerchantApplication,
         # Usually blank now: the short application doesn't ask for the brand,
         # and the portal makes them fill it in (see _profile_complete).
         business_name=app.brand, must_set_password=True,
-        founding_until=(datetime.utcnow() + timedelta(days=FOUNDING_DAYS)) if founding else None,
     )
+    merchant.founding_until = (datetime.utcnow() + timedelta(days=FOUNDING_DAYS)) if founding else None
     session.add(merchant)
     session.commit()
     session.refresh(merchant)
@@ -1256,6 +1263,15 @@ def create_login_for_application(session: Session, app: MerchantApplication,
         message=(f"Invite emailed to {merchant.email}. They set their own "
                  f"password from the link; it expires in 7 days."),
     )
+
+
+def awaiting_approval(session: Session, m: Merchant) -> bool:
+    """True for an account made by a sign-up (merchant_waitlist.py) that no
+    admin has approved yet. It can't sign in or be sent any password link."""
+    if m.application_id is None:
+        return False
+    app = session.get(MerchantApplication, m.application_id)
+    return app is not None and app.status != "approved"
 
 
 # ── Setting and resetting a merchant password ────────────────────────────────
@@ -1361,7 +1377,7 @@ def accept_invite(data: MerchantAcceptInviteIn, session: Session = Depends(get_s
 def forgot_password(data: EmailIn, session: Session = Depends(get_session)):
     """Email a reset link. Always answers the same way — see auth.py."""
     m = session.exec(select(Merchant).where(Merchant.email == data.email.lower())).first()
-    if m is not None:
+    if m is not None and not awaiting_approval(session, m):
         # An account still on its invite gets the invite resent instead: it
         # lasts longer, and "reset" makes no sense before a password exists.
         if m.must_set_password:

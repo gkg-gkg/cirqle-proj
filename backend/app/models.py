@@ -1157,9 +1157,10 @@ class WaitlistOut(BaseModel):
 
 
 class MerchantWaitlistIn(BaseModel):
-    """What join-brands.html sends."""
+    """What join-brands.html and the For Brands sign-up send. The For Brands
+    form only asks for the brand and an email, so the name is optional."""
     brandName: str
-    name: str
+    name: str = ""
     email: EmailStr
 
 

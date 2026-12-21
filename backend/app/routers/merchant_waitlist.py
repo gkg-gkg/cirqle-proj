@@ -1,10 +1,15 @@
 """Merchant (brand) waitlist: the brand-side twin of waitlist.py.
 
-join-brands.html is a standalone page (not linked from the site) where brands
-leave their brand name, their name and an email. Same rules as the member
-waitlist: submitting is public, reading the list is admin-gated (X-Admin-Key),
-and only a new sign-up gets a confirmation email.
+join-brands.html (standalone, name asked) and the For Brands sign-up (brand
+and email only) both post here. Same rules as the member waitlist: submitting
+is public, reading the list is admin-gated (X-Admin-Key), and only a new
+sign-up gets a confirmation email.
+
+A new sign-up also gets its merchant account straight away, locked behind a
+pending application: it can't sign in or ask for a password link until an
+admin approves it (Send invite here, or Approve on the application).
 """
+import secrets
 from datetime import datetime
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response
@@ -16,6 +21,7 @@ from ..db import get_session
 from ..models import (Merchant, MerchantApplication, MerchantWaitlistIn,
                       MerchantWaitlistOut, MerchantWaitlistSignup)
 from ..ratelimit import rate_limit
+from ..security import hash_password
 from .campaigns import require_admin
 from .merchant import create_login_for_application
 
@@ -33,16 +39,33 @@ def join_merchant_waitlist(data: MerchantWaitlistIn, background: BackgroundTasks
     name = data.name.strip()
     if not brand:
         raise HTTPException(status_code=422, detail="Please give us your brand name.")
-    if not name:
-        raise HTTPException(status_code=422, detail="Please give us your name.")
     email = str(data.email).strip().lower()
     existing = select(MerchantWaitlistSignup).where(MerchantWaitlistSignup.email == email)
     if session.exec(existing).first() is None:
         session.add(MerchantWaitlistSignup(brand_name=brand[:120], name=name[:100], email=email))
         session.commit()
+        if session.exec(select(Merchant).where(Merchant.email == email)).first() is None:
+            _create_locked_account(session, brand[:120], name[:100], email)
         # After the response, so a slow SES call never holds up the page.
         background.add_task(mailer.send_merchant_waitlist_welcome, email, name[:100], brand[:120])
     return Response(status_code=201)
+
+
+def _create_locked_account(session: Session, brand: str, name: str, email: str) -> None:
+    """The account a sign-up gets at once. The pending application is the
+    lock (see merchant.awaiting_approval); no token is issued, so the only
+    way in is the set-password email that approving sends."""
+    first, _, last = name.partition(" ")
+    app = MerchantApplication(brand=brand, first_name=first, last_name=last,
+                              email=email, heard="Merchant waitlist")
+    session.add(app)
+    session.commit()
+    session.refresh(app)
+    session.add(Merchant(application_id=app.id, email=email, business_name=brand,
+                         password_hash=hash_password(secrets.token_urlsafe(32)),
+                         must_set_password=True))
+    session.commit()
+    log_activity(session, "Brand signed up (awaiting approval)", brand)
 
 
 @router.get("", response_model=list[MerchantWaitlistOut],
@@ -67,13 +90,16 @@ def invite_from_merchant_waitlist(signup_id: int, founding: bool = Query(default
     w = session.get(MerchantWaitlistSignup, signup_id)
     if w is None:
         raise HTTPException(status_code=404, detail="Waitlist sign-up not found.")
-    if session.exec(select(Merchant).where(Merchant.email == w.email)).first():
+    m = session.exec(select(Merchant).where(Merchant.email == w.email)).first()
+    app = session.get(MerchantApplication, m.application_id) if m and m.application_id else None
+    if m is not None and (app is None or app.status != "pending"):
         raise HTTPException(status_code=409, detail="This brand already has a merchant login.")
 
-    first, _, last = w.name.partition(" ")
-    app = MerchantApplication(brand=w.brand_name, first_name=first, last_name=last,
-                              email=w.email, heard="Merchant waitlist",
-                              status="approved", reviewed_at=datetime.utcnow())
+    if app is None:     # signed up before sign-ups came with an account
+        first, _, last = w.name.partition(" ")
+        app = MerchantApplication(brand=w.brand_name, first_name=first, last_name=last,
+                                  email=w.email, heard="Merchant waitlist")
+    app.status, app.reviewed_at = "approved", datetime.utcnow()
     session.add(app)
     session.commit()
     session.refresh(app)

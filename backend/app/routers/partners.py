@@ -146,10 +146,15 @@ def approve_application(app_id: int, founding: bool = Query(default=False),
 @router.post("/{app_id}/reject", response_model=MerchantApplicationOut,
              dependencies=[Depends(require_admin)])
 def reject_application(app_id: int, session: Session = Depends(get_session)):
-    """Admin: reject an application (no deal is created)."""
+    """Admin: reject an application (no deal is created). A sign-up's locked
+    account (see merchant_waitlist.py) goes too: it was never usable."""
     a = session.get(MerchantApplication, app_id)
     if a is None:
         raise HTTPException(status_code=404, detail="Application not found.")
+    locked = session.exec(select(Merchant).where(Merchant.application_id == a.id,
+                                                 Merchant.must_set_password == True)).first()  # noqa: E712
+    if locked is not None and a.status != "approved":
+        session.delete(locked)
     a.status = "rejected"
     a.reviewed_at = datetime.utcnow()
     session.add(a)

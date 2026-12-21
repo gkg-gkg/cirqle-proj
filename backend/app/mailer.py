@@ -178,14 +178,15 @@ def send_waitlist_welcome(to: str, first_name: str) -> bool:
 
 
 def send_merchant_waitlist_welcome(to: str, name: str, brand_name: str) -> bool:
-    """Confirms a join-brands.html sign-up. No button: there's nothing to do yet."""
+    """Confirms a brand sign-up. No button: the account is locked until an
+    admin approves it, and approving sends the set-password link."""
     name = name or "there"
     safe, safe_brand = html_escape(name), html_escape(brand_name)   # public form input
     text = (f"Hi {name},\n\n"
-            f"Thanks for signing up. {brand_name} is on the Cirqle brand waitlist.\n\n"
-            f"Cirqle turns happy customers into new sales: they share your brand "
-            f"with their friends and get cashback for it. We'll be in touch "
-            f"soon about bringing {brand_name} on board.\n\n"
+            f"Thanks for signing up. {brand_name} is on the Cirqle brand waitlist, "
+            f"and your merchant account is set up.\n\n"
+            f"As soon as we've approved it, we'll email you a link to set your "
+            f"password and sign in.\n\n"
             f"The Cirqle team\n\n"
             f"If you didn't sign up, you can ignore this email.")
     html = f"""\
@@ -194,11 +195,11 @@ def send_merchant_waitlist_welcome(to: str, name: str, brand_name: str) -> bool:
   <div style="font-size:22px;font-weight:700;letter-spacing:-0.03em;color:#38B6FF">cirqle</div>
   <h1 style="font-size:22px;font-weight:600;margin:28px 0 12px">You're on the waitlist</h1>
   <p style="font-size:15px;line-height:1.6;color:#444;margin:0 0 16px">
-    Hi {safe}, thanks for signing up. {safe_brand} is on the Cirqle brand waitlist.</p>
+    Hi {safe}, thanks for signing up. {safe_brand} is on the Cirqle brand waitlist,
+    and your merchant account is set up.</p>
   <p style="font-size:15px;line-height:1.6;color:#444;margin:0">
-    Cirqle turns happy customers into new sales: they share your brand with
-    their friends and get cashback for it. We'll be in touch soon about
-    bringing {safe_brand} on board.</p>
+    As soon as we've approved it, we'll email you a link to set your
+    password and sign in.</p>
   <p style="font-size:13px;line-height:1.6;color:#888;margin:28px 0 0;
             border-top:1px solid #eee;padding-top:20px">
     If you didn't sign up, you can ignore this email.</p>

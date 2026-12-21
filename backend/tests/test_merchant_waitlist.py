@@ -1,4 +1,5 @@
-"""The merchant waitlist: public join (brand + name + email), admin-only list."""
+"""The merchant waitlist: public join (brand + email, name optional), admin-only
+list, and the locked account every sign-up gets until it's approved."""
 import pytest
 from sqlmodel import select
 
@@ -28,7 +29,6 @@ def test_joining_twice_is_a_silent_no_op(client, session):
 
 @pytest.mark.parametrize("body", [
     {**BODY, "brandName": "  "},
-    {**BODY, "name": "  "},
     {**BODY, "email": "not-an-email"},
     {"name": "Jane", "email": "jane@example.com"},
 ])
@@ -63,6 +63,7 @@ def test_new_signup_gets_one_confirmation_email(client, sent):
     assert sent[0]["subject"] == "You're on the Cirqle brand waitlist"
     assert sent[0]["text"].startswith("Hi Jane Doe,")
     assert "Northside Coffee is on the Cirqle brand waitlist" in sent[0]["text"]
+    assert "set your password" in sent[0]["text"]
 
 
 def test_confirmation_email_escapes_name_and_brand_in_html(client, sent):
@@ -182,3 +183,83 @@ def test_accepting_needs_a_category(client, sent):
     token = _invited(client, sent)
     r = client.post("/merchant/accept-invite", json={**FORM, "categories": [], "token": token})
     assert r.status_code == 422
+
+
+# ── Sign-up makes a locked account; approving unlocks it ─────────────────────
+PASSWORD = "a-Strong-pass-91"
+
+
+def test_brand_and_email_alone_are_enough(client, session):
+    r = client.post("/merchant-waitlist", json={"brandName": "Olive Co", "email": "o@x.com"})
+    assert r.status_code == 201
+    w = session.exec(select(MerchantWaitlistSignup)).one()
+    assert (w.brand_name, w.name) == ("Olive Co", "")
+
+
+def test_signup_makes_a_locked_account_and_a_pending_application(client, session, sent):
+    client.post("/merchant-waitlist", json=BODY)
+    m = session.exec(select(Merchant)).one()
+    assert (m.email, m.business_name, m.must_set_password) == ("jane@example.com", "Northside Coffee", True)
+    assert m.founding_until is None                      # decided at approval
+    app = session.get(MerchantApplication, m.application_id)
+    assert (app.status, app.first_name, app.last_name) == ("pending", "Jane", "Doe")
+    assert len(sent) == 1                                 # the welcome email, no link
+    assert "token=" not in sent[0]["text"]
+
+
+def test_locked_account_cannot_sign_in_or_get_a_password_link(client, sent):
+    client.post("/merchant-waitlist", json=BODY)
+    r = client.post("/merchant/signin", json={"email": "jane@example.com", "password": PASSWORD})
+    assert r.status_code == 403 and "waiting for approval" in r.json()["detail"]
+    assert client.post("/merchant/forgot-password", json={"email": "jane@example.com"}).status_code == 200
+    assert len(sent) == 1                                 # still only the welcome email
+
+
+def test_signing_up_twice_makes_one_account(client, session):
+    client.post("/merchant-waitlist", json=BODY)
+    client.post("/merchant-waitlist", json=BODY)
+    assert len(session.exec(select(Merchant)).all()) == 1
+    assert len(session.exec(select(MerchantApplication)).all()) == 1
+
+
+def test_signup_leaves_an_existing_merchant_alone(client, session):
+    session.add(Merchant(email="jane@example.com", password_hash="x", business_name="Old"))
+    session.commit()
+    client.post("/merchant-waitlist", json=BODY)
+    assert session.exec(select(Merchant)).one().business_name == "Old"
+    assert session.exec(select(MerchantApplication)).all() == []
+
+
+def test_send_invite_approves_the_signups_own_account(client, session, sent):
+    client.post("/merchant-waitlist", json=BODY)
+    assert client.post("/merchant-waitlist/1/invite", headers=ADMIN).status_code == 204
+    m = session.exec(select(Merchant)).one()
+    session.refresh(m)
+    assert m.founding_until is not None
+    apps = session.exec(select(MerchantApplication)).all()
+    assert len(apps) == 1 and apps[0].status == "approved"
+    token = sent[-1]["text"].split("token=")[1].split()[0]
+    r = client.post("/merchant/accept-invite", json={**FORM, "token": token})
+    assert r.status_code == 200, r.text
+
+
+def test_approving_the_application_unlocks_the_account(client, session, sent):
+    client.post("/merchant-waitlist", json=BODY)
+    app_id = session.exec(select(MerchantApplication)).one().id
+    r = client.post(f"/partners/{app_id}/approve?founding=true", headers=ADMIN)
+    assert r.status_code == 200, r.text
+    assert len(session.exec(select(Merchant)).all()) == 1
+    assert "/merchant-set-password.html?token=" in sent[-1]["text"]
+    # Once approved, a forgotten link can be re-sent.
+    n = len(sent)
+    client.post("/merchant/forgot-password", json={"email": "jane@example.com"})
+    assert len(sent) == n + 1
+
+
+def test_rejecting_a_signup_removes_its_locked_account(client, session, sent):
+    client.post("/merchant-waitlist", json=BODY)
+    app_id = session.exec(select(MerchantApplication)).one().id
+    assert client.post(f"/partners/{app_id}/reject", headers=ADMIN).status_code == 200
+    session.expire_all()
+    assert session.exec(select(Merchant)).all() == []
+    assert session.get(MerchantApplication, app_id).status == "rejected"
