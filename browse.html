@@ -408,7 +408,7 @@
 
       <!-- Deals -->
       <div>
-        <div class="preview-note"><button class="preview-note-head" type="button" aria-expanded="false" aria-controls="previewNoteBody"><i class="ico ico-tag"></i><span>These are just example deals.</span><span class="preview-note-chev" aria-hidden="true">&#9660;</span></button><div class="preview-note-body" id="previewNoteBody"><div><p>Every brand shown is made up - each one stands in for its category, to show how a listing will look at a rate the brand itself would set. You can&rsquo;t earn on any of them yet. <a href="for-brands">Brands can apply here</a>.</p></div></div></div>
+        <div class="preview-note"><button class="preview-note-head" type="button" aria-expanded="false" aria-controls="previewNoteBody"><i class="ico ico-tag"></i><span>These are just example deals.</span><span class="preview-note-chev" aria-hidden="true">&#9660;</span></button><div class="preview-note-body" id="previewNoteBody"><div><p>Every brand shown is an example - each one stands in for its category, to show how a listing will look at a rate the brand itself would set. You can&rsquo;t earn on any of them yet. <a href="for-brands">Brands can apply here</a>.</p></div></div></div>
         <div class="results-bar">
           <p class="results-count"><span id="countNum">12</span> example deals</p>
           <!-- Phones only: tiles (default) or a compact list. Same cards, restyled. -->
@@ -528,7 +528,7 @@
       el.innerHTML = `
         <div class="card-image">
           ${thumb}
-          ${c.brand === c.category ? '<span class="madeup-badge">Made-up brand</span>' : ''}
+          ${c.brand === c.category ? '<span class="madeup-badge">Example brand</span>' : ''}
           ${expiryBadge}
         </div>
         <div class="card-body">
