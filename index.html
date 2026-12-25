@@ -1002,19 +1002,20 @@
         document.removeEventListener('visibilitychange', arrive);
         hop();
       }
-      // .7s: the buttons have just finished fading in.
+      // 1.7s: one second after the buttons have finished fading in.
       setTimeout(function () {
         window.addEventListener('scroll', arrive, { passive: true });
         document.addEventListener('visibilitychange', arrive);
         arrive();
-      }, 700);
+      }, 1700);
 
-      // 7.7s: the last friend's cashback has landed and Withdraw is lit.
+      // 8.3s: half a second after the receipt animation ends (Withdraw lights
+      // up at 7.45-7.8s), then every 4 seconds.
       setTimeout(function again() {
         if (stopped || !left) return;
         if (arrived && onScreen()) { left--; hop(); }
         setTimeout(again, 4000);
-      }, 7700);
+      }, 8300);
     })();
   </script>
 
