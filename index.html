@@ -249,6 +249,8 @@
     .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; justify-content: center; }
     .hero-actions .btn-lg { font-size: .94rem; padding: 12px 24px; }
     .hero-actions .hero-join { font-size: 1rem; font-weight: 700; padding: 14px 30px; }
+    /* faded in by .5s, when the receipt starts printing and Sign up hops */
+    .hx .hero-actions.fade-up { animation-duration: .5s; animation-delay: 0s; }
     .hero-join svg { width: 17px; height: 17px; flex: none; }
 
     /* ── Cashback calculator ── */
@@ -1002,12 +1004,17 @@
         document.removeEventListener('visibilitychange', arrive);
         hop();
       }
-      // 1.7s: one second after the buttons have finished fading in.
-      setTimeout(function () {
+      // The first hop starts on the same frame as the receipt starts printing.
+      // The timer is only a fallback, should that event be missed.
+      function begin() {
         window.addEventListener('scroll', arrive, { passive: true });
         document.addEventListener('visibilitychange', arrive);
         arrive();
-      }, 1700);
+      }
+      document.querySelector('.hx-rc').addEventListener('animationstart', function (e) {
+        if (e.animationName === 'hxPrint') begin();
+      });
+      setTimeout(begin, 2000);
 
       // 8.3s: half a second after the receipt animation ends (Withdraw lights
       // up at 7.45-7.8s), then every 4 seconds.
