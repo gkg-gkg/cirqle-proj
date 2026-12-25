@@ -248,6 +248,8 @@
     }
     .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; justify-content: center; }
     .hero-actions .btn-lg { font-size: .94rem; padding: 12px 24px; }
+    .hero-actions .hero-join { font-size: 1rem; font-weight: 700; padding: 14px 30px; }
+    .hero-join svg { width: 17px; height: 17px; flex: none; }
 
     /* ── Cashback calculator ── */
     .calc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px,4vw,56px); align-items: center; }
@@ -875,11 +877,12 @@
         <h1 class="hx-h fade-up d1">Shop. Share.<br>Get <span class="hl">Paid</span>.</h1>
         <p class="hx-sub fade-up d2">Shop from brands you love, share with your friends, on Instagram or in-person, and earn <span class="cash-script">real cash</span>, straight to your wallet. <a href="#calculator" class="hero-jump">Find out how much you could earn</a></p>
         <div class="hero-actions btn-row fade-up d3">
-          <a href="browse" class="btn btn-lg btn-lime">Browse deals</a>
-          <!-- Signing up is dead weight once you're already a member — swap it
-               for the same "learn how it works" link the signed-in bottom CTA
-               uses instead. -->
-          <a href="signup" class="btn btn-lg" data-auth="out">Sign up</a>
+          <!-- Sign up leads for visitors. It's dead weight once you're already a
+               member, so signed in, Browse deals takes the blue and a "learn
+               how it works" link sits beside it. -->
+          <a href="signup" class="btn btn-lg btn-lime hero-join" data-auth="out">Sign up <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          <a href="browse" class="btn btn-lg" data-auth="out">Browse deals</a>
+          <a href="browse" class="btn btn-lg btn-lime" data-auth="in" style="display:none">Browse deals</a>
           <a href="how-it-works" class="btn btn-lg" data-auth="in" style="display:none">Find out more</a>
         </div>
         <a class="hx-cm fade-up d3" href="https://www.instagram.com/cirqle.co.uk/" target="_blank" rel="noopener" data-community hidden>
@@ -961,6 +964,57 @@
           })();
         }, st[0]);
       });
+    })();
+  </script>
+  <script>
+    // Sign up hops once on arrival (or as soon as it's first on screen), again
+    // when the receipt animation ends, then every few seconds: four more at
+    // most, and none once the visitor reaches for the button.
+    (function () {
+      var btn = document.querySelector('.hero-join');
+      if (!btn || !btn.animate || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+      var arrow = btn.querySelector('svg'), stopped = false, arrived = false, left = 4;
+      ['pointerenter', 'touchstart', 'focus'].forEach(function (e) {
+        btn.addEventListener(e, function () { stopped = true; }, { passive: true });
+      });
+
+      function onScreen() {
+        var r = btn.getBoundingClientRect();
+        return !document.hidden && r.height > 0 && r.top >= 0 && r.bottom <= window.innerHeight;
+      }
+      function hop() {
+        var up = 'cubic-bezier(.2,.6,.4,1)', down = 'cubic-bezier(.6,0,.8,.4)';
+        btn.animate([
+          { transform: 'translateY(0)', easing: up },
+          { transform: 'translateY(-11px)', offset: .3, easing: down },
+          { transform: 'translateY(0)', offset: .56, easing: up },
+          { transform: 'translateY(-4px)', offset: .76, easing: down },
+          { transform: 'translateY(0)' }
+        ], { duration: 850 });
+        arrow.animate([{ transform: 'none' }, { transform: 'translateX(6px)', offset: .45 }, { transform: 'none' }],
+          { duration: 700, easing: 'ease-in-out' });
+      }
+
+      function arrive() {
+        if (arrived || stopped || !onScreen()) return;
+        arrived = true;
+        window.removeEventListener('scroll', arrive);
+        document.removeEventListener('visibilitychange', arrive);
+        hop();
+      }
+      // .7s: the buttons have just finished fading in.
+      setTimeout(function () {
+        window.addEventListener('scroll', arrive, { passive: true });
+        document.addEventListener('visibilitychange', arrive);
+        arrive();
+      }, 700);
+
+      // 7.7s: the last friend's cashback has landed and Withdraw is lit.
+      setTimeout(function again() {
+        if (stopped || !left) return;
+        if (arrived && onScreen()) { left--; hop(); }
+        setTimeout(again, 4000);
+      }, 7700);
     })();
   </script>
 
